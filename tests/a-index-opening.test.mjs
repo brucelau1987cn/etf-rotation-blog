@@ -76,18 +76,13 @@ function empty(i) {
 }
 
 test('fixed request returns six verified historical opening windows and session closes', async (t) => {
-  const feeds = fixture();
-  const sessions = ['2026-11-19', '2026-11-20', '2026-11-23', '2026-11-24', '2026-11-25', previous, friday];
-  for (const symbol of symbols) {
-    const { mkline, kline, price } = feeds[symbol];
-    const priceAt = (i) => price - (6 - i) * 10;
-    mkline.data[symbol].m5 = sessions.flatMap((date, i) => minuteRows(date, priceAt(i))).slice(-320);
-    kline.data[symbol].day = sessions.map((date, i) => dayRow(date, priceAt(i)));
-  }
-  const { response, body, requests } = await invoke(t, feeds);
+  const feeds = windowFixture();
+  const cache = recordCache(t);
+  const { response, body, requests } = await invoke(t, feeds, cache);
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /^application\/json\b/);
   assert.match(response.headers.get('cache-control'), /public, max-age=\d+, s-maxage=\d+/);
+  assert.equal(cache.puts.length, 1);
   assert.deepEqual(requests.map(([url]) => url).sort(), symbols.flatMap((symbol) => [
     `${tencent}/mkline?param=${symbol},m5,,320`, `${tencent}/kline?param=${symbol},day,,,12`,
   ]).sort());
@@ -95,7 +90,7 @@ test('fixed request returns six verified historical opening windows and session 
     source: '腾讯行情',
     indices: symbols.map((symbol, i) => ({
       symbol, name: names[i], quoteAt: '2026-11-27T16:14:27+08:00',
-      days: sessions.slice(1).map((date, j) => {
+      days: windowDates.slice(1).map((date, j) => {
         const price = feeds[symbol].price - (5 - j) * 10;
         return { date, previousClose: price - 10, bars: times.slice(0, 12).map((time) => ({
           time, open: price - 1, high: price + 1, low: price - 2, close: price,
@@ -585,4 +580,184 @@ test('a cross-day minute snapshot cannot attest current buckets even with a same
   assert.equal(body.indices[0].quoteAt, null);
   assert.deepEqual(body.indices[0].days.at(-1), { date: monday, previousClose: price, bars: [], close: null });
   assert.equal(response.headers.get('cache-control'), 'no-store');
+});
+
+const windowDates = ['2026-11-19', '2026-11-20', '2026-11-23', '2026-11-24', '2026-11-25', previous, friday];
+
+function windowFixture() {
+  const feeds = fixture();
+  for (const symbol of symbols) {
+    const { mkline, kline, price } = feeds[symbol];
+    const priceAt = (i) => price - (6 - i) * 10;
+    mkline.data[symbol].m5 = windowDates.flatMap((date, i) => minuteRows(date, priceAt(i))).slice(-320);
+    kline.data[symbol].day = windowDates.map((date, i) => dayRow(date, priceAt(i)));
+  }
+  return feeds;
+}
+
+function recordCache(t) {
+  const puts = [];
+  const entries = new Map();
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'caches');
+  Object.defineProperty(globalThis, 'caches', { configurable: true, value: { default: {
+    async match(key) { return entries.get(key.url)?.clone(); },
+    async put(key, response) { puts.push(key.url); entries.set(key.url, response); },
+  } } });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'caches', original);
+    else delete globalThis.caches;
+  });
+  return { puts, waitUntil(promise) { return promise; } };
+}
+
+test('a 320-row left-cut tail can disprove its daily close without granting a session close', async (t) => {
+  const feeds = windowFixture();
+  const { mkline, price } = feeds.sh000001;
+  const rows = mkline.data.sh000001.m5;
+  assert.equal(rows[0][0], '202611191055');
+  rows[31] = minuteRows(windowDates[0], price - 61).at(-1);
+  const cache = recordCache(t);
+  const { body, response } = await invoke(t, feeds, cache);
+  const index = body.indices[0];
+  assert.equal(response.status, 200);
+  assert.equal(index.days[0].date, windowDates[1]);
+  assert.equal(index.days[0].previousClose, null);
+  assert.deepEqual(index.days[0].bars.map(({ time }) => time), times.slice(0, 12));
+  assert.equal(index.days[0].close, price - 50);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(cache.puts, []);
+});
+
+test('an early Monday 09:45 duplicate truncates Monday alone and preserves Thursday and Friday', async (t) => {
+  const feeds = fixture();
+  const { mkline, kline, price } = feeds.sh000001;
+  const rows = mkline.data.sh000001.m5;
+  rows.unshift(...minuteRows(previous, price - 10));
+  rows.splice(3, 0, minuteRows(monday, price + 21)[2]);
+  rows.push(...minuteRows(monday, price + 20));
+  mkline.data.sh000001.qt.sh000001 = quote(symbols[0], '20261130161427', price + 20, price);
+  kline.data.sh000001.day.unshift(dayRow(missing, price - 20));
+  kline.data.sh000001.day.push(dayRow(monday, price + 20));
+  const { body, response } = await invoke(t, feeds, { now: '2026-11-30T18:00:00+08:00' });
+  assert.deepEqual(body.indices[0].days.map(({ date, bars, close }) => [date, bars.map(({ time }) => time), close]), [
+    [previous, times.slice(0, 12), price - 10], [friday, times.slice(0, 12), price],
+    [monday, times.slice(0, 2), null],
+  ]);
+  assert.equal(body.indices[0].quoteAt, null);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+});
+
+test('a hung calendar shares the four-second upstream budget and leaves gap anchors unresolved', { timeout: 6000 }, async (t) => {
+  const cache = recordCache(t);
+  const requestsFinished = [];
+  const never = new Promise(() => {});
+  let queries = 0;
+  const env = { DB: { prepare() {
+    return { bind() { return this; }, all() { queries++; return never; } };
+  } } };
+  let watchdog;
+  const start = performance.now();
+  try {
+    const { response, body } = await Promise.race([
+      invoke(t, gapFixture({ peerHasDate: false }), { ...cache, env, async transport(url, options, payload) {
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        requestsFinished.push(url);
+        return Response.json(payload);
+      } }),
+      new Promise((_, reject) => {
+        watchdog = setTimeout(() => reject(new Error('D1 blocked the API beyond the upstream response budget')), 4250);
+      }),
+    ]);
+    assert.ok(performance.now() - start < 4250);
+    assert.equal(requestsFinished.length, 4);
+    assert.equal(queries, 1);
+    assert.equal(response.status, 200);
+    for (const { days } of body.indices) {
+      assert.equal(days.some(({ date }) => date === missing), false);
+      assert.equal(days.find(({ date }) => date === previous).previousClose, null);
+    }
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(cache.puts, []);
+  } finally {
+    clearTimeout(watchdog);
+  }
+});
+
+for (const [label, isOpen, expectedDates, directive] of [
+  ['open', 1, [friday, monday], 'no-store'],
+  ['closed', 0, [friday], 'public, max-age=10, s-maxage=30'],
+  ['unknown', null, [friday], 'no-store'],
+]) {
+  test(`a Beijing weekday after stale feeds handles tail calendar state: ${label}`, async (t) => {
+    const cache = recordCache(t);
+    const bindings = [];
+    const env = { DB: { prepare() {
+      return { bind(...args) { bindings.push(args); return this; }, async all() {
+        return { results: isOpen === null ? [] : [{ trade_date: monday, is_open: isOpen }] };
+      } };
+    } } };
+    const { body, response } = await invoke(t, fixture(), { ...cache, env, now: '2026-11-30T15:30:00+08:00' });
+    assert.equal(response.status, 200);
+    for (const { days } of body.indices) {
+      assert.deepEqual(days.map(({ date }) => date), expectedDates);
+      const tail = days.find(({ date }) => date === monday);
+      if (isOpen === 1) {
+        assert.deepEqual(tail.bars, []);
+        assert.equal(tail.close, null);
+      }
+    }
+    assert.equal(response.headers.get('cache-control'), directive);
+    assert.deepEqual(bindings, [['CN_A', previous, monday]]);
+    assert.equal(cache.puts.length, isOpen === 0 ? 1 : 0);
+  });
+}
+
+test('a cache entry for the previous Beijing date cannot bypass tail reconciliation', async (t) => {
+  const cache = recordCache(t);
+  const feeds = fixture();
+  const sunday = await invoke(t, feeds, { ...cache, now: '2026-11-29T15:59:59Z' });
+  assert.match(sunday.response.headers.get('cache-control'), /^public/);
+  const result = await invoke(t, feeds, { ...cache, now: '2026-11-29T16:00:00Z' });
+  assert.equal(result.requests.length, 4);
+  assert.equal(result.response.headers.get('cache-control'), 'no-store');
+  assert.equal(cache.puts.length, 1);
+});
+
+test('edge completeness checks the full shared review window when one index has only Friday minutes', async (t) => {
+  const feeds = windowFixture();
+  feeds.sh000001.mkline.data.sh000001.m5 = minuteRows(friday, feeds.sh000001.price);
+  const cache = recordCache(t);
+  const { body, response } = await invoke(t, feeds, cache);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(cache.puts, []);
+  const [short, full] = body.indices;
+  assert.equal(short.days.at(-1).close, feeds.sh000001.price);
+  assert.deepEqual(full.days.map(({ date }) => date), windowDates.slice(1));
+  const { buildIndexView } = await import('../src/lib/a-index-opening.js');
+  for (const date of windowDates.slice(1, -1)) {
+    assert.deepEqual(buildIndexView(short, date), { status: 'UNAVAILABLE' });
+    assert.equal(buildIndexView(full, date).status, 'AVAILABLE');
+  }
+});
+
+test('identity-verified empty daily arrays preserve historical minutes without any closing prices', async (t) => {
+  const feeds = fixture();
+  const cache = recordCache(t);
+  for (const symbol of symbols) feeds[symbol].kline.data[symbol].day = [];
+  const { body, response } = await invoke(t, feeds, cache);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(cache.puts, []);
+  for (const index of body.indices) {
+    assert.equal(index.quoteAt, null);
+    assert.equal(index.days[0].date, friday);
+    assert.equal(index.days[0].previousClose, null);
+    assert.equal(index.days[0].close, null);
+    assert.deepEqual(index.days[0].bars.map(({ time }) => time), times.slice(0, 12));
+  }
+  delete feeds.sh000001.kline.data.sh000001.qt;
+  const unauthenticated = await invoke(t, feeds, cache);
+  assert.deepEqual(unauthenticated.body.indices[0], empty(0));
+  assert.equal(unauthenticated.response.status, 200);
 });

@@ -141,6 +141,20 @@ test('counts only observed indices per date and retains gap dates as selectable 
   assert.match(nodes.status.textContent, /0\/2 个指数有数据/);
 });
 
+test('a short index keeps an unavailable card on dates retained by its peer', async () => {
+  const { createOpeningApp } = await import(moduleUrl);
+  const { root, nodes } = openingDom();
+  const app = createOpeningApp(root, async () => Response.json({ ...payload, indices: [
+    { ...payload.indices[0], days: [sampleDay] },
+    { ...payload.indices[1], days: [oldDay, sampleDay] },
+  ] }));
+  await app.refresh();
+  nodes.date.value = older;
+  nodes.date.handlers.change();
+  assert.deepEqual(nodes.cards.children.map(({ dataset }) => dataset.status), ['UNAVAILABLE', 'AVAILABLE']);
+  assert.match(nodes.status.textContent, /1\/2 个指数有数据/);
+});
+
 test('an all-placeholder refresh clears prior observations even in a 200 envelope', async () => {
   const { createOpeningApp } = await import(moduleUrl);
   const { root, nodes } = openingDom();
