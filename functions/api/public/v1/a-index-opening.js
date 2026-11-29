@@ -20,6 +20,9 @@ const DAILY_LIMIT = 12;
 const TIMEOUT_MS = 4000;
 const BODY_LIMIT = 128 * 1024;
 const CACHE = 'public, max-age=10, s-maxage=30';
+const CACHE_VERSION = '2';
+const DAY_MS = 86_400_000;
+const MAX_CALENDAR_DAYS = 366;
 
 function tradingDate(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
@@ -95,35 +98,41 @@ function parseMinutes(rows, clock) {
     const stamp = Array.isArray(row) ? row[0] : null;
     const date = typeof stamp === 'string' && /^\d{8}/.test(stamp) ? tradingDate(compactDate(stamp)) : null;
     if (date && date > clock.date) continue;
-    if (!date || (active && date < active.date)) {
+    if (!date) {
       if (active) active.broken = true;
       continue;
-    }
-    if (!active || date > active.date) {
-      active = { date, firstSlot: null, bars: [], broken: false };
-      sessions.set(date, active);
     }
     const time = /^\d{12}$/.test(stamp) ? `${stamp.slice(8, 10)}:${stamp.slice(10, 12)}` : '';
     const slot = SLOT_INDEX.get(time);
     if (date === clock.date && slot !== undefined && time > clock.time) continue;
-    if (slot === undefined) {
-      active.broken = true;
+    const session = sessions.get(date) ?? { date, firstSlot: null, bars: [], broken: false };
+    sessions.set(date, session);
+    if (active && date < active.date) {
+      // A backdated row can invalidate an already accepted slot. The active
+      // session has its own continuity check if the row replaced one of its slots.
+      const keep = slot === undefined || session.firstSlot === null ? 0 : Math.max(0, slot - session.firstSlot);
+      session.bars.length = Math.min(session.bars.length, keep);
+      session.broken = true;
       continue;
     }
-    active.firstSlot ??= slot;
-    const expected = active.firstSlot + active.bars.length;
-    if (slot < expected) {
-      // Neither occurrence of a duplicate/backwards slot is reliable.
-      active.bars.length = Math.max(0, slot - active.firstSlot);
-      active.broken = true;
+    active = session;
+    if (slot === undefined) {
+      session.broken = true;
+      continue;
     }
-    if (active.broken) continue;
+    session.firstSlot ??= slot;
+    const expected = session.firstSlot + session.bars.length;
+    if (slot < expected) {
+      session.bars.length = Math.max(0, slot - session.firstSlot);
+      session.broken = true;
+    }
+    if (session.broken) continue;
     const values = ohlc(row);
     if (slot !== expected || !values) {
-      active.broken = true;
+      session.broken = true;
       continue;
     }
-    active.bars.push({ time, ...values });
+    session.bars.push({ time, ...values });
   }
   return sessions;
 }
@@ -187,56 +196,89 @@ function payloadRoot(body, { symbol }) {
 }
 
 function lastSlotClose(session) {
-  if (!session || session.broken || session.firstSlot === null ||
-      session.firstSlot + session.bars.length !== M5_SLOTS.length) return null;
+  if (!session || session.broken || session.firstSlot !== 0 || session.bars.length !== M5_SLOTS.length) return null;
   return session.bars.at(-1).close;
 }
 
-function buildIndex(index, minuteBody, dailyBody, clock) {
-  const entry = { ...index, quoteAt: null, days: [] };
+function hasUnknownGap(from, to, calendar) {
+  const start = Date.parse(from), end = Date.parse(to);
+  if (end - start > MAX_CALENDAR_DAYS * DAY_MS) return true;
+  for (let ms = start + DAY_MS; ms < end; ms += DAY_MS) {
+    const day = new Date(ms);
+    // Weekends are closed. An unobserved weekday is unknown unless the
+    // exchange calendar explicitly marks it closed.
+    if (day.getUTCDay() % 6 !== 0 && calendar.get(day.toISOString().slice(0, 10)) !== 0) return true;
+  }
+  return false;
+}
+
+async function readCalendar(db, observed) {
+  const calendar = new Map();
+  if (!db || !observed.some((date, i) => i > 0 && hasUnknownGap(observed[i - 1], date, calendar))) return calendar;
+  const to = observed.at(-1);
+  const earliest = new Date(Date.parse(to) - (MAX_CALENDAR_DAYS - 1) * DAY_MS).toISOString().slice(0, 10);
+  const from = observed[0] > earliest ? observed[0] : earliest;
+  try {
+    const { results } = await db.prepare(`SELECT trade_date, is_open FROM market_calendar
+      WHERE market = ? AND trade_date BETWEEN ? AND ? ORDER BY trade_date`).bind('CN_A', from, to).all();
+    for (const { trade_date: date, is_open: open } of results) {
+      if (date >= from && date <= to && tradingDate(date) && (open === 0 || open === 1)) calendar.set(date, open);
+    }
+  } catch {
+    calendar.clear();
+  }
+  return calendar;
+}
+
+function hasEvidence(day) {
+  return day.bars.length > 0 || day.close !== null;
+}
+
+function parseIndex(index, minuteBody, dailyBody, clock) {
   const minute = payloadRoot(minuteBody, index);
   const daily = payloadRoot(dailyBody, index);
   const minuteFields = quoteFields(minute, index);
   const dailyFields = quoteFields(daily, index);
-  if (!minuteFields || !dailyFields || !Array.isArray(minute.m5) || minute.m5.length > MINUTE_LIMIT ||
-      !Array.isArray(daily.day) || !daily.day.length || daily.day.length > DAILY_LIMIT) return entry;
+  const minutesValid = minuteFields && Array.isArray(minute.m5) && minute.m5.length <= MINUTE_LIMIT;
+  const dailyValid = dailyFields && Array.isArray(daily.day) && daily.day.length <= DAILY_LIMIT;
+  const quote = minutesValid ? parseQuote(minuteFields, clock) : null;
+  const sessions = minutesValid ? parseMinutes(minute.m5, clock) : new Map();
+  const dailyDates = dailyValid ? parseDaily(daily.day, clock) : new Map();
+  const dates = [...new Set([...dailyDates.keys(), ...sessions.keys(), ...(quote?.date === clock.date ? [quote.date] : [])])].sort();
+  return { index, quote, sessions, dailyDates, dates, minuteCount: minutesValid ? minute.m5.length : 0,
+    valid: minutesValid && dailyDates.size > 0 };
+}
 
-  const quote = parseQuote(minuteFields, clock);
-  const sessions = parseMinutes(minute.m5, clock);
-  const dailyDates = parseDaily(daily.day, clock);
-  if (!dailyDates.size) return entry;
-  const minuteDates = [...sessions.keys()];
-  const dates = [...new Set([...dailyDates.keys(), ...minuteDates,
-    ...(quote?.date === clock.date ? [clock.date] : []),
-  ])].sort();
-  const latestDate = dates.at(-1);
-  const firstMinute = minuteDates[0];
+function buildIndex(parsed, dates, predecessors, clock) {
+  const { index, quote, sessions, dailyDates, minuteCount, valid } = parsed;
+  const entry = { ...index, quoteAt: null, days: [] };
+  if (!valid) return entry;
+  const latestDate = parsed.dates.at(-1);
+  const firstMinute = [...sessions.keys()].sort()[0];
   const firstSession = sessions.get(firstMinute);
   // Only omit the oldest partial session when the 320-row window really cut its left edge.
-  const cutAtStart = minute.m5.length === MINUTE_LIMIT && firstSession?.firstSlot > 0 && !firstSession.broken &&
+  const cutAtStart = minuteCount === MINUTE_LIMIT && firstSession?.firstSlot > 0 && !firstSession.broken &&
     firstSession.firstSlot + firstSession.bars.length === M5_SLOTS.length;
 
-  for (let i = 0; i < dates.length; i += 1) {
-    const date = dates[i];
-    if (firstMinute && date < firstMinute && date !== latestDate) continue;
+  for (const date of dates) {
+    if (date < (firstMinute ?? parsed.dates[0]) && date !== latestDate) continue;
     if (date === firstMinute && cutAtStart && date !== latestDate) continue;
     const current = date === clock.date;
     const ended = !current || clock.time >= SESSION_END;
     const day = dailyDates.get(date);
     const knownDate = dailyDates.has(date);
     const latestQuote = date === latestDate && quote?.date === date ? quote : null;
-    if (!knownDate && !(current && latestQuote)) continue;
-    const priorDate = dates[i - 1];
+    // A date from the peer or the calendar may create a placeholder, never prices.
+    // A minute-only date still needs its own same-day quote when live.
+    if (current && !knownDate && !latestQuote && date === latestDate) continue;
+    const priorDate = predecessors.get(date);
     let previousClose = dailyDates.get(priorDate)?.close ?? null;
     const priorMinuteClose = lastSlotClose(sessions.get(priorDate));
     if (priorMinuteClose !== null && previousClose !== null && priorMinuteClose !== previousClose) previousClose = null;
-    if (current && latestQuote) {
-      if (previousClose !== null && previousClose !== latestQuote.previousClose) previousClose = null;
-      else if (!knownDate && !dailyDates.has(priorDate)) previousClose = latestQuote.previousClose;
-    }
+    if (current && latestQuote && previousClose !== latestQuote.previousClose) previousClose = null;
 
     const session = sessions.get(date);
-    let bars = (day || !knownDate) && session?.firstSlot === 0 ? session.bars : [];
+    let bars = session?.firstSlot === 0 ? session.bars : [];
     if (current) bars = latestQuote ? bars.filter(({ time }) => time <= latestQuote.time) : [];
     let close = ended && !session?.broken && bars.length === M5_SLOTS.length && day?.close === bars.at(-1).close
       ? day.close : null;
@@ -253,11 +295,12 @@ function json(body, status, cacheControl = 'no-store', headers = {}) {
   return Response.json(body, { status, headers: { 'cache-control': cacheControl, ...headers } });
 }
 
-export async function onRequestGet({ request, waitUntil }) {
+export async function onRequestGet({ request, env, waitUntil }) {
   const url = new URL(request.url);
   if (url.search) return json({ error: '此接口不接受查询参数' }, 400);
   const cache = globalThis.caches?.default;
-  const key = cache ? new Request(url.origin + url.pathname) : null;
+  // Old entries may have accepted a date gap or a misattributed minute.
+  const key = cache ? new Request(`${url.origin}${url.pathname}?snapshot=${CACHE_VERSION}`) : null;
   if (cache) {
     try {
       const hit = await cache.match(key);
@@ -271,11 +314,19 @@ export async function onRequestGet({ request, waitUntil }) {
     fetchJson(`${UPSTREAM}/kline?param=${symbol},day,,,${DAILY_LIMIT}`),
   ]));
   const clock = beijingClock(Date.now());
-  const indices = INDICES.map((entry, i) => buildIndex(entry, bodies[2 * i], bodies[2 * i + 1], clock));
-  const status = indices.some((index) => index.days.length) ? 200 : 502;
+  const parsed = INDICES.map((index, i) => parseIndex(index, bodies[2 * i], bodies[2 * i + 1], clock));
+  const observed = [...new Set(parsed.flatMap(({ dates }) => dates))].sort();
+  const calendar = await readCalendar(env?.DB, observed);
+  const sharedDates = [...new Set([...observed, ...[...calendar.keys()].filter((date) => calendar.get(date) === 1)])].sort();
+  const predecessors = new Map(sharedDates.map((date, i) => {
+    const prior = sharedDates[i - 1];
+    return [date, prior && !hasUnknownGap(prior, date, calendar) ? prior : null];
+  }));
+  const indices = parsed.map((entry) => buildIndex(entry, sharedDates, predecessors, clock));
+  const status = indices.some(({ days }) => days.some(hasEvidence)) ? 200 : 502;
   const expectedOpeningBars = M5_SLOTS.slice(0, OPENING_SLOTS).filter((slot) => slot <= clock.time).length;
-  const complete = indices.every((index) => index.quoteAt && index.days.length && index.days.every((day) =>
-    day.previousClose !== null && (day.date === clock.date && clock.time < SESSION_END ?
+  const complete = indices.every((index) => index.quoteAt?.slice(0, 10) === sharedDates.at(-1) && index.days.length && index.days.every((day) =>
+    hasEvidence(day) && day.previousClose !== null && (day.date === clock.date && clock.time < SESSION_END ?
       day.bars.length === expectedOpeningBars : day.close !== null)));
   const response = json({ source: SOURCE, indices }, status, complete ? CACHE : 'no-store');
   if (complete && cache && waitUntil) waitUntil(cache.put(key, response.clone()).catch(() => {}));

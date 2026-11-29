@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFile } from 'node:fs/promises';
 
 const route = 'https://etf.example/api/public/v1/a-index-opening';
 const tencent = 'https://ifzq.gtimg.cn/appstock/app/kline';
@@ -49,7 +50,7 @@ function fixture() {
   }));
 }
 
-async function invoke(t, feeds, { now = '2026-11-29T10:00:00+08:00', url = route, transport, method = 'GET', waitUntil } = {}) {
+async function invoke(t, feeds, { now = '2026-11-29T10:00:00+08:00', url = route, transport, method = 'GET', waitUntil, env } = {}) {
   const api = await import('../functions/api/public/v1/a-index-opening.js');
   t.mock.method(Date, 'now', () => Date.parse(now));
   const requests = [];
@@ -65,7 +66,7 @@ async function invoke(t, feeds, { now = '2026-11-29T10:00:00+08:00', url = route
     if (transport) return transport(actual, options, pair[1], requests);
     return Response.json(pair[1]);
   });
-  const context = { request: new Request(url, { method }), waitUntil };
+  const context = { request: new Request(url, { method }), waitUntil, env };
   const response = await (method === 'GET' ? api.onRequestGet(context) : api.onRequest(context));
   return { response, body: await response.json(), requests };
 }
@@ -102,6 +103,28 @@ test('fixed request returns six verified historical opening windows and session 
       }),
     })),
   });
+});
+
+test('captured Tencent package preserves both six-session windows', {
+  skip: process.env.OPENING_EVIDENCE_DIR ? false : 'set OPENING_EVIDENCE_DIR to replay the captured responses',
+}, async (t) => {
+  const { join } = await import('node:path');
+  const { createHash } = await import('node:crypto');
+  const dir = process.env.OPENING_EVIDENCE_DIR;
+  const manifest = JSON.parse(await readFile(join(dir, 'manifest.json'), 'utf8'));
+  const captured = await Promise.all(manifest.map(async ({ symbol, kind, path, sha256 }) => {
+    const bytes = await readFile(join(dir, path));
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), sha256);
+    return { symbol, kind, body: JSON.parse(bytes) };
+  }));
+  const feeds = Object.fromEntries(symbols.map((symbol) => [symbol, {
+    mkline: captured.find((row) => row.symbol === symbol && row.kind === 'm5').body,
+    kline: captured.find((row) => row.symbol === symbol && row.kind === 'day').body,
+  }]));
+  const { response, body } = await invoke(t, feeds, { now: '2026-11-29T22:21:37+08:00' });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'public, max-age=10, s-maxage=30');
+  assert.equal(createHash('sha256').update(JSON.stringify(body)).digest('hex'), 'f09b03636bd5b7d79574511e850ce422d5f2c497423789d77a3a2979981392a6');
 });
 
 test('lagged daily endpoint still allows the two completed Beijing morning checkpoints', async (t) => {
@@ -149,10 +172,9 @@ test('bad minute slots end the reliable prefix without discarding other dates', 
     (rows) => { rows[3][1] = []; },
     (rows) => rows.splice(4, 0, [...rows[3]]),
     (rows) => { [rows[3], rows[4]] = [rows[4], rows[3]]; },
-    (rows) => { rows[3][0] = '202611260950'; },
   ]) {
     const feeds = fixture();
-    const { mkline, kline, price } = feeds.sh000001;
+    const { mkline, price } = feeds.sh000001;
     mutate(mkline.data.sh000001.m5);
     mkline.data.sh000001.m5.unshift(...minuteRows(previous, price - 10));
     const { body, response } = await invoke(t, feeds);
@@ -161,6 +183,197 @@ test('bad minute slots end the reliable prefix without discarding other dates', 
     assert.deepEqual(days.at(-1).bars.map(({ time }) => time), times.slice(0, 3));
     assert.equal(days.at(-1).close, null);
     assert.equal(response.headers.get('cache-control'), 'no-store');
+  }
+});
+
+test('a substituted cross-day row truncates both affected sessions at their own 09:50 slots', async (t) => {
+  const feeds = fixture();
+  const { mkline, price } = feeds.sh000001;
+  const rows = mkline.data.sh000001.m5;
+  rows[3][0] = '202611260950';
+  rows.unshift(...minuteRows(previous, price - 10));
+  const { body, response } = await invoke(t, feeds);
+  const { days } = body.indices[0];
+  assert.deepEqual(days.map(({ date, bars, close }) => [date, bars.map(({ time }) => time), close]),
+    [previous, friday].map((date) => [date, times.slice(0, 3), null]));
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+});
+
+test('a late 09:45 conflict truncates the dated prior session and leaves an intact newer session', async (t) => {
+  const feeds = fixture();
+  const { mkline, price } = feeds.sh000001;
+  const rows = mkline.data.sh000001.m5;
+  const prior = minuteRows(previous, price - 10);
+  // This 15:00 bucket is in the quarantined suffix; only the daily bar can anchor Friday.
+  prior[47] = minuteRows(previous, price - 11)[47];
+  rows.unshift(...prior);
+  rows.push(minuteRows(previous, price - 9)[2]);
+  const { body, response } = await invoke(t, feeds);
+  const [affected, intact] = body.indices[0].days;
+  assert.equal(affected.date, previous);
+  assert.deepEqual(affected.bars.map(({ time }) => time), ['09:35', '09:40']);
+  assert.equal(affected.close, null);
+  assert.equal(intact.date, friday);
+  assert.equal(intact.bars.length, 12);
+  assert.equal(intact.previousClose, price - 10);
+  assert.equal(intact.close, price);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+});
+
+const earlier = '2026-11-24';
+const missing = '2026-11-25';
+
+function gapFixture({ peerHasDate = true } = {}) {
+  const feeds = fixture();
+  for (const symbol of symbols) {
+    const { mkline, kline, price } = feeds[symbol];
+    const dates = symbol === symbols[1] && peerHasDate ? [earlier, missing, previous, friday] : [earlier, previous, friday];
+    const priceAt = (date) => price - (Number(friday.slice(-2)) - Number(date.slice(-2))) * 10;
+    mkline.data[symbol].m5 = dates.flatMap((date) => minuteRows(date, priceAt(date)));
+    kline.data[symbol].day = ['2026-11-23', ...dates].map((date) => dayRow(date, priceAt(date)));
+  }
+  return feeds;
+}
+
+test('a peer-observed session missing from both feeds of one index blocks its next anchor and edge cache', async (t) => {
+  const feeds = gapFixture();
+  const puts = [];
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'caches');
+  Object.defineProperty(globalThis, 'caches', { configurable: true, value: { default: {
+    async match() { return undefined; }, async put(...args) { puts.push(args); },
+  } } });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'caches', original);
+    else delete globalThis.caches;
+  });
+  const { response, body } = await invoke(t, feeds, { waitUntil(promise) { return promise; } });
+  const [gapped, covered] = body.indices;
+  const { price } = feeds.sh000001;
+  assert.equal(response.status, 200);
+  const affected = gapped.days.find(({ date }) => date === previous);
+  assert.deepEqual(affected, {
+    date: previous, previousClose: null, close: price - 10,
+    bars: times.slice(0, 12).map((time) => ({ time, open: price - 11, close: price - 10, high: price - 9, low: price - 12 })),
+  });
+  assert.deepEqual(gapped.days.find(({ date }) => date === missing), { date: missing, previousClose: price - 30, bars: [], close: null });
+  assert.equal(covered.days.find(({ date }) => date === previous).previousClose, feeds.sh000852.price - 20);
+  const { buildIndexView } = await import('../src/lib/a-index-opening.js');
+  assert.equal(buildIndexView(gapped, previous).pattern.label, '待补');
+  assert.deepEqual(buildIndexView(gapped, previous).close, { value: price - 10, change: null, changePct: null });
+  assert.deepEqual(buildIndexView(gapped, missing), { status: 'UNAVAILABLE' });
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(puts, []);
+});
+
+test('a current minute quote attests buckets without filling a missing predecessor daily bar', async (t) => {
+  const feeds = fixture();
+  const { mkline, kline, price } = feeds.sh000001;
+  kline.data.sh000001.day.pop();
+  mkline.data.sh000001.m5.push(...minuteRows(monday, price + 20, 3));
+  mkline.data.sh000001.qt.sh000001 = quote(symbols[0], '20261130094500', price + 20, price);
+  const { body, response } = await invoke(t, feeds, { now: '2026-11-30T09:45:10+08:00' });
+  const current = body.indices[0].days.at(-1);
+  assert.equal(current.date, monday);
+  assert.equal(current.previousClose, null);
+  assert.equal(current.bars.length, 3);
+  assert.equal(current.close, null);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+});
+
+test('an unobserved weekday gap without calendar coverage keeps its predecessor unresolved', async (t) => {
+  const { body, response } = await invoke(t, gapFixture({ peerHasDate: false }));
+  for (const index of body.indices) {
+    assert.equal(index.days.some(({ date }) => date === missing), false);
+    assert.equal(index.days.find(({ date }) => date === previous).previousClose, null);
+  }
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+});
+
+test('a bound exchange calendar distinguishes a missing session from an exchange holiday', async (t) => {
+  // XSHG reopened on October 8 after the 2026 National Day holiday.
+  const control = fixture();
+  for (const symbol of symbols) {
+    const { mkline, kline, price } = control[symbol];
+    kline.data[symbol].day = [dayRow('2026-09-30', price - 10), dayRow('2026-10-08', price)];
+    mkline.data[symbol].m5 = minuteRows('2026-10-08', price);
+    mkline.data[symbol].qt[symbol] = quote(symbol, '20261008161427', price, price - 10);
+  }
+  const calendar = (results) => ({ DB: { prepare(sql) {
+    assert.match(sql, /SELECT\s.*\bFROM market_calendar\b/s);
+    return { bind(market, start, end) {
+      assert.equal(market, 'CN_A');
+      assert.ok(start <= results[0].trade_date && end >= results.at(-1).trade_date);
+      return { async all() { return { results }; } };
+    } };
+  } } });
+  const closures = ['01', '02', '03', '04', '05', '06', '07'].map((date) => ({ trade_date: `2026-10-${date}`, is_open: 0 }));
+  const holiday = await invoke(t, control, { now: '2026-10-08T18:00:00+08:00', env: calendar(closures) });
+  assert.equal(holiday.body.indices[0].days[0].previousClose, control.sh000001.price - 10);
+  assert.match(holiday.response.headers.get('cache-control'), /^public/);
+  const incomplete = await invoke(t, control, { now: '2026-10-08T18:00:00+08:00', env: calendar(closures.slice(1)) });
+  assert.equal(incomplete.body.indices[0].days[0].previousClose, null);
+  assert.equal(incomplete.response.headers.get('cache-control'), 'no-store');
+  const open = await invoke(t, gapFixture({ peerHasDate: false }), {
+    env: calendar([{ trade_date: missing, is_open: 1 }]),
+  });
+  for (const index of open.body.indices) {
+    const placeholder = index.days.find(({ date }) => date === missing);
+    assert.equal(placeholder?.close, null);
+    assert.deepEqual(placeholder.bars, []);
+    assert.equal(index.days.find(({ date }) => date === previous).previousClose, null);
+  }
+  assert.equal(open.response.headers.get('cache-control'), 'no-store');
+});
+
+test('a peer missing the latest shared session cannot make a public snapshot with its older close', async (t) => {
+  const feeds = fixture();
+  const { mkline, price } = feeds.sh000001;
+  mkline.data.sh000001.qt.sh000001 = quote(symbols[0], '20261130094500', price + 20, price);
+  mkline.data.sh000001.m5.push(...minuteRows(monday, price + 20, 3));
+  const { body, response } = await invoke(t, feeds, { now: '2026-11-30T09:45:10+08:00' });
+  assert.equal(response.status, 200);
+  assert.equal(body.indices[0].days.at(-1).bars.length, 3);
+  assert.equal(body.indices[1].days.find(({ date }) => date === friday).close, feeds.sh000852.price);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+});
+
+test('one observed index yields 200 when its peer has only dated anchors', async (t) => {
+  const feeds = fixture();
+  const { mkline, price } = feeds.sh000852;
+  mkline.data.sh000852.m5 = [];
+  const { body, response } = await invoke(t, feeds);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.equal(body.indices[0].days.at(-1).close, feeds.sh000001.price);
+  assert.deepEqual(body.indices[1].days.at(-1), { date: friday, previousClose: price - 10, bars: [], close: null });
+});
+
+test('a historical minute prefix survives its own missing daily row without publishing a close', async (t) => {
+  const feeds = fixture();
+  const { mkline, kline, price } = feeds.sh000001;
+  kline.data.sh000001.day.pop();
+  mkline.data.sh000001.m5 = minuteRows(friday, price, 2);
+  feeds.sh000852.mkline.data.sh000852.m5 = [];
+  const { body, response } = await invoke(t, feeds);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(body.indices[0].days.at(-1), {
+    date: friday, previousClose: price - 10, close: null,
+    bars: times.slice(0, 2).map((time) => ({ time, open: price - 1, close: price, high: price + 1, low: price - 2 })),
+  });
+});
+
+test('only placeholders and previous-close anchors across both indices yield 502', async (t) => {
+  const feeds = fixture();
+  for (const symbol of symbols) feeds[symbol].mkline.data[symbol].m5 = [];
+  const { body, response } = await invoke(t, feeds);
+  assert.equal(response.status, 502);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  for (const index of body.indices) {
+    assert.equal(index.quoteAt, null);
+    assert.deepEqual(index.days.at(-1), {
+      date: friday, previousClose: feeds[index.symbol].price - 10, bars: [], close: null,
+    });
   }
 });
 
@@ -296,6 +509,12 @@ test('edge cache holds only a complete public response', async (t) => {
   const waitUntil = (promise) => pending.push(promise);
   const broken = fixture();
   broken.sh000852.kline.code = 1;
+  const legacy = Response.json({ source: '腾讯行情', indices: [] }, { headers: { 'cache-control': 'public, max-age=10, s-maxage=30' } });
+  cache.set(route, legacy);
+  const afterUpgrade = await invoke(t, broken, { waitUntil });
+  assert.equal(afterUpgrade.requests.length, 4);
+  assert.equal(afterUpgrade.response.headers.get('cache-control'), 'no-store');
+  cache.delete(route);
   const partial = await invoke(t, broken, { waitUntil });
   await Promise.all(pending.splice(0));
   assert.deepEqual(partial.body.indices[1], empty(1));

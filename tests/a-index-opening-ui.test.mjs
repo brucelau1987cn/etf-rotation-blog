@@ -65,7 +65,7 @@ test('keeps the genuine contiguous m5 prefix, stops at 10:30, and requires the 1
   const { buildIndexView } = await import(moduleUrl);
   const makeView = (bars) => buildIndexView({ days: [{ ...sampleDay, bars }] }, latest);
   assert.deepEqual(makeView([...opening.slice(0, 2), inside(3), inside(4)]).bars.map(({ time }) => time), ['09:35', '09:40']);
-  assert.equal(makeView([{ ...opening[0], close: 0 }, ...opening.slice(1)]).bars.length, 0);
+  assert.deepEqual(makeView([{ ...opening[0], close: 0 }, ...opening.slice(1)]), { status: 'UNAVAILABLE' });
   assert.equal(makeView([...opening, ...times.slice(3, 11).map((_, i) => inside(i + 3))]).tenThirty, null);
   const bars = [...opening, ...times.slice(3, 11).map((_, i) => inside(i + 3)), bar(11, 103, 105, 100, 105)];
   const full = makeView([...bars, { ...bars[11], time: '10:35', high: 108 }]);
@@ -107,11 +107,61 @@ function fakeNode() {
 }
 const words = (node) => [node.textContent, ...node.children.map(words)].join(' ');
 
-test('one date controls both cards, with exact-date matching and no stale results on a failed refresh', async () => {
-  const { createOpeningApp } = await import(moduleUrl);
+function openingDom() {
   const doc = { createElement: fakeNode, createElementNS: fakeNode };
   const nodes = Object.fromEntries(['date', 'cards', 'status', 'refresh', 'source'].map((name) => [name, fakeNode()]));
   const root = { ownerDocument: doc, querySelector(selector) { return nodes[selector.match(/data-opening-(\w+)/)?.[1]]; } };
+  return { root, nodes };
+}
+
+test('counts only observed indices per date and retains gap dates as selectable placeholders', async () => {
+  const { createOpeningApp } = await import(moduleUrl);
+  const { root, nodes } = openingDom();
+  const gap = '2026-11-25';
+  const placeholder = { date: gap, previousClose: null, bars: [], close: null };
+  const app = createOpeningApp(root, async () => Response.json({ ...payload, indices: [
+    { ...payload.indices[0], days: [placeholder, { ...oldDay, previousClose: null, bars: [] }, sampleDay] },
+    { ...payload.indices[1], days: [placeholder, { ...oldDay, close: null, bars: opening.slice(0, 1) },
+      { ...sampleDay, bars: [inside(1)], close: null }] },
+  ] }));
+  await app.refresh();
+  const statuses = () => nodes.cards.children.map(({ dataset }) => dataset.status);
+  assert.deepEqual(statuses(), ['AVAILABLE', 'UNAVAILABLE']);
+  assert.match(nodes.status.textContent, /1\/2 个指数有数据/);
+  nodes.date.value = older;
+  nodes.date.handlers.change();
+  assert.deepEqual(statuses(), ['AVAILABLE', 'AVAILABLE']);
+  assert.match(nodes.status.textContent, /2\/2 个指数有数据/);
+  assert.match(words(nodes.cards.children[0]), /97\.125.*涨跌待定/);
+  assert.match(words(nodes.cards.children[1]), /前三根 1\/3/);
+  assert.deepEqual(nodes.date.children.map(({ value }) => value), [latest, older, gap]);
+  nodes.date.value = gap;
+  nodes.date.handlers.change();
+  assert.deepEqual(statuses(), ['UNAVAILABLE', 'UNAVAILABLE']);
+  assert.match(nodes.status.textContent, /0\/2 个指数有数据/);
+});
+
+test('an all-placeholder refresh clears prior observations even in a 200 envelope', async () => {
+  const { createOpeningApp } = await import(moduleUrl);
+  const { root, nodes } = openingDom();
+  let next = payload;
+  const app = createOpeningApp(root, async () => Response.json(next));
+  await app.refresh();
+  assert.match(words(nodes.cards), /三高盘/);
+  next = { ...payload, indices: payload.indices.map((index) => ({ ...index,
+    days: [{ ...sampleDay, bars: [], close: null }],
+  })) };
+  await app.refresh();
+  assert.match(nodes.status.textContent, /刷新失败/);
+  assert.equal(nodes.date.disabled, true);
+  assert.deepEqual(nodes.date.children.map(({ textContent }) => textContent), ['日期暂不可用']);
+  assert.ok(nodes.cards.children.every(({ dataset }) => dataset.status === 'UNAVAILABLE'));
+  assert.doesNotMatch(words(nodes.cards), /三高盘|昨收基准/);
+});
+
+test('one date controls both cards, with exact-date matching and no stale results on a failed refresh', async () => {
+  const { createOpeningApp } = await import(moduleUrl);
+  const { root, nodes } = openingDom();
   const requests = [];
   let settle;
   const app = createOpeningApp(root, (url, options) => {

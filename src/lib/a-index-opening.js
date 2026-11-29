@@ -31,6 +31,8 @@ function openingBars(day) {
   return bars;
 }
 
+const hasEvidence = (day, bars = openingBars(day)) => bars.length > 0 || isPrice(day.close);
+
 export function classifyOpeningPattern(day) {
   const bars = openingBars(day);
   if (!isPrice(day?.previousClose) || bars.length < 3) return { directions: [], label: '待补' };
@@ -75,8 +77,9 @@ function position(value, { upper, lower }) {
 export function buildIndexView(index, date) {
   const day = date && index.days.find((candidate) => candidate.date === date);
   if (!day) return { status: 'UNAVAILABLE' };
-  const previousClose = isPrice(day.previousClose) ? day.previousClose : null;
   const bars = openingBars(day);
+  if (!hasEvidence(day, bars)) return { status: 'UNAVAILABLE' };
+  const previousClose = isPrice(day.previousClose) ? day.previousClose : null;
   const breakouts = findBreakouts(day);
   const last = bars.at(-1);
   const change = isPrice(day.close) && previousClose !== null ? day.close - previousClose : null;
@@ -117,7 +120,7 @@ function readPayload(payload) {
     };
   });
   const dates = [...new Set(indices.flatMap(({ days }) => days.map(({ date }) => date)))].sort().reverse();
-  if (!dates.length) throw new Error('Empty opening snapshot');
+  if (!indices.some(({ days }) => days.some((day) => hasEvidence(day)))) throw new Error('Empty opening snapshot');
   return { source: payload.source, indices, dates };
 }
 
@@ -171,7 +174,7 @@ function eventText(side, { touch, cross }, complete) {
   return [cross && `${side}破 ${at(cross)}`, touch && `触及 ${at(touch)}`].filter(Boolean).join('；');
 }
 
-function renderCard(doc, index, date, fallback = '') {
+function renderCard(doc, index, date, view, fallback = '') {
   const el = dom(doc);
   const card = el('article', '', 'card opening-index-card');
   const title = el('div', '', 'opening-card-head');
@@ -179,7 +182,6 @@ function renderCard(doc, index, date, fallback = '') {
   name.append(el('span', index.symbol.slice(2), 'opening-symbol'));
   title.append(name);
   card.append(title);
-  const view = buildIndexView(index, date);
   card.dataset.status = view.status;
   if (view.status === 'UNAVAILABLE') {
     card.append(el('strong', 'UNAVAILABLE', 'opening-unavailable'), el('p', fallback || `${date} 暂无该指数数据。`, 'opening-muted'));
@@ -258,10 +260,11 @@ export function createOpeningApp(root, fetchImpl = globalThis.fetch) {
   const render = (refreshing = false) => {
     const selected = date.value;
     const { indices, dates } = snapshot;
-    const count = indices.filter((index) => index.days.some((day) => day.date === selected)).length;
+    const views = indices.map((index) => buildIndexView(index, selected));
+    const count = views.filter(({ status }) => status === 'AVAILABLE').length;
     status.textContent = refreshing ? `正在刷新 · 当前显示 ${selected} 上次取得的快照`
-      : `${selected === dates[0] ? '最新可用日期' : '历史复盘'} ${selected} · ${count}/2 个指数有数据`;
-    cards.replaceChildren(...indices.map((index) => renderCard(doc, index, selected)));
+      : `${selected === dates[0] ? '最新快照日期' : '历史复盘'} ${selected} · ${count}/2 个指数有数据`;
+    cards.replaceChildren(...indices.map((index, i) => renderCard(doc, index, selected, views[i])));
   };
 
   const load = async () => {
@@ -286,7 +289,7 @@ export function createOpeningApp(root, fetchImpl = globalThis.fetch) {
       date.disabled = true;
       source.textContent = '腾讯行情';
       status.textContent = '刷新失败 · 行情暂不可用，请重试。';
-      cards.replaceChildren(...INDICES.map((index) => renderCard(doc, { ...index, days: [] }, null, '本次行情暂不可用。')));
+      cards.replaceChildren(...INDICES.map((index) => renderCard(doc, index, null, { status: 'UNAVAILABLE' }, '本次行情暂不可用。')));
     }
   };
 
