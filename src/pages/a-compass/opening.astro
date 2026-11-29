@@ -1,0 +1,122 @@
+---
+import BaseHead from '../../components/BaseHead.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import AStockSubnav from '../../components/AStockSubnav.astro';
+import { SITE_TITLE } from '../../consts';
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <BaseHead title={`开盘八法 | ${SITE_TITLE}`} description="上证指数与中证1000的开盘盘型、首小时突破和实际收盘回看。" />
+  </head>
+  <body>
+    <Header />
+    <main id="main-content" tabindex="-1" class="opening-page site-shell" data-opening>
+      <AStockSubnav active="opening" />
+      <div class="opening-intro">
+        <div>
+          <p class="opening-kicker">A股罗盘 / 盘初复盘</p>
+          <h1>开盘八法</h1>
+          <p class="opening-lede">并看上证指数与中证1000：前三根定盘型，首小时看突破，15:00核对实际收盘。</p>
+        </div>
+        <div class="opening-actions">
+          <label for="opening-date">复盘日期</label>
+          <div class="opening-controls">
+            <select id="opening-date" data-opening-date disabled>
+              <option>日期加载中</option>
+            </select>
+            <button type="button" class="button" data-opening-refresh>刷新行情</button>
+          </div>
+        </div>
+      </div>
+      <div class="opening-meta">
+        <span>来源 <strong data-opening-source>腾讯行情</strong> · 北京时间</span>
+        <span data-opening-status role="status">正在加载行情…</span>
+        <span>历史复盘按本次供应商快照回看。</span>
+      </div>
+      <noscript><p class="opening-muted">启用 JavaScript 后可加载行情及选择复盘日期。</p></noscript>
+      <section class="opening-cards" data-opening-cards aria-label="指数开盘八法复盘" aria-busy="true"></section>
+      <details class="opening-method card">
+        <summary>复盘口径与显示条件</summary>
+        <p><strong>09:45 盘型：</strong>首根收盘比昨收，第二、三根收盘各比上一根。任一处相等记为「含平」；缺昨收或不足三根时待补。区间上沿为前三根最高价，下沿为前三根最低价。</p>
+        <p><strong>10:30 确认：</strong>图从09:30首根实际开盘价连到各五分钟收盘，虚线标示昨收。第4–12根分别记录两侧影线和收盘的首次突破与首次触及，等于边界仅算触及。满12根才给出10:30收盘相对区间的位置。</p>
+        <p><strong>15:00 收盘：</strong>有实际收盘证据才展示收盘价，同时有昨收才计算涨跌。</p>
+      </details>
+    </main>
+    <Footer />
+    <script>
+      import { createOpeningApp } from '../../lib/a-index-opening.js';
+      const root = document.querySelector('[data-opening]');
+      if (root) createOpeningApp(root);
+    </script>
+  </body>
+</html>
+
+<style>
+  .opening-page :global(.a-subnav) { width: 100%; }
+  .opening-intro { display: flex; justify-content: space-between; align-items: end; gap: .8rem 1.5rem; flex-wrap: wrap; padding: .65rem 0 .9rem; }
+  .opening-kicker { margin: 0 0 .25rem; color: var(--accent-dark); font-size: .78rem; font-weight: 800; }
+  .opening-intro h1 { margin-bottom: .3rem; font-size: clamp(1.7rem, 4vw, 2.35rem); }
+  .opening-lede { margin: 0; color: rgb(var(--gray)); font-size: .88rem; }
+  .opening-actions { display: grid; gap: .2rem; max-width: 100%; }
+  .opening-actions label { font-size: .78rem; font-weight: 800; }
+  .opening-controls { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .opening-controls select, .opening-controls .button { min-height: 44px; padding: .35rem .75rem; color: #14243b; font: inherit; font-size: .88rem; font-weight: 700; }
+  .opening-controls select { min-width: 9rem; max-width: 100%; border: 1px solid var(--border); border-radius: 10px; background: var(--paper); }
+  .opening-controls .button { cursor: pointer; }
+  .opening-controls .button[aria-disabled='true'] { cursor: wait; opacity: .6; }
+  .opening-meta { display: flex; flex-wrap: wrap; gap: .15rem 1rem; padding: .5rem 0; border-top: 1px solid var(--border); color: rgb(var(--gray)); font-size: .8rem; }
+  .opening-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+  .opening-method { margin-top: .8rem; padding: .65rem 1rem; font-size: .83rem; }
+  .opening-method summary { cursor: pointer; font-weight: 750; }
+  .opening-method p { margin: .5rem 0 0; max-width: 75ch; }
+  @media (max-width: 760px) {
+    .opening-cards { grid-template-columns: 1fr; }
+  }
+</style>
+
+<style is:global>
+  .opening-page .opening-index-card { min-width: 0; padding: clamp(.7rem, 2vw, 1.05rem); }
+  .opening-page .opening-card-head h2 { margin: 0; font-size: 1.18rem; }
+  .opening-page .opening-symbol { margin-inline-start: .5rem; color: rgb(var(--gray)); font: .78rem ui-monospace, monospace; }
+  .opening-page .opening-muted { margin: 0; color: rgb(var(--gray)); font-size: .78rem; }
+  .opening-page .opening-quote { margin-top: .15rem; }
+  .opening-page .opening-unavailable { display: inline-block; margin: .65rem 0 .2rem; color: #815000; font-size: .8rem; letter-spacing: .05em; }
+  .opening-page .opening-shape { display: flex; align-items: center; flex-wrap: wrap; gap: .2rem .85rem; margin: .55rem 0; }
+  .opening-page .opening-verdict { display: flex; align-items: baseline; gap: .45rem; }
+  .opening-page .opening-verdict strong { color: #14243b; font-size: 1.12rem; }
+  .opening-page .opening-directions { display: flex; flex-wrap: wrap; gap: .25rem; }
+  .opening-page .opening-direction { border-radius: 6px; background: var(--warm); padding: .1rem .32rem; font-size: .76rem; font-weight: 700; white-space: nowrap; }
+  .opening-page .opening-direction.up { background: var(--accent-soft); color: var(--accent-dark); }
+  .opening-page .opening-direction.down { background: var(--green-soft); color: #116e36; }
+  .opening-page .opening-figure { margin: 0; }
+  .opening-page .opening-chart { display: block; width: 100%; height: auto; border-radius: 8px; background: #f8fafc; }
+  .opening-page .opening-band { fill: #eaf0f6; }
+  .opening-page .opening-boundary { stroke: #9baabe; }
+  .opening-page .opening-guide { stroke: #b9c5d2; stroke-dasharray: 2 4; }
+  .opening-page .opening-baseline { stroke: #526175; stroke-dasharray: 5 4; }
+  .opening-page .opening-trace { stroke: #526175; stroke-width: 2; stroke-linecap: round; }
+  .opening-page .opening-trace.up { stroke: var(--market-up); }
+  .opening-page .opening-trace.down { stroke: var(--market-down); }
+  .opening-page .opening-dot { fill: #14243b; }
+  .opening-page .opening-axis { position: relative; display: flex; justify-content: space-between; margin-top: .15rem; color: #526175; font-size: .75rem; }
+  .opening-page .opening-axis span:nth-child(2) { position: absolute; left: 25.5%; transform: translateX(-50%); }
+  .opening-page .opening-figure figcaption, .opening-page .opening-chart-empty { margin: .15rem 0 .45rem; color: rgb(var(--gray)); font-size: .78rem; }
+  .opening-page .opening-levels, .opening-page .opening-events { display: grid; gap: .4rem; margin: .4rem 0; }
+  .opening-page .opening-levels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .opening-page .opening-levels > div { min-width: 0; padding: .25rem .4rem; border-radius: 7px; background: #f4f7fa; }
+  .opening-page .opening-levels .is-baseline { background: var(--warm); }
+  .opening-page .opening-events { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .opening-page .opening-levels dt, .opening-page .opening-events dt { color: rgb(var(--gray)); font-size: .75rem; }
+  .opening-page .opening-levels dd, .opening-page .opening-events dd { margin: 0; color: #14243b; font-size: .85rem; font-weight: 720; }
+  .opening-page .opening-position { margin: .4rem 0 0; color: #14243b; font-size: .82rem; font-weight: 750; }
+  .opening-page .opening-confirmation, .opening-page .opening-close { margin-top: .55rem; padding-top: .45rem; border-top: 1px solid var(--border); }
+  .opening-page .opening-confirmation h3, .opening-page .opening-close h3 { margin: 0 0 .2rem; font-size: .85rem; }
+  .opening-page .opening-close { display: flex; align-items: baseline; flex-wrap: wrap; gap: .1rem .55rem; }
+  .opening-page .opening-close h3 { margin: 0; }
+  .opening-page .opening-close strong { font-size: 1rem; }
+  .opening-page .opening-change { font-size: .78rem; font-weight: 750; }
+  .opening-page .opening-change.up { color: var(--accent-dark); }
+  .opening-page .opening-change.down { color: #116e36; }
+</style>
