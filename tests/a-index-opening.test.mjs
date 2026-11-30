@@ -761,3 +761,58 @@ test('identity-verified empty daily arrays preserve historical minutes without a
   assert.deepEqual(unauthenticated.body.indices[0], empty(0));
   assert.equal(unauthenticated.response.status, 200);
 });
+
+test('intraday daily query accepts 13 rows from Tencent and rejects 14 rows', async (t) => {
+  const feeds = fixture();
+  const priorDays = [
+    '2026-11-12', '2026-11-13', '2026-11-16', '2026-11-17', '2026-11-18',
+    '2026-11-19', '2026-11-20', '2026-11-23', '2026-11-24', '2026-11-25',
+  ];
+  for (const symbol of symbols) {
+    const { mkline, kline, price } = feeds[symbol];
+    kline.data[symbol].day = [
+      ...priorDays.map((date) => dayRow(date, price - 20)),
+      ...kline.data[symbol].day,
+      dayRow(monday, price + 20),
+    ];
+    assert.equal(kline.data[symbol].day.length, 13);
+    mkline.data[symbol].m5.push(...minuteRows(monday, price + 20, 3));
+    mkline.data[symbol].qt[symbol] = quote(symbol, '20261130094510', price + 20, price);
+  }
+  const cache = recordCache(t);
+  const { body, response } = await invoke(t, feeds, { ...cache, now: '2026-11-30T09:46:00+08:00' });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'public, max-age=10, s-maxage=30');
+  for (const index of body.indices) {
+    assert.equal(index.days.at(-1).date, monday);
+    assert.equal(index.days.at(-1).bars.length, 3);
+    assert.equal(index.days.at(-1).close, null);
+  }
+});
+
+test('daily query rejects 14 rows exceeding the intraday cap', async (t) => {
+  const feeds = fixture();
+  const priorDays = [
+    '2026-11-12', '2026-11-13', '2026-11-16', '2026-11-17', '2026-11-18',
+    '2026-11-19', '2026-11-20', '2026-11-23', '2026-11-24', '2026-11-25',
+  ];
+  for (const symbol of symbols) {
+    const { mkline, kline, price } = feeds[symbol];
+    kline.data[symbol].day = [
+      dayRow('2026-11-11', price - 30),
+      ...priorDays.map((date) => dayRow(date, price - 20)),
+      ...kline.data[symbol].day,
+      dayRow(monday, price + 20),
+    ];
+    mkline.data[symbol].m5.push(...minuteRows(monday, price + 20, 3));
+    mkline.data[symbol].qt[symbol] = quote(symbol, '20261130094510', price + 20, price);
+  }
+  feeds.sh000852.kline.data.sh000852.day.shift();
+  assert.equal(feeds.sh000001.kline.data.sh000001.day.length, 14);
+  assert.equal(feeds.sh000852.kline.data.sh000852.day.length, 13);
+  const oversized = await invoke(t, feeds, { now: '2026-11-30T09:46:00+08:00' });
+  assert.equal(oversized.response.status, 200);
+  assert.equal(oversized.response.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(oversized.body.indices[0], empty(0));
+  assert.equal(oversized.body.indices[1].days.at(-1).bars.length, 3);
+});

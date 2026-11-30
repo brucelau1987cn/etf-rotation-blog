@@ -263,7 +263,8 @@ function parseIndex(index, minuteBody, dailyBody, clock) {
   const minuteFields = quoteFields(minute, index);
   const dailyFields = quoteFields(daily, index);
   const minutesValid = minuteFields && Array.isArray(minute.m5) && minute.m5.length <= MINUTE_LIMIT;
-  const dailyValid = dailyFields && Array.isArray(daily.day) && daily.day.length <= DAILY_LIMIT;
+  // Tencent's day,,,N kline endpoint returns N completed sessions plus the live intraday session.
+  const dailyValid = dailyFields && Array.isArray(daily.day) && daily.day.length <= DAILY_LIMIT + 1;
   const quote = minutesValid ? parseQuote(minuteFields, clock) : null;
   const sessions = minutesValid ? parseMinutes(minute.m5, clock) : new Map();
   const dailyDates = dailyValid ? parseDaily(daily.day, clock) : new Map();
