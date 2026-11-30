@@ -304,6 +304,44 @@ test('existing immutable settlement winners validate derived values while accept
   }
 });
 
+function budgetedDB(DB,limit) {
+  let calls=0,inBatch=false;const batches=[];
+  const count=()=>{if(!inBatch && ++calls>limit)throw new Error('D1 query limit exceeded');};
+  return {get calls(){return calls;},batches,DB:{prepare(query){
+    const wrap=statement=>Object.fromEntries(['all','first','run'].map(method=>[method,async()=>{count();return statement[method]();}]));
+    const stmt=DB.prepare(query);return {...wrap(stmt),bind:(...args)=>wrap(stmt.bind(...args))};
+  },async batch(statements){count();batches.push(statements.length);inBatch=true;try{return await DB.batch(statements);}finally{inBatch=false;}}}};
+}
+async function historyFixture(complete=true) {
+  const fixture=await database(),dates=[];
+  for(let ms=Date.parse('2026-11-27');dates.length<260;ms-=86400000)if(new Date(ms).getUTCDay()%6!==0)dates.unshift(new Date(ms).toISOString().slice(0,10));
+  for(const date of dates){openDay(fixture.sql,date);if(complete)for(const index of rules.INDICES)for(const phase of ['initial','confirm'])seed(fixture.sql,savedRecord(date,phase,index.symbol));}
+  if(!complete)seed(fixture.sql,savedRecord(dates[0]));
+  openDay(fixture.sql);return fixture;
+}
+
+test('260 complete trading days reach initial and confirm sources below Free query budget', async t => {
+  for(const limit of [1000,50])for(const [phase,time] of [['initial','09:46:00'],['confirm','10:31:00']]) {
+    const {sql,DB}=await historyFixture();const budget=budgetedDB(DB,limit);let source=0;
+    const handler=api.createPredictionHandlers({now:()=>Date.parse(`2026-11-30T${time}+08:00`),snapshot:async()=>{source++;return Response.json(snapshot(time));}});
+    const response=await handler.onRequestPost({...context(budget.DB),request:request({phase})});
+    assert.equal(response.status,200,`${phase} limit=${limit} calls=${budget.calls}`);assert.equal(source,1);
+    assert.ok(budget.calls<15,`calls=${budget.calls}`);assert.ok(budget.batches.every(n=>n<=80));
+    assert.equal(budget.batches.reduce((n,size)=>n+size,0),phase==='initial'?2:4,'only today’s absent records are submitted');
+    assert.equal(sql.prepare('SELECT count(*) n FROM a_index_opening_predictions').get().n,phase==='initial'?1042:1044);
+    t.diagnostic(`${phase}, limit ${limit}: ${budget.calls} calls`);sql.close();
+  }
+});
+
+test('260-day missing backlog writes only missing rows in bounded verified chunks under 50 calls', async t => {
+  const {sql,DB}=await historyFixture(false);const budget=budgetedDB(DB,50);
+  const handler=api.createPredictionHandlers({now:()=>Date.parse('2026-11-30T10:36:00+08:00')});
+  const response=await handler.onRequestPost({...context(budget.DB),request:request({phase:'confirm'})});
+  assert.equal(response.status,200,`calls=${budget.calls}`);assert.ok(budget.calls<=50);assert.ok(budget.batches.every(n=>n<=80));
+  assert.equal(sql.prepare('SELECT count(*) n FROM a_index_opening_predictions').get().n,1044);
+  assert.equal(budget.batches.reduce((n,size)=>n+size,0),1043);t.diagnostic(`backlog: ${budget.calls} calls`);sql.close();
+});
+
 test('GET returns last 60 dates with lifetime summary and performs only SELECT', async () => {
   const {sql,DB,statements} = await database();
   for(let i=0;i<65;i++) {

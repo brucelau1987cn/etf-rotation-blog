@@ -46,11 +46,15 @@ async function verifiedWrite(db, items, settlement=false) {
     const result=await db.batch(part.map(item=>settlement ? db.prepare(`INSERT INTO a_index_opening_settlements (trade_date,symbol,phase,actual_json)
       VALUES (?,?,?,?) ON CONFLICT(trade_date,symbol,phase) DO NOTHING`).bind(item.record.date,item.record.symbol,item.record.phase,JSON.stringify(item.actual)) : predictionInsert(db,item)));
     requireReadback(Array.isArray(result) && result.length===part.length);
+    const dates=[...new Set(part.map(item=>(settlement ? item.record : item).date))];
+    const {results:savedRows}=await db.prepare(`SELECT * FROM ${table} WHERE trade_date IN (${dates.map(()=>'?').join(',')})`).bind(...dates).all();
+    requireReadback(Array.isArray(savedRows));
+    const savedByKey=new Map(savedRows.map(row=>[`${row.trade_date}/${row.symbol}/${row.phase}`,row]));
     for(let i=0;i<part.length;i++) {
       const item=part[i], record=settlement ? item.record : item;
       const meta=result[i];
       requireReadback(meta?.success!==false && [0,1].includes(meta?.meta?.changes));
-      const saved=await db.prepare(`SELECT * FROM ${table} WHERE trade_date=? AND symbol=? AND phase=?`).bind(record.date,record.symbol,record.phase).first();
+      const saved=savedByKey.get(`${record.date}/${record.symbol}/${record.phase}`);
       requireReadback(saved && (meta.meta.changes===0 || saved[field]===JSON.stringify(settlement ? item.actual : item)));
       const value=JSON.parse(saved[field]);
       if(settlement) validateActual(value,record); else await validateRecord(value,saved);
@@ -120,7 +124,10 @@ async function completeCalendar(db,current) {
 }
 
 async function markElapsedMissing(db,current,dates) {
-  const records = dates.flatMap(({trade_date:date})=>INDICES.flatMap(index=>Object.entries(PHASES).filter(([,config])=>date < current.date || current.time >= config.end).map(([phase,config])=>({
+  const {results:existing}=await db.prepare('SELECT trade_date,symbol,phase FROM a_index_opening_predictions').all();
+  const keys=new Set(existing.map(row=>`${row.trade_date}/${row.symbol}/${row.phase}`));
+  const records = dates.flatMap(({trade_date:date})=>INDICES.flatMap(index=>Object.entries(PHASES).filter(([phase,config])=>
+    (date < current.date || current.time >= config.end) && !keys.has(`${date}/${index.symbol}/${phase}`)).map(([phase,config])=>({
     date,...index,phase,cutoff:config.cutoff,frozen_at:null,status:'missing',prediction:null,
     reason:MISSING_REASON,previous_close:null,cutoff_price:null,evidence_hash:null,evidence:null,actual:null,hit:null,
   }))));
