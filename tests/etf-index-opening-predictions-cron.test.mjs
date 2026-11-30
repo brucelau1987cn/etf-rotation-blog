@@ -314,7 +314,7 @@ async function apiFixture(t, {closed = false, serverTime = null} = {}) {
   sql.prepare("INSERT INTO market_calendar(market,trade_date,is_open,source) VALUES ('CN_A',?,?, 'offline-test')").run(DAY, closed ? 0 : 1);
   const DB = {prepare(query) {
     const stmt = sql.prepare(query);
-    const bind = (...args) => ({all: async () => ({results: stmt.all(...args)}), first: async () => stmt.get(...args) || null, run: async () => stmt.run(...args)});
+    const bind = (...args) => ({all: async () => ({results: stmt.all(...args)}), first: async () => stmt.get(...args) || null, run: async () => ({success: true, meta: {changes: Number(stmt.run(...args).changes)}})});
     return {...bind(), bind};
   }, async batch(statements) {sql.exec('BEGIN'); try {const out = []; for (const statement of statements) out.push(await statement.run()); sql.exec('COMMIT'); return out;} catch (error) {sql.exec('ROLLBACK'); throw error;}}};
   let time = '09:47:00';
