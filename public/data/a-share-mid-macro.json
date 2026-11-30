@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated_at": "2026-11-27 22:40:14 CST",
+  "generated_at": "2026-11-30 11:46:14 CST",
   "timezone": "Asia/Shanghai",
   "market": "CN",
   "model_version": "A-share Macro & Financial Conditions v2",
@@ -85,10 +85,10 @@
         {
           "key": "bond_equity_5d",
           "title": "固收相对权益5日",
-          "value": -3.79,
+          "value": -3.74,
           "unit": "pp",
-          "display": "-3.79pp",
-          "as_of": "2026-11-27",
+          "display": "-3.74pp",
+          "as_of": "2026-11-30",
           "frequency": "日频",
           "source": "公开前复权行情",
           "source_url": "https://www.chinabond.com.cn/",
@@ -100,8 +100,8 @@
       ],
       "state": "中性",
       "score": 0.0,
-      "headline": "权益5日仍强于固收-3.79pp",
-      "as_of": "2026-11-27"
+      "headline": "权益5日仍强于固收-3.74pp",
+      "as_of": "2026-11-30"
     },
     {
       "key": "credit_impulse",
@@ -211,15 +211,15 @@
         {
           "key": "manufacturing_pmi",
           "title": "制造业PMI",
-          "value": 49.3,
+          "value": 49.4,
           "unit": "",
-          "display": "49.30",
-          "as_of": "2026-10-01",
+          "display": "49.40",
+          "as_of": "2026-11-01",
           "frequency": "月频",
           "source": "国家统计局",
           "source_url": "https://www.stats.gov.cn/sj/zxfb/",
-          "detail": "前值 50.1 · 50为荣枯线",
-          "change": -0.8,
+          "detail": "前值 49.3 · 50为荣枯线",
+          "change": 0.1,
           "change_label": "较上期",
           "tone": "warning"
         },
@@ -229,12 +229,12 @@
           "value": 49.7,
           "unit": "",
           "display": "49.70",
-          "as_of": "2026-10-01",
+          "as_of": "2026-11-01",
           "frequency": "月频",
           "source": "国家统计局",
           "source_url": "https://www.stats.gov.cn/sj/zxfb/",
-          "detail": "前值 50.2 · 服务与建筑景气",
-          "change": -0.5,
+          "detail": "前值 49.7 · 服务与建筑景气",
+          "change": 0.0,
           "change_label": "较上期",
           "tone": "neutral"
         },
@@ -255,9 +255,9 @@
         }
       ],
       "state": "已更新",
-      "headline": "制造业PMI 49.30",
+      "headline": "制造业PMI 49.40",
       "score": null,
-      "as_of": "2026-10-01"
+      "as_of": "2026-11-01"
     },
     {
       "key": "inflation_margin",
@@ -372,14 +372,14 @@
         {
           "key": "overseas_5d",
           "title": "海外映射ETF 5日",
-          "value": 4.94,
+          "value": 5.42,
           "unit": "%",
-          "display": "4.94%",
-          "as_of": "2026-11-27",
+          "display": "5.42%",
+          "as_of": "2026-11-30",
           "frequency": "日频",
           "source": "境内QDII行情",
           "source_url": "https://www.chinamoney.com.cn/chinese/bkccpr/",
-          "detail": "20日 -4.72% · 汇率与溢折价会扰动",
+          "detail": "20日 -4.35% · 汇率与溢折价会扰动",
           "change": null,
           "change_label": "较上期",
           "tone": "neutral"
@@ -390,7 +390,7 @@
           "value": 87.5,
           "unit": "%",
           "display": "87.50%",
-          "as_of": "2026-11-27",
+          "as_of": "2026-11-30",
           "frequency": "日频",
           "source": "ETF罗盘海外池",
           "source_url": "/a-momentum/",
@@ -402,8 +402,8 @@
       ],
       "state": "中性",
       "score": 0.75,
-      "headline": "海外映射ETF 5日+4.94%",
-      "as_of": "2026-11-27"
+      "headline": "海外映射ETF 5日+5.42%",
+      "as_of": "2026-11-30"
     },
     {
       "key": "market_liquidity",
@@ -440,29 +440,29 @@
         {
           "key": "margin_balance",
           "title": "两融余额",
-          "value": 21055.79,
+          "value": 21142.52,
           "unit": "亿元",
-          "display": "21056亿元",
-          "as_of": "2026-11-26",
+          "display": "21143亿元",
+          "as_of": "2026-11-27",
           "frequency": "日频",
           "source": "沪深两融历史汇总",
           "source_url": "https://www.sse.com.cn/market/othersdata/margin/sum/",
-          "detail": "5日 -3.98% · 20日 -10.66%",
-          "change": -3.98,
+          "detail": "5日 -1.70% · 20日 -8.68%",
+          "change": -1.7,
           "change_label": "5日",
           "tone": "warning"
         },
         {
           "key": "margin_share",
           "title": "融资余额占比",
-          "value": 2.50496,
+          "value": 2.403471,
           "unit": "%",
-          "display": "2.50%",
-          "as_of": "2026-11-26",
+          "display": "2.40%",
+          "as_of": "2026-11-27",
           "frequency": "日频",
           "source": "沪深两融历史汇总",
           "source_url": "https://www.sse.com.cn/market/othersdata/margin/sum/",
-          "detail": "连续回落 2日",
+          "detail": "连续回落 0日",
           "change": null,
           "change_label": "较上期",
           "tone": "neutral"
@@ -470,8 +470,8 @@
       ],
       "state": "逆风",
       "score": 2.0,
-      "headline": "两融余额5日-3.98%",
-      "as_of": "2026-11-26"
+      "headline": "两融余额5日-1.70%",
+      "as_of": "2026-11-27"
     }
   ],
   "scoring_scope": {
@@ -494,9 +494,9 @@
       "label": "固收相对权益强弱",
       "state": "中性",
       "score": 0.0,
-      "headline": "权益5日仍强于固收-3.79pp",
+      "headline": "权益5日仍强于固收-3.74pp",
       "reasons": [
-        "权益5日仍强于固收-3.79pp"
+        "权益5日仍强于固收-3.74pp"
       ],
       "status": "ok",
       "quality": "market_proxy",
@@ -509,51 +509,51 @@
         "信用利差"
       ],
       "metrics": {
-        "bond_ret5": -0.26,
-        "bond_ret20": -0.08,
-        "equity_ret5": 3.53,
-        "equity_ret20": 2.34,
-        "bond_vs_equity_5d_pp": -3.79,
-        "bond_vs_equity_20d_pp": -2.42
+        "bond_ret5": -0.09,
+        "bond_ret20": -0.05,
+        "equity_ret5": 3.65,
+        "equity_ret20": 2.08,
+        "bond_vs_equity_5d_pp": -3.74,
+        "bond_vs_equity_20d_pp": -2.13
       },
       "details": {
         "511260": {
-          "ret5": -0.26,
-          "ret20": 0.25,
-          "last": 135.67,
-          "date": "2026-11-27"
+          "ret5": 0.02,
+          "ret20": 0.38,
+          "last": 135.98,
+          "date": "2026-11-30"
         },
         "511010": {
-          "ret5": -0.08,
-          "ret20": 0.13,
-          "last": 141.3,
-          "date": "2026-11-27"
+          "ret5": 0.02,
+          "ret20": 0.18,
+          "last": 141.43,
+          "date": "2026-11-30"
         },
         "511110": {
-          "ret5": -0.45,
-          "ret20": -0.62,
-          "last": 100.763,
-          "date": "2026-11-27"
+          "ret5": -0.3,
+          "ret20": -0.71,
+          "last": 100.8,
+          "date": "2026-11-30"
         },
         "510300": {
-          "ret5": 3.53,
-          "ret20": 2.34,
-          "last": 4.16,
-          "date": "2026-11-27"
+          "ret5": 3.65,
+          "ret20": 2.08,
+          "last": 4.17,
+          "date": "2026-11-30"
         }
       },
-      "as_of": "2026-11-27"
+      "as_of": "2026-11-30"
     },
     {
       "key": "overseas_deleveraging",
       "label": "海外风险映射压力",
       "state": "中性",
       "score": 0.75,
-      "headline": "海外映射ETF 5日+4.94%",
+      "headline": "海外映射ETF 5日+5.42%",
       "reasons": [
-        "海外映射ETF 5日+4.94%",
+        "海外映射ETF 5日+5.42%",
         "海外相关池弱化占比88%（确认项）",
-        "海外映射20日仍弱-4.72%"
+        "海外映射20日仍弱-4.35%"
       ],
       "status": "ok",
       "quality": "market_proxy",
@@ -566,78 +566,72 @@
         "行业集中度"
       ],
       "metrics": {
-        "proxy_ret5_avg": 4.94,
-        "proxy_ret20_avg": -4.72,
+        "proxy_ret5_avg": 5.42,
+        "proxy_ret20_avg": -4.35,
         "proxy_weak_count_5d": 0,
         "overseas_pool_count": 8,
         "overseas_weak_share": 0.875
       },
       "details": {
         "159941": {
-          "ret5": 2.88,
-          "ret20": -4.79,
-          "last": 1.57,
-          "date": "2026-11-27"
+          "ret5": 4.15,
+          "ret20": -4.42,
+          "last": 1.58,
+          "date": "2026-11-30"
         },
         "513500": {
-          "ret5": 2.67,
-          "ret20": -4.4,
+          "ret5": 3.46,
+          "ret20": -4.3,
           "last": 2.54,
-          "date": "2026-11-27"
+          "date": "2026-11-30"
         },
         "159502": {
-          "ret5": 10.38,
-          "ret20": -1.54,
-          "last": 1.595,
-          "date": "2026-11-27"
+          "ret5": 8.82,
+          "ret20": -1.56,
+          "last": 1.58,
+          "date": "2026-11-30"
         },
         "513520": {
-          "ret5": 3.84,
-          "ret20": -8.17,
-          "last": 2.002,
-          "date": "2026-11-27"
+          "ret5": 5.25,
+          "ret20": -7.12,
+          "last": 2.023,
+          "date": "2026-11-30"
         }
       },
-      "as_of": "2026-11-27"
+      "as_of": "2026-11-30"
     },
     {
       "key": "margin_financing",
       "label": "市场资金与杠杆",
       "state": "逆风",
       "score": 2.0,
-      "headline": "两融余额5日-3.98%",
+      "headline": "两融余额5日-1.70%",
       "reasons": [
-        "两融余额5日-3.98%",
-        "两融余额20日-10.66%"
+        "两融余额5日-1.70%",
+        "两融余额20日-8.68%"
       ],
       "status": "ok",
       "quality": "market_data",
       "completeness": 1.0,
       "interpretation": "境内杠杆资金强度与风险偏好指标，属于市场资金层。",
       "metrics": {
-        "rzye": 2105578910371.0,
-        "rzye_yi": 21055.79,
-        "rzyezb": 2.50496,
-        "chg5_pct": -3.98,
-        "chg10_pct": -7.4,
-        "chg20_pct": -10.66,
-        "down_streak": 2,
-        "as_of": "2026-11-26"
+        "rzye": 2114251899756.0,
+        "rzye_yi": 21142.52,
+        "rzyezb": 2.403471,
+        "chg5_pct": -1.7,
+        "chg10_pct": -6.33,
+        "chg20_pct": -8.68,
+        "down_streak": 0,
+        "as_of": "2026-11-27"
       },
       "details": {
         "latest": {
-          "date": "2026-11-26",
-          "rzye": 2105578910371.0,
-          "rzyezb": 2.50496,
-          "rzmre": 100002148157
+          "date": "2026-11-27",
+          "rzye": 2114251899756.0,
+          "rzyezb": 2.403471,
+          "rzmre": 183901364868
         },
         "points": [
-          {
-            "date": "2026-11-11",
-            "rzye": 2273137340300.0,
-            "rzyezb": 2.493491,
-            "rzmre": 151323248531
-          },
           {
             "date": "2026-11-12",
             "rzye": 2273830861546.0,
@@ -703,10 +697,16 @@
             "rzye": 2105578910371.0,
             "rzyezb": 2.50496,
             "rzmre": 100002148157
+          },
+          {
+            "date": "2026-11-27",
+            "rzye": 2114251899756.0,
+            "rzyezb": 2.403471,
+            "rzmre": 183901364868
           }
         ]
       },
-      "as_of": "2026-11-26"
+      "as_of": "2026-11-27"
     }
   ],
   "constraint": {
