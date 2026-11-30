@@ -7,16 +7,69 @@ function validDate(value) {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10) === value;
 }
 
+const MISSING_REASON = '未在冻结窗口内生成预测（上线前/行情故障）';
+const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+function requireReadback(condition) { if (!condition) throw new Error('Ledger readback validation failed'); }
+function stampInWindow(stamp,date,start,end) {
+  const ms=typeof stamp==='string' ? Date.parse(stamp) : NaN;
+  const local=Number.isFinite(ms) ? clock(ms) : null;
+  return local?.date===date && local.time>=start && local.time<end;
+}
+async function validateRecord(record, identity) {
+  const config=PHASES[record?.phase], index=INDICES.find(row=>row.symbol===record?.symbol);
+  requireReadback(config && index && validDate(record.date) && record.name===index.name && record.cutoff===config.cutoff &&
+    (!identity || (identity.trade_date===record.date && identity.symbol===record.symbol && identity.phase===record.phase && identity.status===record.status)) && record.actual===null && record.hit===null);
+  if(record.status==='missing') {
+    requireReadback(record.reason===MISSING_REASON && ['prediction','frozen_at','previous_close','cutoff_price','evidence_hash','evidence'].every(key=>record[key]===null));
+    return;
+  }
+  requireReadback(record.status==='frozen' && record.reason===null && stampInWindow(record.frozen_at,record.date,config.start,config.end));
+  const expected=predictOpening({previousClose:record.previous_close,bars:record.evidence?.bars},record.phase);
+  requireReadback(record.prediction===expected.prediction && record.cutoff_price===expected.cutoff_price &&
+    same(record.evidence?.bars,expected.evidence.bars) && same(record.evidence?.pattern,expected.evidence.pattern) && record.evidence.source==='腾讯行情');
+  const quote=record.evidence.quoteAt;
+  requireReadback(typeof quote==='string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+08:00$/.test(quote) && quote.slice(0,10)===record.date &&
+    Date.parse(quote)>=Date.parse(`${record.date}T${config.cutoff}:00+08:00`) && Date.parse(quote)<=Date.parse(record.frozen_at) &&
+    record.evidence_hash===await evidenceHash(record.evidence));
+}
+function validateActual(actual,record) {
+  const anchor=actual?.previous_close;
+  requireReadback(actual && Number.isFinite(anchor) && anchor>0 && Number.isFinite(actual.close) && actual.close>0 &&
+    (record.status==='missing' || anchor===record.previous_close) && actual.direction===classifyDirection(actual.close,anchor) &&
+    actual.change_pct===(actual.close-anchor)/anchor*100 && stampInWindow(actual.settled_at,record.date,'15:08','15:15'));
+}
+async function verifiedWrite(db, items, settlement=false) {
+  const table=settlement ? 'a_index_opening_settlements' : 'a_index_opening_predictions';
+  const field=settlement ? 'actual_json' : 'record_json';
+  for(let offset=0;offset<items.length;offset+=80) {
+    const part=items.slice(offset,offset+80);
+    const result=await db.batch(part.map(item=>settlement ? db.prepare(`INSERT INTO a_index_opening_settlements (trade_date,symbol,phase,actual_json)
+      VALUES (?,?,?,?) ON CONFLICT(trade_date,symbol,phase) DO NOTHING`).bind(item.record.date,item.record.symbol,item.record.phase,JSON.stringify(item.actual)) : predictionInsert(db,item)));
+    requireReadback(Array.isArray(result) && result.length===part.length);
+    for(let i=0;i<part.length;i++) {
+      const item=part[i], record=settlement ? item.record : item;
+      const meta=result[i];
+      requireReadback(meta?.success!==false && [0,1].includes(meta?.meta?.changes));
+      const saved=await db.prepare(`SELECT * FROM ${table} WHERE trade_date=? AND symbol=? AND phase=?`).bind(record.date,record.symbol,record.phase).first();
+      requireReadback(saved && (meta.meta.changes===0 || saved[field]===JSON.stringify(settlement ? item.actual : item)));
+      const value=JSON.parse(saved[field]);
+      if(settlement) validateActual(value,record); else await validateRecord(value,saved);
+    }
+  }
+}
+
 async function readLedger(db, date=null) {
-  const {results} = await db.prepare(`SELECT p.record_json, s.actual_json
+  const {results} = await db.prepare(`SELECT p.trade_date,p.symbol,p.phase,p.status,p.record_json, s.actual_json
     FROM a_index_opening_predictions p LEFT JOIN a_index_opening_settlements s
     ON p.trade_date=s.trade_date AND p.symbol=s.symbol AND p.phase=s.phase
     ORDER BY p.trade_date DESC,p.symbol,p.phase`).all();
-  const all = results.map(row => {
+  const all = await Promise.all(results.map(async row => {
     const record = JSON.parse(row.record_json);
+    await validateRecord(record,row);
     const actual = row.actual_json ? JSON.parse(row.actual_json) : null;
+    if(actual) validateActual(actual,record);
     return {...record,actual,hit:record.status === 'frozen' && actual ? record.prediction === actual.direction : null};
-  });
+  }));
   const dates = [...new Set(all.map(row=>row.date))].slice(0,60);
   return {status:'ok',rule:RULE,records:all.filter(row=>date ? row.date === date : dates.includes(row.date)),summary:summarizeRecords(all),dates,
     summary_scope:'lifetime',accuracy_unit:'percent',coverage_unit:'percent'};
@@ -49,21 +102,29 @@ function predictionInsert(db, record) {
     VALUES (?,?,?,?,?) ON CONFLICT(trade_date,symbol,phase) DO NOTHING`).bind(record.date,record.symbol,record.phase,record.status,JSON.stringify(record));
 }
 
-async function markElapsedMissing(db,current) {
+async function completeCalendar(db,current) {
   const first = await db.prepare('SELECT MIN(trade_date) AS first_date FROM a_index_opening_predictions').first();
-  const {results:dates} = await db.prepare(`SELECT trade_date FROM market_calendar
-    WHERE market = ? AND is_open = 1 AND trade_date BETWEEN ? AND ? ORDER BY trade_date`).bind('CN_A',first?.first_date || current.date,current.date).all();
+  const from = first?.first_date || current.date;
+  if (!validDate(from) || from > current.date) throw new Error('CN_A calendar unknown');
+  const {results} = await db.prepare(`SELECT trade_date,is_open FROM market_calendar
+    WHERE market = ? AND trade_date BETWEEN ? AND ? ORDER BY trade_date`).bind('CN_A',from,current.date).all();
+  const calendar = new Map(results.map(row=>[row.trade_date,row.is_open]));
+  const dates=[];
+  for(let ms=Date.parse(from);ms<=Date.parse(current.date);ms+=86400_000) {
+    const date = new Date(ms).toISOString().slice(0,10), weekday = new Date(ms).getUTCDay();
+    const open = calendar.get(date);
+    if ((weekday > 0 && weekday < 6 && ![0,1].includes(open)) || (calendar.has(date) && ![0,1].includes(open))) throw new Error('CN_A calendar unknown');
+    if(open === 1) dates.push({trade_date:date});
+  }
+  return dates;
+}
+
+async function markElapsedMissing(db,current,dates) {
   const records = dates.flatMap(({trade_date:date})=>INDICES.flatMap(index=>Object.entries(PHASES).filter(([,config])=>date < current.date || current.time >= config.end).map(([phase,config])=>({
     date,...index,phase,cutoff:config.cutoff,frozen_at:null,status:'missing',prediction:null,
-    reason:'未在冻结窗口内生成预测（上线前/行情故障）',previous_close:null,cutoff_price:null,evidence_hash:null,evidence:null,actual:null,hit:null,
+    reason:MISSING_REASON,previous_close:null,cutoff_price:null,evidence_hash:null,evidence:null,actual:null,hit:null,
   }))));
-  if (records.length) {
-    // Bounded D1 batches also preserve old immutable winners under concurrent ticks.
-    for (let i=0;i<records.length;i+=80) await db.batch(records.slice(i,i+80).map(record=>predictionInsert(db,record)));
-    const {results:saved} = await db.prepare('SELECT trade_date,symbol,phase FROM a_index_opening_predictions').all();
-    const keys = new Set(saved.map(row=>`${row.trade_date}/${row.symbol}/${row.phase}`));
-    if (records.some(row=>!keys.has(`${row.date}/${row.symbol}/${row.phase}`))) throw new Error('Missing record readback failed');
-  }
+  await verifiedWrite(db,records);
 }
 
 export function createPredictionHandlers({now=()=>Date.now(),snapshot=openingSnapshot}={}) {
@@ -71,8 +132,14 @@ export function createPredictionHandlers({now=()=>Date.now(),snapshot=openingSna
     const url = new URL(request.url);
     if ([...url.searchParams.keys()].some(key=>key !== 'date') || url.searchParams.getAll('date').length > 1 || (url.searchParams.has('date') && !validDate(url.searchParams.get('date')))) return json({error:'Invalid query'},400);
     if (!env?.DB) return unavailable('Prediction database unavailable');
-    try { return json(await readLedger(env.DB,url.searchParams.get('date'))); }
-    catch { return unavailable('Prediction schema unavailable; apply migration 0023'); }
+    try {
+      const current=clock(now()), dates=await completeCalendar(env.DB,current);
+      const {results:stored}=await env.DB.prepare('SELECT trade_date,symbol,phase FROM a_index_opening_predictions').all();
+      const keys=new Set(stored.map(row=>`${row.trade_date}/${row.symbol}/${row.phase}`));
+      if(stored.length && dates.some(({trade_date:date})=>INDICES.some(index=>Object.entries(PHASES).some(([phase,config])=>
+        (date<current.date || current.time>=config.end) && !keys.has(`${date}/${index.symbol}/${phase}`))))) return unavailable('Lifetime evidence coverage unknown; elapsed records require authenticated audit');
+      return json(await readLedger(env.DB,url.searchParams.get('date')));
+    } catch(error) { return unavailable(error?.message === 'CN_A calendar unknown' ? 'CN_A calendar unknown' : 'Prediction schema unavailable; apply migration 0023'); }
   }
   async function onRequestPost({request,env}) {
     const token = env?.LOW_CHIP_SYNC_TOKEN;
@@ -80,15 +147,26 @@ export function createPredictionHandlers({now=()=>Date.now(),snapshot=openingSna
     if (request.headers.get('authorization') !== `Bearer ${token.trim()}`) return json({error:'Unauthorized'},401);
     if (new URL(request.url).search) return json({error:'POST accepts no query'},400);
     let body;
-    try { body = await request.json(); } catch { return json({error:'Invalid JSON'},400); }
+    try {
+      const reader=request.body?.getReader();let length=0,text='';const decoder=new TextDecoder('utf-8',{fatal:true});
+      if(!reader) return json({error:'Invalid JSON'},400);
+      for(;;) {
+        const {value,done}=await reader.read();if(done)break;
+        length+=value.byteLength;
+        if(length>1024) {void reader.cancel().catch(()=>{});return json({error:'Request body too large'},413);}
+        text+=decoder.decode(value,{stream:true});
+      }
+      body=JSON.parse(text+decoder.decode());
+    } catch { return json({error:'Invalid JSON'},400); }
     if (!body || Array.isArray(body) || Object.keys(body).length !== 1 || !['initial','confirm','settle'].includes(body.phase)) return json({error:'Only phase is accepted'},400);
     if (!env?.DB) return unavailable('Prediction database unavailable');
     const current = clock(now());
     try {
       const calendar = await env.DB.prepare('SELECT is_open FROM market_calendar WHERE market = ? AND trade_date = ?').bind('CN_A',current.date).first();
       if (!calendar || ![0,1].includes(calendar.is_open)) return unavailable('CN_A calendar unknown');
+      const dates = await completeCalendar(env.DB,current);
       if (calendar.is_open === 0) return json({...await readLedger(env.DB,current.date),skipped:'market_closed'});
-      await markElapsedMissing(env.DB,current);
+      await markElapsedMissing(env.DB,current,dates);
       const settling = body.phase === 'settle';
       const config = settling ? {start:'15:08',end:'15:15',cutoff:'15:00'} : PHASES[body.phase];
       if (current.time < config.start || current.time >= config.end) return json({...await readLedger(env.DB,current.date),skipped:'outside_window'});
@@ -112,11 +190,8 @@ export function createPredictionHandlers({now=()=>Date.now(),snapshot=openingSna
         });
         const final = clock(now());
         if (final.date !== current.date || final.time < config.start || final.time >= config.end) return json({...await readLedger(env.DB,current.date),skipped:'outside_window'});
-        await env.DB.batch(outcomes.map(({record,actual})=>env.DB.prepare(`INSERT INTO a_index_opening_settlements (trade_date,symbol,phase,actual_json)
-          VALUES (?,?,?,?) ON CONFLICT(trade_date,symbol,phase) DO NOTHING`).bind(record.date,record.symbol,record.phase,JSON.stringify(actual))));
-        const result = await readLedger(env.DB,current.date);
-        if (outcomes.some(({record})=>!result.records.find(row=>row.symbol===record.symbol&&row.phase===record.phase)?.actual)) return unavailable('Settlement readback failed');
-        return json(result);
+        await verifiedWrite(env.DB,outcomes,true);
+        return json(await readLedger(env.DB,current.date));
       }
       const records = await Promise.all(rows.map(async index => {
         const prediction = predictOpening(index.day,body.phase);
@@ -125,12 +200,11 @@ export function createPredictionHandlers({now=()=>Date.now(),snapshot=openingSna
       }));
       const final = clock(now());
       if (final.date !== current.date || final.time < config.start || final.time >= config.end) return json({...await readLedger(env.DB,current.date),skipped:'outside_window'});
-      await env.DB.batch(records.map(record=>predictionInsert(env.DB,record)));
-      const result = await readLedger(env.DB,current.date);
-      if (records.some(record=>!result.records.some(row=>row.symbol === record.symbol && row.phase === record.phase))) return unavailable('Prediction readback failed');
-      return json(result);
+      await verifiedWrite(env.DB,records);
+      return json(await readLedger(env.DB,current.date));
     } catch (error) {
-      if (error?.message === 'Missing record readback failed') return unavailable('Missing record readback failed');
+      if (error?.message === 'CN_A calendar unknown') return unavailable('CN_A calendar unknown');
+      if (error?.message === 'Ledger readback validation failed') return unavailable('Ledger readback validation failed');
       return unavailable(error?.message === 'Original prediction anchor changed' ? 'Original prediction anchor changed; settlement withheld' : 'Prediction storage or quote unavailable; verify migration 0023 and source');
     }
   }

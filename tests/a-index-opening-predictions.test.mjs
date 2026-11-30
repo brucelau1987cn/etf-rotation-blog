@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 const api = await import('../functions/api/public/v1/a-index-opening-predictions.js').catch(() => ({}));
 const route = 'https://example.test/api/public/v1/a-index-opening-predictions';
@@ -13,15 +14,20 @@ async function database() {
   const migration = await readFile(new URL('../migrations/0023_a_index_opening_predictions.sql',import.meta.url),'utf8').catch(()=>null);
   assert.ok(migration,'explicit prediction migration exists'); sql.exec(migration);
   const statements = [];
+  const run = (stmt,args=[]) => ({success:true,meta:{changes:stmt.run(...args).changes}});
   const DB = {prepare(query) {
     statements.push(query);
     const stmt = sql.prepare(query);
-    return {bind(...args) {return {all:async()=>({results:stmt.all(...args)}),first:async()=>stmt.get(...args)||null,run:async()=>stmt.run(...args)};},
-      all:async()=>({results:stmt.all()}),first:async()=>stmt.get()||null,run:async()=>stmt.run()};
+    return {bind(...args) {return {all:async()=>({results:stmt.all(...args)}),first:async()=>stmt.get(...args)||null,run:async()=>run(stmt,args)};},
+      all:async()=>({results:stmt.all()}),first:async()=>stmt.get()||null,run:async()=>run(stmt)};
   },async batch(batch) {sql.exec('BEGIN');try{const out=[];for(const statement of batch)out.push(await statement.run());sql.exec('COMMIT');return out;}catch(e){sql.exec('ROLLBACK');throw e;}}};
   return {sql,DB,statements};
 }
-const savedRecord = (date,phase='initial',symbol='sh000001') => ({date,symbol,name:symbol==='sh000001'?'上证指数':'中证1000',phase,cutoff:phase==='initial'?'09:45':'10:30',frozen_at:`${date}T09:46:00+08:00`,status:'frozen',prediction:'up',reason:null,previous_close:100,cutoff_price:100.3,evidence_hash:'hash',evidence:{bars:[]},actual:null,hit:null});
+const savedRecord = (date,phase='initial',symbol='sh000001') => {
+  const prediction=rules.predictOpening(day(),phase), time=phase==='initial'?'09:46:00':'10:31:00';
+  const evidence={...prediction.evidence,quoteAt:`${date}T${time}+08:00`,source:'腾讯行情'};
+  return {date,symbol,name:symbol==='sh000001'?'上证指数':'中证1000',phase,...prediction,frozen_at:`${date}T${time}+08:00`,status:'frozen',reason:null,evidence_hash:createHash('sha256').update(JSON.stringify(evidence)).digest('hex'),evidence,actual:null,hit:null};
+};
 const seed = (sql,record) => sql.prepare('INSERT INTO a_index_opening_predictions(trade_date,symbol,phase,status,record_json) VALUES (?,?,?,?,?)').run(record.date,record.symbol,record.phase,record.status,JSON.stringify(record));
 
 function snapshot(time='09:46:00',price=100.3) {
@@ -195,21 +201,124 @@ test('post-deployment late confirm and post-settle audit write only four honest 
   }
 });
 
+test('historical weekday calendar holes stop POST before writes and GET before lifetime claims', async () => {
+  const {sql,DB}=await database();openDay(sql,'2026-11-26');openDay(sql);
+  seed(sql,savedRecord('2026-11-26'));
+  const original=sql.prepare('SELECT * FROM a_index_opening_predictions').all();
+  const handler=api.createPredictionHandlers({now:()=>Date.parse('2026-11-30T10:36:00+08:00'),snapshot:async()=>{throw new Error('unexpected fetch');}});
+  for(const response of [await handler.onRequestPost({...context(DB),request:request({phase:'confirm'})}),await handler.onRequestGet({request:new Request(route),env:{DB}})]) {
+    assert.equal(response.status,503);assert.match((await response.json()).reason,/calendar unknown/i);
+  }
+  assert.deepEqual(sql.prepare('SELECT * FROM a_index_opening_predictions').all(),original);
+  openDay(sql,'2026-11-27');
+  const incomplete=await handler.onRequestGet({request:new Request(route),env:{DB}});
+  assert.equal(incomplete.status,503);assert.match((await incomplete.json()).reason,/coverage unknown/i);
+  const response=await handler.onRequestPost({...context(DB),request:request({phase:'confirm'})});
+  assert.equal(response.status,200);const body=await response.json();
+  assert.equal(body.summary.reduce((total,row)=>total+row.expected,0),12);
+  assert.equal((await handler.onRequestGet({request:new Request(route),env:{DB}})).status,200);
+  sql.close();
+});
+
+test('calendar explicitly open weekend contributes four elapsed slots', async () => {
+  const {sql,DB}=await database();openDay(sql,'2026-11-27');openDay(sql,'2026-11-28');openDay(sql);
+  seed(sql,savedRecord('2026-11-27'));
+  const handler=api.createPredictionHandlers({now:()=>Date.parse('2026-11-30T10:36:00+08:00')});
+  const response=await handler.onRequestPost({...context(DB),request:request({phase:'confirm'})});
+  assert.equal(response.status,200);assert.equal((await response.json()).summary.reduce((n,row)=>n+row.expected,0),12);sql.close();
+});
+
+test('newly written prediction, missing and settlement JSON must read back exactly', async () => {
+  for(const [phase,time,table,field,mutate] of [
+    ['initial','09:46:00','predictions','record_json',r=>r.prediction='down'],
+    ['initial','09:46:00','predictions','record_json',r=>r.evidence_hash='corrupt'],
+    ['initial','09:46:00','predictions','record_json',r=>r.frozen_at='2026-11-30T01:46:01.000Z'],
+    ['confirm','10:36:00','predictions','record_json',r=>r.reason='wrong'],
+    ['confirm','10:36:00','predictions','record_json',r=>r.prediction='flat'],
+    ['settle','15:08:00','settlements','actual_json',r=>r.close=102],
+    ['settle','15:08:00','settlements','actual_json',r=>r.direction='up'],
+    ['settle','15:08:00','settlements','actual_json',r=>r.settled_at='2026-11-30T07:08:01.000Z'],
+  ]) {
+    const {sql,DB}=await database();openDay(sql);
+    // Corrupt only after a real SQLite INSERT and valid changes metadata.
+    const batch=DB.batch.bind(DB);DB.batch=async statements=>{
+      const result=await batch(statements);
+      if(table==='settlements'&&!sql.prepare('SELECT 1 FROM a_index_opening_settlements').get())return result;
+      sql.exec(`DROP TRIGGER IF EXISTS a_index_opening_${table}_no_update`);
+      const row=sql.prepare(`SELECT rowid,${field} value FROM a_index_opening_${table} LIMIT 1`).get();
+      const value=JSON.parse(row.value);mutate(value);sql.prepare(`UPDATE a_index_opening_${table} SET ${field}=? WHERE rowid=?`).run(JSON.stringify(value),row.rowid);
+      return result;
+    };
+    const handler=api.createPredictionHandlers({now:()=>Date.parse(`2026-11-30T${time}+08:00`),snapshot:async()=>Response.json(snapshot(time))});
+    const response=await handler.onRequestPost({...context(DB),request:request({phase})});
+    assert.equal(response.status,503,`${phase} ${mutate}`);assert.match((await response.json()).reason,/readback/i);sql.close();
+  }
+});
+
+test('concurrent first-writer winner permits another frozen timestamp and rejects corrupt evidence', async () => {
+  for(const mutate of [r=>{},r=>r.prediction='down',r=>r.evidence_hash='corrupt',r=>r.cutoff_price=99]) {
+    const {sql,DB}=await database();openDay(sql);const batch=DB.batch.bind(DB);
+    DB.batch=async statements=>{
+      for(const index of rules.INDICES) {const record=savedRecord('2026-11-30','initial',index.symbol);record.frozen_at='2026-11-30T09:46:30+08:00';mutate(record);seed(sql,record);}
+      DB.batch=batch;return batch(statements);
+    };
+    const handler=api.createPredictionHandlers({now:()=>Date.parse('2026-11-30T09:47:00+08:00'),snapshot:async()=>Response.json(snapshot('09:47:00'))});
+    const response=await handler.onRequestPost(context(DB));assert.equal(response.status,mutate.toString().includes('=>{}')?200:503,mutate.toString());sql.close();
+  }
+});
+
+test('failed or absent D1 changes metadata cannot acknowledge prediction writes', async () => {
+  for(const change of [out=>out.map(()=>({success:false,meta:{changes:1}})),out=>out.map(()=>({success:true})),out=>out.map(()=>({success:true,meta:{changes:2}}))]) {
+    const {sql,DB}=await database();openDay(sql);const batch=DB.batch.bind(DB);DB.batch=async rows=>change(await batch(rows));
+    const handler=api.createPredictionHandlers({now:()=>Date.parse('2026-11-30T09:46:00+08:00'),snapshot:async()=>Response.json(snapshot())});
+    const response=await handler.onRequestPost(context(DB));assert.equal(response.status,503);sql.close();
+  }
+});
+
+test('authenticated oversized request body is bounded before database access', async () => {
+  const handler=api.createPredictionHandlers();const ctx=context({prepare(){throw new Error('DB touched');}});
+  ctx.request=new Request(route,{method:'POST',headers:{authorization:'Bearer secret'},body:' '.repeat(2048)+'{"phase":"initial"}'});
+  const response=await handler.onRequestPost(ctx);assert.equal(response.status,413);
+});
+
+test('existing immutable settlement winners validate derived values while accepting their original timestamp', async () => {
+  for(const corrupt of [false,true]) {
+    const {sql,DB}=await database();openDay(sql);let raced=false;const batch=DB.batch.bind(DB);
+    const prepare=DB.prepare.bind(DB);
+    DB.prepare=query=>{
+      const statement=prepare(query);
+      if(query.includes('INSERT INTO a_index_opening_settlements')) {
+        const bind=statement.bind.bind(statement);
+        statement.bind=(...args)=>{
+          if(!raced) {
+            const actual=JSON.parse(args[3]);actual.settled_at='2026-11-30T15:08:30+08:00';if(corrupt)actual.change_pct=777;
+            sql.prepare('INSERT INTO a_index_opening_settlements(trade_date,symbol,phase,actual_json) VALUES(?,?,?,?)').run(args[0],args[1],args[2],JSON.stringify(actual));raced=true;
+          }
+          return bind(...args);
+        };
+      }
+      return statement;
+    };
+    const handler=api.createPredictionHandlers({now:()=>Date.parse('2026-11-30T15:09:00+08:00'),snapshot:async()=>Response.json(snapshot('15:09:00'))});
+    const response=await handler.onRequestPost({...context(DB),request:request({phase:'settle'})});assert.equal(response.status,corrupt?503:200);sql.close();
+  }
+});
+
 test('GET returns last 60 dates with lifetime summary and performs only SELECT', async () => {
   const {sql,DB,statements} = await database();
   for(let i=0;i<65;i++) {
     const date = new Date(Date.UTC(2026,7,1+i)).toISOString().slice(0,10);
-    seed(sql,savedRecord(date));
-    sql.prepare('INSERT INTO a_index_opening_settlements(trade_date,symbol,phase,actual_json) VALUES (?,?,?,?)').run(date,'sh000001','initial',JSON.stringify({close:101,change_pct:1,direction:'up',settled_at:date+'T15:08:00+08:00'}));
+    for(const index of rules.INDICES)for(const phase of ['initial','confirm'])seed(sql,savedRecord(date,phase,index.symbol));openDay(sql,date);
+    sql.prepare('INSERT INTO a_index_opening_settlements(trade_date,symbol,phase,actual_json) VALUES (?,?,?,?)').run(date,'sh000001','initial',JSON.stringify({close:101,previous_close:100,change_pct:1,direction:'up',settled_at:date+'T15:08:00+08:00'}));
   }
-  const handler = api.createPredictionHandlers();
+  const handler = api.createPredictionHandlers({now:()=>Date.UTC(2026,7,65,8)});
   let response = await handler.onRequestGet({request:new Request(route),env:{DB}});
   assert.equal(response.status,200); let body = await response.json();
-  assert.equal(body.records.length,60); assert.equal(body.dates.length,60); assert.ok(body.dates[0]>body.dates[1]);
+  assert.equal(body.records.length,240); assert.equal(body.dates.length,60); assert.ok(body.dates[0]>body.dates[1]);
   assert.equal(body.summary[0].expected,65); assert.equal(body.summary[0].hits,65); assert.equal(body.summary[0].accuracy,100);
-  assert.equal(body.records[0].hit,true); assert.equal(body.rule.version,'opening-momentum-v1');
+  assert.equal(body.records.find(row=>row.phase==='initial'&&row.symbol==='sh000001').hit,true); assert.equal(body.rule.version,'opening-momentum-v1');
   response = await handler.onRequestGet({request:new Request(route+'?date=2026-08-01'),env:{DB}});
-  body = await response.json(); assert.equal(body.records.length,1); assert.equal(body.summary[0].expected,65);
+  body = await response.json(); assert.equal(body.records.length,4); assert.equal(body.summary[0].expected,65);
   assert.ok(statements.every(query=>query.trimStart().startsWith('SELECT')));
   sql.close();
 });
