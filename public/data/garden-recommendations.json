@@ -1,6 +1,6 @@
 {
   "date": "2026-11-30",
-  "updated_at": "2026-11-30 11:46:14 CST",
+  "updated_at": "2026-11-30 11:58:27 CST",
   "applies_to": "2026-11-30",
   "data_as_of": "2026-11-30 11:30 CST上午收盘；11:41:58与11:42:25 CST午休两次采集价格/高低/成交额一致，源时间20261130114130–20261130114224；历史关键位为11-27完整qfq 91/91。",
   "level_data_as_of": "2026-11-27",
@@ -554,8 +554,9 @@
         "observed_distance_pct": -0.22,
         "quote_timestamp": "20261130114201",
         "close_position_pct": 13.3,
-        "distance_pct": -1.31,
-        "distance_basis": "以模型price为分母；observed_distance_pct另以上午观察价为分母"
+        "distance_basis": "selector_distance_pct继承selector以伏击位为分母的输出；normalized_model_distance_pct以模型price为分母；observed_distance_pct以上午观察价为分母，禁止混名。",
+        "selector_distance_pct": -1.33,
+        "normalized_model_distance_pct": -1.31
       }
     ],
     "watch_tracking": [
@@ -1273,7 +1274,7 @@
       "D1/5D/20D策略绩效与回撤未独立复算"
     ],
     "mid_macro": {
-      "generated_at": "2026-11-30 11:43:44 CST",
+      "generated_at": "2026-11-30 11:46:14 CST",
       "headwind_level": 1,
       "label": "偏逆风",
       "equity_constraint": "中观偏逆风：权益上限降1档，只回踩不追高",
@@ -1303,6 +1304,16 @@
           "headline": "两融余额5日-1.70%"
         }
       ]
+    },
+    "post_derive_reconciliation": {
+      "checked_at": "2026-11-30T11:58:15.050404+08:00",
+      "headwind_level": 1,
+      "selected_codes": [
+        "512800"
+      ],
+      "allow_chase": false,
+      "allow_new_offense": true,
+      "note": "模型关键位保持selector原值；窗口距离拆分字段明确分母，避免同名异义。"
     }
   },
   "intraday_1430": {
@@ -1318,7 +1329,7 @@
     "note": "待更新；历史窗口原对象完整归档。"
   },
   "mid_macro": {
-    "generated_at": "2026-11-30 11:46:14 CST",
+    "generated_at": "2026-11-30 11:58:27 CST",
     "headwind_level": 1,
     "label": "偏逆风",
     "equity_constraint": "中观偏逆风：权益上限降1档，只回踩不追高",
