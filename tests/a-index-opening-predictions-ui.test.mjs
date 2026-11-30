@@ -1,6 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { predictOpening as predictV1, PHASES as phasesV1 } from '../src/lib/a-index-opening-predictions-v1.js';
+import { predictOpening as predictV2, PHASES as phasesV2 } from '../src/lib/a-index-opening-predictions.js';
+
+function frozenRecord(version, phase, date = '2026-11-30', close = 101) {
+  const config = (version === 'opening-momentum-v1' ? phasesV1 : phasesV2)[phase];
+  const bars = Array.from({ length: config.count }, (_, i) => {
+    const minute = 570 + (i + 1) * 5;
+    return { time: `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`,
+      open: 100, high: Math.max(102, close), low: 99, close };
+  });
+  const result = (version === 'opening-momentum-v1' ? predictV1 : predictV2)({ previousClose: 100, bars }, phase);
+  return { date, symbol: 'sh000001', name: '上证指数', phase, ...result, status: 'frozen',
+    frozen_at: `${date}T${config.start}:01+08:00`, evidence_hash: 'a'.repeat(64), actual: null, hit: null };
+}
+
+function v2Payload() {
+  return { ...structuredClone(data), rule: { version: 'opening-momentum-v2' },
+    records: ['initial', 'confirm', 'final'].map((phase, i) => frozenRecord('opening-momentum-v2', phase, '2026-11-30', 102 + i)),
+    summary: ['sh000001', 'sh000852'].flatMap(symbol => ['initial', 'confirm', 'final'].map(phase => ({ ...data.summary[0], symbol, phase }))) };
+}
 
 test('page exposes a separate dated durable ledger with rule and audit contract',async()=>{const page=await readFile(new URL('../src/pages/a-compass/opening.astro',import.meta.url),'utf8');for(const text of ['data-predictions','data-prediction-date','data-prediction-records','data-prediction-summary','createPredictionApp','±0.20%','开盘动量 v1','预测覆盖率'])assert.ok(page.includes(text),text);});
 
@@ -25,7 +45,7 @@ const words=n=>[n.textContent,...n.children.map(words)].join(' ');
 test('selects v2 three-phase ledger and switches to separately queried v1 history with version-specific labels', async () => {
   const { createPredictionApp } = await import('../src/lib/a-index-opening-predictions-ui.js');
   const { root, nodes } = fixture('');
-  const v2 = { ...data, rule: { version: 'opening-momentum-v2' }, records: ['initial', 'confirm', 'final'].map((phase, i) => ({ ...data.records[1], phase, cutoff: ['09:45', '10:00', '11:00'][i], cutoff_price: 102 + i })), summary: ['sh000001', 'sh000852'].flatMap(symbol => ['initial', 'confirm', 'final'].map(phase => ({ ...data.summary[0], symbol, phase }))) };
+  const v2 = v2Payload();
   const calls = [];
   const app = createPredictionApp(root, async url => { calls.push(url); return Response.json(url.includes('opening-momentum-v1') ? data : v2); });
   await app.refresh();
@@ -73,11 +93,111 @@ test('latest version switch wins across v2 to v1 to v2 pending responses', async
   assert.match(nodes.status.textContent, /opening-momentum-v2/);
 });
 
-const data={status:'ok',rule:{version:'opening-momentum-v1',threshold_pct:0.2},dates:['2026-11-30','2026-11-27'],records:[{date:'2026-11-30',symbol:'sh000001',name:'上证指数',phase:'initial',status:'missing',prediction:null,reason:'初判接口故障',actual:null,hit:null},{date:'2026-11-30',symbol:'sh000001',name:'上证指数',phase:'confirm',status:'frozen',prediction:'up',frozen_at:'2026-11-30T10:32:01+08:00',cutoff_price:101,previous_close:100,evidence_hash:'a'.repeat(64),actual:{direction:'down',change_pct:-0.4,close:99.6,settled_at:'2026-11-30T15:09:00+08:00'},hit:false},{date:'2026-11-27',symbol:'sh000852',name:'中证1000',phase:'initial',status:'frozen',prediction:'flat',frozen_at:'2026-11-27T09:47:00+08:00',actual:null,hit:null}],summary:[{symbol:'sh000001',phase:'confirm',expected:1,frozen:1,missing:0,settled:1,hits:0,accuracy:0,coverage:100}]};
+const data={status:'ok',rule:{version:'opening-momentum-v1',threshold_pct:0.2},dates:['2026-11-30','2026-11-27'],records:[{date:'2026-11-30',symbol:'sh000001',name:'上证指数',phase:'initial',cutoff:'09:45',status:'missing',prediction:null,reason:'初判接口故障',actual:null,hit:null},{...frozenRecord('opening-momentum-v1','confirm'),frozen_at:'2026-11-30T10:32:01+08:00',actual:{direction:'down',change_pct:-0.4,close:99.6,settled_at:'2026-11-30T15:09:00+08:00'},hit:false},{...frozenRecord('opening-momentum-v1','initial','2026-11-27',100),symbol:'sh000852',name:'中证1000'}],summary:[{symbol:'sh000001',phase:'confirm',expected:1,frozen:1,missing:0,settled:1,hits:0,accuracy:0,coverage:100}]};
+
+test('v2 envelope carrying genuine v1 confirm is unavailable and clears previously rendered scores', async () => {
+  const { createPredictionApp } = await import('../src/lib/a-index-opening-predictions-ui.js');
+  const { root, nodes } = fixture('opening-momentum-v2');
+  let next = v2Payload();
+  const app = createPredictionApp(root, async () => Response.json(next));
+  await app.refresh();
+  assert.match(words(nodes.records), /10:00 确认/);
+  const legacy = frozenRecord('opening-momentum-v1', 'confirm');
+  legacy.frozen_at = '2026-11-30T10:32:00+08:00';
+  legacy.actual = { direction: 'up', change_pct: 1, close: 101 };
+  legacy.hit = true;
+  next = { ...next, records: [legacy], summary: [{ ...data.summary[0], accuracy: 100, hits: 1 }] };
+  await app.refresh();
+  assert.match(nodes.status.textContent, /UNAVAILABLE/);
+  assert.equal(nodes.records.children.length, 0);
+  assert.equal(nodes.summary.children.length, 0);
+});
+
+test('each selected phase rejects early, end-boundary, wrong-day and timezone-free freeze stamps', async () => {
+  const { createPredictionApp } = await import('../src/lib/a-index-opening-predictions-ui.js');
+  for (const version of ['opening-momentum-v1', 'opening-momentum-v2']) {
+    const phases = version.endsWith('v1') ? phasesV1 : phasesV2;
+    for (const [phase, config] of Object.entries(phases)) {
+      for (const frozen_at of [`2026-11-30T${config.cutoff}:59+08:00`, `2026-11-30T${config.end}:00+08:00`, `2026-11-27T${config.start}:30+08:00`, `2026-11-30T${config.start}:30`, 'invalid']) {
+        const { root, nodes } = fixture(version);
+        const row = { ...frozenRecord(version, phase), frozen_at };
+        const app = createPredictionApp(root, async () => Response.json({ ...data, rule: { version }, records: [row] }));
+        await app.refresh();
+        assert.match(nodes.status.textContent, /UNAVAILABLE/, `${version}/${phase}/${frozen_at}`);
+        assert.equal(nodes.records.children.length, 0);
+        assert.equal(nodes.summary.children.length, 0);
+      }
+    }
+  }
+});
+
+for (const [name, mutate] of [
+  ['legacy 12 raw bars under v2 confirm cutoff', row => { row.evidence.bars = frozenRecord('opening-momentum-v1', 'confirm').evidence.bars; }],
+  ['truncated raw bars', row => { row.evidence.bars.pop(); }],
+  ['raw slot substitution', row => { row.evidence.bars[1].time = '09:45'; }],
+  ['raw OHLC inconsistency', row => { row.evidence.bars[0].high = 99; }],
+  ['non-finite raw price', row => { row.evidence.bars[0].low = null; }],
+  ['missing period bars', row => { delete row.evidence.period_bars; }],
+  ['wrong 10m period end', row => { row.evidence.period_bars[0].time = '09:35'; }],
+  ['wrong aggregate first open', row => { row.evidence.period_bars[0].open += 1; }],
+  ['wrong aggregate high', row => { row.evidence.period_bars[0].high += 1; }],
+  ['wrong aggregate low', row => { row.evidence.period_bars[0].low -= 1; }],
+  ['wrong aggregate last close', row => { row.evidence.period_bars[0].close += 1; }],
+  ['four aggregate bars', row => { row.evidence.period_bars.push(row.evidence.period_bars[2]); }],
+  ['wrong pattern label', row => { row.evidence.pattern.label = '三低盘'; }],
+  ['wrong pattern directions', row => { row.evidence.pattern.directions[0] = 'down'; }],
+  ['wrong cutoff price', row => { row.cutoff_price += 1; }],
+  ['wrong prediction', row => { row.prediction = 'down'; }],
+]) {
+  test(`v2 confirm rejects ${name} before rendering records or statistics`, async () => {
+    const { createPredictionApp } = await import('../src/lib/a-index-opening-predictions-ui.js');
+    const { root, nodes } = fixture('opening-momentum-v2');
+    const next = v2Payload();
+    next.records = [next.records[1]];
+    mutate(next.records[0]);
+    const app = createPredictionApp(root, async () => Response.json(next));
+    await app.refresh();
+    assert.match(nodes.status.textContent, /UNAVAILABLE/);
+    assert.equal(nodes.records.children.length, 0);
+    assert.equal(nodes.summary.children.length, 0);
+  });
+}
+
+test('all v1 and v2 phases accept exact start and final millisecond in UTC while rejecting incomplete evidence and missing cutoff drift', async () => {
+  const { createPredictionApp } = await import('../src/lib/a-index-opening-predictions-ui.js');
+  for (const version of ['opening-momentum-v1', 'opening-momentum-v2']) {
+    const phases = version.endsWith('v1') ? phasesV1 : phasesV2;
+    for (const [phase, config] of Object.entries(phases)) {
+      const original = frozenRecord(version, phase);
+      for (const frozen_at of [new Date(`${original.date}T${config.start}:00+08:00`).toISOString(), new Date(Date.parse(`${original.date}T${config.end}:00+08:00`) - 1).toISOString()]) {
+        const { root, nodes } = fixture(version);
+        const app = createPredictionApp(root, async () => Response.json({ ...data, rule: { version }, records: [{ ...original, frozen_at }] }));
+        await app.refresh();
+        assert.doesNotMatch(nodes.status.textContent, /UNAVAILABLE/);
+        assert.match(words(nodes.records), /预测 涨/);
+      }
+      for (const mutate of [
+        row => row.evidence.bars.pop(),
+        row => row.evidence.bars.push({ ...row.evidence.bars.at(-1) }),
+        row => { row.evidence.pattern.directions = []; },
+        row => { row.status = 'missing'; row.cutoff = '12:00'; },
+      ]) {
+        const { root, nodes } = fixture(version);
+        const row = structuredClone(original);
+        mutate(row);
+        const app = createPredictionApp(root, async () => Response.json({ ...data, rule: { version }, records: [row] }));
+        await app.refresh();
+        assert.match(nodes.status.textContent, /UNAVAILABLE/, `${version}/${phase}`);
+        assert.equal(nodes.records.children.length, 0);
+        assert.equal(nodes.summary.children.length, 0);
+      }
+    }
+  }
+});
 
 test('shows frozen prediction, actual result, missing reason and cumulative denominators without treating missing as flat', async()=>{const {createPredictionApp}=await import('../src/lib/a-index-opening-predictions-ui.js'); const {root,nodes}=fixture();const calls=[];const app=createPredictionApp(root,async(url)=>{calls.push(url);return Response.json(data);});await app.refresh();assert.equal(calls.length,1);assert.equal(calls[0],'/api/public/v1/a-index-opening-predictions?version=opening-momentum-v1');assert.equal(nodes.date.value,'2026-11-30');assert.match(words(nodes.records),/09:45.*缺失.*初判接口故障/);assert.match(words(nodes.records),/10:30.*预测.*涨.*实际.*跌.*未命中/);assert.match(words(nodes.records),/结算.*15:09:00.*收盘.*99\.6/);assert.match(words(nodes.records),/10:32:01/);assert.match(words(nodes.records),/证据.*aaaaaaaa/);assert.match(words(nodes.summary),/0\.00%.*0\/1.*覆盖率.*100\.00%.*有效预测.*1.*缺失.*0/);nodes.date.value='2026-11-27';await nodes.date.handlers.change();assert.match(words(nodes.records),/中证1000.*预测.*平.*待结算/);assert.doesNotMatch(words(nodes.records),/初判接口故障/);});
 
-test('date-specific score changes while cumulative remains and actual colors independently',async()=>{const {createPredictionApp}=await import('../src/lib/a-index-opening-predictions-ui.js');const {root,nodes}=fixture();const both={...data,records:[...data.records,{...data.records[1],date:'2026-11-27',actual:{direction:'up',change_pct:1,close:101},hit:true}]};const app=createPredictionApp(root,async()=>Response.json(both));await app.refresh();assert.match(words(nodes.records),/当日准确率.*0\.00%.*0\/1/);const flatten=n=>[n,...n.children.flatMap(flatten)];const actual=flatten(nodes.records).find(n=>n.textContent.startsWith('实际 跌'));assert.equal(actual.className,'prediction-verdict down');nodes.date.value='2026-11-27';nodes.date.handlers.change();assert.match(words(nodes.records),/当日准确率.*100\.00%.*1\/1/);assert.match(words(nodes.summary),/累计/);});
+test('date-specific score changes while cumulative remains and actual colors independently',async()=>{const {createPredictionApp}=await import('../src/lib/a-index-opening-predictions-ui.js');const {root,nodes}=fixture();const both={...data,records:[...data.records,{...data.records[1],date:'2026-11-27',frozen_at:'2026-11-27T10:32:01+08:00',actual:{direction:'up',change_pct:1,close:101},hit:true}]};const app=createPredictionApp(root,async()=>Response.json(both));await app.refresh();assert.match(words(nodes.records),/当日准确率.*0\.00%.*0\/1/);const flatten=n=>[n,...n.children.flatMap(flatten)];const actual=flatten(nodes.records).find(n=>n.textContent.startsWith('实际 跌'));assert.equal(actual.className,'prediction-verdict down');nodes.date.value='2026-11-27';nodes.date.handlers.change();assert.match(words(nodes.records),/当日准确率.*100\.00%.*1\/1/);assert.match(words(nodes.summary),/累计/);});
 
 test('UTC backend timestamps render as Beijing clock with timezone label',async()=>{const {createPredictionApp}=await import('../src/lib/a-index-opening-predictions-ui.js');const {root,nodes}=fixture();const app=createPredictionApp(root,async()=>Response.json({...data,records:[{...data.records[1],frozen_at:'2026-11-30T02:32:01.000Z',actual:{...data.records[1].actual,settled_at:'2026-11-30T07:09:00.000Z'}}]}));await app.refresh();assert.match(words(nodes.records),/冻结 2026-11-30 10:32:01 北京时间/);assert.match(words(nodes.records),/结算 2026-11-30 15:09:00 北京时间/);});
 

@@ -1,3 +1,6 @@
+import { PHASES as phasesV1, predictOpening as predictV1 } from './a-index-opening-predictions-v1.js';
+import { PHASES as phasesV2, predictOpening as predictV2 } from './a-index-opening-predictions.js';
+
 const NAMES = { sh000001: '上证指数', sh000852: '中证1000' };
 const VERSIONS = {
   'opening-momentum-v2': { initial: '09:45 初判 · 5分钟 × 3', confirm: '10:00 确认 · 10分钟 × 3', final: '11:00 终判 · 30分钟 × 3' },
@@ -9,6 +12,33 @@ const stamp = value => {
   const ms = typeof value === 'string' ? Date.parse(value) : NaN;
   return Number.isFinite(ms) ? `${new Date(ms + 8 * 3600_000).toISOString().slice(0, 19).replace('T', ' ')} 北京时间` : '—';
 };
+
+function validFreeze(row, config) {
+  const value = row.frozen_at;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return false;
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) && ms >= Date.parse(`${row.date}T${config.start}:00+08:00`)
+    && ms < Date.parse(`${row.date}T${config.end}:00+08:00`);
+}
+
+function validEvidence(row, config, predict) {
+  try {
+    if (!Array.isArray(row.evidence?.bars) || row.evidence.bars.length !== config.count) return false;
+    const expected = predict({ previousClose: row.previous_close, bars: row.evidence.bars }, row.phase);
+    const pattern = row.evidence.pattern;
+    if (row.prediction !== expected.prediction || row.cutoff_price !== expected.cutoff_price
+      || pattern?.label !== expected.evidence.pattern.label || !Array.isArray(pattern.directions)
+      || pattern.directions.length !== 3 || pattern.directions.some((value, i) => value !== expected.evidence.pattern.directions[i])) return false;
+    if (expected.evidence.period_bars) {
+      const bars = row.evidence.period_bars;
+      return Array.isArray(bars) && bars.length === 3 && bars.every((bar, i) =>
+        ['time', 'open', 'high', 'low', 'close'].every(key => bar?.[key] === expected.evidence.period_bars[i][key]));
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 // This panel reads the durable ledger independently from the volatile market snapshot.
 export function createPredictionApp(root, fetchImpl = globalThis.fetch) {
@@ -77,6 +107,11 @@ export function createPredictionApp(root, fetchImpl = globalThis.fetch) {
       if (!Array.isArray(next.records) || !Array.isArray(next.summary) || !Array.isArray(next.dates) || !next.rule?.version) throw new Error('预测台账响应结构无效');
       if (next.rule.version !== requestedVersion || [...next.records, ...next.summary].some(row =>
         !VERSIONS[requestedVersion][row.phase] || (row.rule_version && row.rule_version !== requestedVersion))) throw new Error('规则版本不匹配，台账已隔离');
+      const phases = requestedVersion === 'opening-momentum-v1' ? phasesV1 : phasesV2;
+      const predict = requestedVersion === 'opening-momentum-v1' ? predictV1 : predictV2;
+      if (next.records.some(row => row.cutoff !== phases[row.phase].cutoff)) throw new Error('阶段截点证据不匹配，台账已隔离');
+      if (next.records.some(row => row.status === 'frozen' && !validFreeze(row, phases[row.phase]))) throw new Error('阶段冻结窗口证据无效，台账已隔离');
+      if (next.records.some(row => row.status === 'frozen' && !validEvidence(row, phases[row.phase], predict))) throw new Error('阶段行情证据无效，台账已隔离');
       payload = next;
       date.replaceChildren(...next.dates.map(value => { const option = el('option', value); option.value = value; return option; }));
       date.value = next.dates.includes(selected) ? selected : next.dates[0] || '';
