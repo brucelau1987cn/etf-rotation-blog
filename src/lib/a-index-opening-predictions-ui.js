@@ -2,7 +2,10 @@ const NAMES = { sh000001: '上证指数', sh000852: '中证1000' };
 const PHASES = { initial: '09:45 初判', confirm: '10:30 修正版' };
 const DIRECTIONS = { up: '涨', down: '跌', flat: '平' };
 const pct = value => Number.isFinite(value) ? `${value.toFixed(2)}%` : '—';
-const stamp = value => typeof value === 'string' ? value.replace('T', ' ').replace('+08:00', '') : '—';
+const stamp = value => {
+  const ms = typeof value === 'string' ? Date.parse(value) : NaN;
+  return Number.isFinite(ms) ? `${new Date(ms + 8 * 3600_000).toISOString().slice(0, 19).replace('T', ' ')} 北京时间` : '—';
+};
 
 // This panel reads the durable ledger independently from the volatile market snapshot.
 export function createPredictionApp(root, fetchImpl = globalThis.fetch) {
