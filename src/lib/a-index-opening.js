@@ -14,15 +14,18 @@ const INDICES = [
 ];
 const DIRECTION = { up: '高', down: '低', flat: '平' };
 // The endpoint labels each completed five-minute bar by its closing time.
-const TIMES = ['09:35', '09:40', '09:45', '09:50', '09:55', '10:00', '10:05', '10:10', '10:15', '10:20', '10:25', '10:30'];
+const TIMES = Array.from({ length: 18 }, (_, i) => {
+  const minute = 570 + (i + 1) * 5;
+  return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+});
 const isPrice = (value) => Number.isFinite(value) && value > 0;
 const isDate = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 const direction = (value, reference) => value > reference ? 'up' : value < reference ? 'down' : 'flat';
 
-function openingBars(day) {
+function openingBars(day, count = 12) {
   const bars = [];
   if (!Array.isArray(day?.bars)) return bars;
-  for (const time of TIMES) {
+  for (const time of TIMES.slice(0, count)) {
     const bar = day.bars[bars.length];
     if (!bar || bar.time !== time || ![bar.open, bar.high, bar.low, bar.close].every(isPrice)
       || bar.high < Math.max(bar.open, bar.close) || bar.low > Math.min(bar.open, bar.close)) break;
@@ -33,8 +36,21 @@ function openingBars(day) {
 
 const hasEvidence = (day, bars = openingBars(day)) => bars.length > 0 || isPrice(day.close);
 
-export function classifyOpeningPattern(day) {
-  const bars = openingBars(day);
+export function aggregateOpeningBars(day, period = 5) {
+  if (![5, 10, 30].includes(period)) return [];
+  const size = period / 5;
+  const bars = openingBars(day, size * 3);
+  const result = [];
+  for (let start = 0; start + size <= bars.length; start += size) {
+    const group = bars.slice(start, start + size);
+    result.push({ time: group.at(-1).time, open: group[0].open,
+      high: Math.max(...group.map(bar => bar.high)), low: Math.min(...group.map(bar => bar.low)), close: group.at(-1).close });
+  }
+  return result;
+}
+
+export function classifyOpeningPattern(day, period = 5) {
+  const bars = aggregateOpeningBars(day, period);
   if (!isPrice(day?.previousClose) || bars.length < 3) return { directions: [], label: '待补' };
   const references = [day.previousClose, bars[0].close, bars[1].close];
   const directions = bars.slice(0, 3).map((bar, i) => direction(bar.close, references[i]));
@@ -77,16 +93,22 @@ function position(value, { upper, lower }) {
 export function buildIndexView(index, date) {
   const day = date && index.days.find((candidate) => candidate.date === date);
   if (!day) return { status: 'UNAVAILABLE' };
-  const bars = openingBars(day);
+  const bars = openingBars(day, 18);
   if (!hasEvidence(day, bars)) return { status: 'UNAVAILABLE' };
   const previousClose = isPrice(day.previousClose) ? day.previousClose : null;
   const breakouts = findBreakouts(day);
-  const last = bars.at(-1);
+  const phases = [
+    { phase: 'initial', label: '初判', cutoff: '09:45', period: 5, count: 3 },
+    { phase: 'confirm', label: '确认', cutoff: '10:00', period: 10, count: 6 },
+    { phase: 'final', label: '终判', cutoff: '11:00', period: 30, count: 18 },
+  ].map(config => ({ ...config, bars: aggregateOpeningBars(day, config.period), pattern: classifyOpeningPattern(day, config.period),
+    cutoffPrice: bars.length >= config.count ? bars[config.count - 1].close : null,
+    reason: [previousClose === null && '昨收待补', bars.length < config.count && `连续五分钟线 ${bars.length}/${config.count} · 三根${config.period}分钟线待补`].filter(Boolean).join(' · ') }));
   const change = isPrice(day.close) && previousClose !== null ? day.close - previousClose : null;
   return {
-    status: 'AVAILABLE', date, previousClose, bars, breakouts,
+    status: 'AVAILABLE', date, previousClose, bars, breakouts, phases,
     pattern: classifyOpeningPattern(day),
-    tenThirty: bars.length === TIMES.length ? { value: last.close, position: position(last.close, breakouts) } : null,
+    tenThirty: bars.length >= 12 ? { value: bars[11].close, position: position(bars[11].close, breakouts) } : null,
     close: isPrice(day.close) ? { value: day.close, change, changePct: change === null ? null : change / previousClose * 100 } : null,
   };
 }
@@ -99,10 +121,14 @@ export function chartModel({ bars, previousClose, breakouts }) {
   const max = Math.max(...prices), min = Math.min(...prices);
   const pad = Math.max((max - min) * .09, .001);
   const y = (value) => 164 - (value - (min - pad)) / (max - min + 2 * pad) * 152;
-  const x = (minute) => 6 + minute / 60 * 588;
+  const x = (minute) => 6 + minute / 90 * 588;
   return {
-    endX: x(60), rangeStartX: x(15),
-    points: points.map((value, i) => ({ value, minute: i * 5, x: x(i * 5), y: y(value) })),
+    endX: x(90), rangeStartX: x(15),
+    points: points.map((value, i) => {
+      const time = i ? bars[i - 1].time : '09:30';
+      const minute = Number(time.slice(0, 2)) * 60 + Number(time.slice(3)) - 570;
+      return { value, minute, time, x: x(minute), y: y(value) };
+    }),
     baseline: previousClose === null ? null : { value: previousClose, y: y(previousClose) },
     upperY: breakouts ? y(breakouts.upper) : null,
     lowerY: breakouts ? y(breakouts.lower) : null,
@@ -162,7 +188,7 @@ function drawChart(doc, model, cutoff) {
   for (const { x, y } of [points[0], points.at(-1)]) chart.append(svg('circle', { cx: x, cy: y, r: 3, class: 'opening-dot' }));
   const axis = el('div', '', 'opening-axis');
   axis.setAttribute('aria-hidden', 'true');
-  axis.append(el('span', '09:30'), el('span', '09:45'), el('span', '10:30'));
+  axis.append(...['09:30', '09:45', '10:00', '11:00'].map(time => el('span', time)));
   const caption = el('figcaption', `09:30 开盘 ${price(points[0].value)} · ${cutoff} 截点 ${price(points.at(-1).value)}`);
   figure.append(chart, axis, caption);
   return figure;
@@ -188,21 +214,20 @@ function renderCard(doc, index, date, view, fallback = '') {
     return card;
   }
 
-  const { bars, pattern, breakouts, previousClose, tenThirty, close } = view;
+  const { bars, phases, breakouts, previousClose, tenThirty, close } = view;
   const snapshot = el('p', `快照行情时间 ${quoteTime(index.quoteAt)}`, 'opening-muted opening-quote');
-  const shape = el('div', '', 'opening-shape');
-  const verdict = el('div', '', 'opening-verdict');
-  verdict.append(el('span', '09:45 盘型', 'opening-muted'), el('strong', pattern.label));
-  shape.append(verdict);
-  if (pattern.directions.length) {
+  card.append(snapshot);
+  for (const phase of phases) {
+    const shape = el('section', '', 'opening-shape');
+    const verdict = el('div', '', 'opening-verdict');
+    verdict.append(el('span', `${phase.cutoff} ${phase.label} · ${phase.period}分钟 × 3`, 'opening-muted'), el('strong', phase.pattern.label));
+    shape.append(verdict);
     const directions = el('div', '', 'opening-directions');
-    pattern.directions.forEach((tone, i) => directions.append(el('span', `${TIMES[i]} ${DIRECTION[tone]}`, `opening-direction ${tone}`)));
-    shape.append(directions);
-  } else {
-    const missing = [previousClose === null && '昨收待补', bars.length < 3 && `前三根 ${bars.length}/3`].filter(Boolean);
-    shape.append(el('p', missing.join(' · '), 'opening-muted'));
+    phase.bars.forEach((bar, i) => directions.append(el('span', `${bar.time} ${DIRECTION[phase.pattern.directions[i]] || '待判'}`, `opening-direction ${phase.pattern.directions[i] || 'pending'}`)));
+    shape.append(directions, el('p', `截点价 ${phase.cutoffPrice === null ? '待补' : price(phase.cutoffPrice)}`, 'opening-muted'));
+    if (phase.reason) shape.append(el('p', phase.reason, 'opening-muted'));
+    card.append(shape);
   }
-  card.append(snapshot, shape);
   if (bars.length) card.append(drawChart(doc, chartModel(view), bars.at(-1).time));
   else card.append(el('p', '分时待补：缺首根连续五分钟行情。', 'opening-chart-empty'));
 
@@ -218,7 +243,7 @@ function renderCard(doc, index, date, view, fallback = '') {
   card.append(levels);
 
   const confirmation = el('section', '', 'opening-confirmation');
-  confirmation.append(el('h3', '09:50–10:30 突破观察'));
+  confirmation.append(el('h3', '09:50–10:30 突破 · 辅助观察'));
   if (bars.length > 3) {
     const events = el('dl', '', 'opening-events');
     for (const [label, side, evidence] of [
@@ -230,7 +255,7 @@ function renderCard(doc, index, date, view, fallback = '') {
     confirmation.append(el('p', bars.length < 3 ? '待补前三根区间及后续行情。' : '待第4根行情。', 'opening-muted'));
   }
   confirmation.append(el('p', tenThirty ? `10:30 收盘 ${price(tenThirty.value)} · ${tenThirty.position}`
-    : `10:30 位置待补 · ${bars.length}/12 根 · 无完整确认`, 'opening-position'));
+    : `10:30 位置待补 · ${Math.min(bars.length, 12)}/12 根 · 辅助证据待补`, 'opening-position'));
   card.append(confirmation);
 
   const closing = el('div', '', 'opening-close');
