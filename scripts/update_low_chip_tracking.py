@@ -208,7 +208,18 @@ def tencent_daily(
     """
     code = symbol.split(".")[0]
     ex = "sh" if symbol.endswith(".SH") else "sz"
-    open_request = opener or urllib.request.urlopen
+    if opener is not None:
+        open_request = opener
+    else:
+        proxy = os.environ.get("LOW_CHIP_TRACKING_TENCENT_PROXY")
+        if proxy is None:
+            open_request = urllib.request.urlopen
+        else:
+            if proxy != "http://127.0.0.1:8899":
+                raise ValueError("LOW_CHIP_TRACKING_TENCENT_PROXY must be http://127.0.0.1:8899")
+            open_request = urllib.request.build_opener(
+                urllib.request.ProxyHandler({"https": proxy})
+            ).open
     retry_delays = (1.0, 2.0, 5.0)
     last_error = "unknown response"
     best_rows: dict[str, float] = {}
