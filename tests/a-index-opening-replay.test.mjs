@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {predictOpening} from '../src/lib/a-index-opening-predictions.js';
+import {predictOpening} from '../src/lib/a-index-opening-predictions-v1.js';
 const archiveUrl=new URL('../src/data/opening-replays/2026-11-30.json',import.meta.url);
 test('archived replay has four reproducible cutoff-only results with genuine provenance and excludes scoring',async()=>{
  const a=JSON.parse(await readFile(archiveUrl,'utf8'));

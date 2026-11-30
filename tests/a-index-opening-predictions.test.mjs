@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-const api = await import('../functions/api/public/v1/a-index-opening-predictions.js').catch(() => ({}));
+const api = await import('../functions/_lib/a-index-opening-predictions-v1.js').catch(() => ({}));
 const route = 'https://example.test/api/public/v1/a-index-opening-predictions';
 const request = (body, token='secret') => new Request(route,{method:'POST',headers:{authorization:`Bearer ${token}`,'content-type':'application/json'},body:JSON.stringify(body)});
 
@@ -381,7 +381,7 @@ test('API authenticates before calendar and rejects client-owned clocks or recor
   }
 });
 
-const rules = await import('../src/lib/a-index-opening-predictions.js').catch(() => ({}));
+const rules = await import('../src/lib/a-index-opening-predictions-v1.js').catch(() => ({}));
 const times = ['09:35','09:40','09:45','09:50','09:55','10:00','10:05','10:10','10:15','10:20','10:25','10:30'];
 const day = (price = 100.3) => ({date:'2026-11-30',previousClose:100,bars:times.map(time => ({time,open:100,high:Math.max(101,price),low:99,close:price})),close:90});
 

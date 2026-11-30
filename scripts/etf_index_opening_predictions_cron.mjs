@@ -17,8 +17,9 @@ export async function readCliToken(read = readFile) {
 }
 
 const PHASES = {
-  initial: {start: '09:46', end: '09:49', title: '09:45 初判'},
-  confirm: {start: '10:31', end: '10:34', title: '10:30 确认'},
+  initial: {start: '09:46', end: '09:49', title: '09:45 初判', cutoff:'09:45'},
+  confirm: {start: '10:01', end: '10:04', title: '10:00 确认', cutoff:'10:00'},
+  final: {start:'11:01',end:'11:04',title:'11:00 终判',cutoff:'11:00'},
   settle: {start: '15:08', end: '15:15', title: '15:00 结算'},
 };
 const tz = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Shanghai', dateStyle: 'short', timeStyle: 'medium'});
@@ -26,7 +27,8 @@ const SKIP = Object.freeze({code: 0, text: ''});
 
 const API = 'https://etf.peekabo.cc/api/public/v1/a-index-opening-predictions';
 const SYMBOLS = [['sh000001', '上证指数'], ['sh000852', '中证1000']];
-const TITLES = {initial: '初判', confirm: '确认'};
+const TITLES = {initial: '初判', confirm: '确认', final:'终判'};
+const STAGES = Object.keys(TITLES);
 const DIRECTIONS = {up: '涨', down: '跌', flat: '平'};
 
 const BLOCKER = {code: 1, text: 'STAGING BLOCKER：预测凭据、接口或读回证据暂不可验证'};
@@ -36,16 +38,16 @@ const near = (a, b) => typeof a === 'number' && Number.isFinite(a) && Math.abs(a
 const timestamp = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value) && Number.isFinite(Date.parse(value));
 
 function validated(data, day) {
-  if (data?.status !== 'ok' || data.rule?.version !== 'opening-momentum-v1' || data.rule.threshold_pct !== 0.2 ||
+  if (data?.status !== 'ok' || data.rule?.version !== 'opening-momentum-v2' || data.rule.threshold_pct !== 0.2 ||
       typeof data.rule.target !== 'string' || typeof data.rule.method !== 'string' ||
-      !Array.isArray(data.records) || data.records.length > 4 || !Array.isArray(data.summary) || data.summary.length !== 4 ||
+      !Array.isArray(data.records) || data.records.length > 6 || !Array.isArray(data.summary) || data.summary.length !== 6 ||
       !Array.isArray(data.dates) || (data.records.length > 0 && !data.dates.includes(day))) throw new Error('Invalid ledger');
   const keys = new Set();
   for (const row of data.records) {
     const key = `${row?.symbol}:${row?.phase}`;
     if (row?.date !== day || !SYMBOLS.some(([symbol]) => symbol === row.symbol) || !Object.hasOwn(TITLES, row.phase) || keys.has(key)) throw new Error('Invalid rows');
     keys.add(key);
-    if (!['frozen', 'missing'].includes(row.status) || row.cutoff !== (row.phase === 'initial' ? '09:45' : '10:30')) throw new Error('Invalid record');
+    if (!['frozen', 'missing'].includes(row.status) || row.cutoff !== PHASES[row.phase]?.cutoff) throw new Error('Invalid record');
     if (row.status === 'frozen' && (!Object.hasOwn(DIRECTIONS, row.prediction) || !positive(row.previous_close) || !positive(row.cutoff_price) ||
         !timestamp(row.frozen_at) || tz.format(new Date(row.frozen_at)).split(' ')[0] !== day ||
         !/^[a-f0-9]{64}$/i.test(row.evidence_hash))) throw new Error('Invalid evidence');
@@ -83,17 +85,17 @@ function verified(post, get, day) {
 }
 
 function report(data, day, phaseName) {
-  const lines = [`ETF 罗盘｜开盘方向预测 ${PHASES[phaseName].title}｜${day}`, '目标：当日收盘相对昨收｜平盘阈值 ±0.2%｜opening-momentum-v1'];
+  const lines = [`ETF 罗盘｜开盘方向预测 ${PHASES[phaseName].title}｜${day}`, '目标：当日收盘相对昨收｜平盘阈值 ±0.2%｜opening-momentum-v2'];
   let complete = true;
   for (const [symbol, name] of SYMBOLS) {
-    for (const stage of ['initial', 'confirm']) {
+    for (const stage of STAGES) {
       const row = data.records.find(r => r.symbol === symbol && r.phase === stage);
       const stat = data.summary.find(s => s.symbol === symbol && s.phase === stage);
       if (row?.status === 'frozen') {
         lines.push(`${name} ${TITLES[stage]}：${DIRECTIONS[row.prediction]}｜冻结 ${row.frozen_at}｜昨收 ${row.previous_close.toFixed(2)}｜${row.cutoff} ${row.cutoff_price.toFixed(2)}`);
       } else {
-        const pending = phaseName === 'initial' && stage === 'confirm';
-        lines.push(`${name} ${TITLES[stage]}：${pending ? '待10:30冻结' : 'UNAVAILABLE（阶段证据缺失）'}`);
+        const pending = STAGES.indexOf(stage) > STAGES.indexOf(phaseName) && phaseName !== 'settle';
+        lines.push(`${name} ${TITLES[stage]}：${pending ? `待${PHASES[stage].cutoff}冻结` : 'UNAVAILABLE（阶段证据缺失）'}`);
         if (!pending) complete = false;
       }
       if (row?.actual) lines.push(`实际收盘 ${row.actual.close.toFixed(2)}（${row.actual.change_pct.toFixed(2)}%）${DIRECTIONS[row.actual.direction]}｜${TITLES[stage]} ${row.hit === null ? '未计分' : row.hit ? '命中' : '未命中'}`);
@@ -119,7 +121,7 @@ async function requestJSON(request, url, options, timeoutMs) {
     let size = 0;
     for await (const part of response.body) {
       size += part.byteLength;
-      if (size > 65536) throw new Error('Body limit');
+      if (size > 128 * 1024) throw new Error('Body limit');
       parts.push(part);
     }
     return JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(Buffer.concat(parts)));
@@ -149,7 +151,7 @@ export async function run(phaseName, {now = () => new Date(), readToken, request
       const post = await requestJSON(request, API, {method: 'POST', redirect: 'error',
         headers: {Authorization: `Bearer ${token}`, 'Content-Type': 'application/json'}, body: JSON.stringify({phase: phaseName})}, timeout);
       if (post?.status === 'skipped' || (post?.status === 'ok' && ['market_closed', 'outside_window'].includes(post.skipped))) return SKIP;
-      const get = await requestJSON(request, `${API}?date=${day}`, {method: 'GET', redirect: 'error', headers: {'Cache-Control': 'no-cache'}}, timeout);
+      const get = await requestJSON(request, `${API}?date=${day}&version=opening-momentum-v2`, {method: 'GET', redirect: 'error', headers: {'Cache-Control': 'no-cache'}}, timeout);
       const data = verified(post, get, day);
       const result = report(data, day, phaseName);
       const score = data.records.reduce((sum, row) => sum + (row.status === 'frozen' ? 1 : 0) + (row.actual ? 1 : 0), 0);

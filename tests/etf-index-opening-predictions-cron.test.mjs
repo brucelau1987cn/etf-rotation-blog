@@ -11,13 +11,13 @@ const API = 'https://etf.peekabo.cc/api/public/v1/a-index-opening-predictions';
 const SYMBOLS = [['sh000001', '上证指数'], ['sh000852', '中证1000']];
 const DAY = '2026-11-30';
 function ledger() {
-  const records = SYMBOLS.flatMap(([symbol, name]) => ['initial', 'confirm'].map(phase => ({
-    date: DAY, symbol, name, phase, cutoff: phase === 'initial' ? '09:45' : '10:30',
-    frozen_at: `${DAY}T${phase === 'initial' ? '09:47' : '10:32'}:00+08:00`,
+  const records = SYMBOLS.flatMap(([symbol, name]) => ['initial', 'confirm', 'final'].map(phase => ({
+    date: DAY, symbol, name, phase, cutoff: {initial:'09:45',confirm:'10:00',final:'11:00'}[phase],
+    frozen_at: `${DAY}T${{initial:'09:47',confirm:'10:02',final:'11:02'}[phase]}:00+08:00`,
     status: 'frozen', prediction: 'up', reason: 'momentum', previous_close: 3000,
     cutoff_price: 3010, evidence_hash: 'a'.repeat(64), actual: null, hit: null,
   })));
-  return {status: 'ok', rule: {version: 'opening-momentum-v1', threshold_pct: 0.2, target: 'close_vs_previous_close', method: 'momentum'}, records,
+  return {status: 'ok', rule: {version: 'opening-momentum-v2', threshold_pct: 0.2, target: 'close_vs_previous_close', method: 'momentum'}, records,
     summary: records.map(({symbol, phase}) => ({symbol, phase, expected: 10, frozen: 8, missing: 2, settled: 6, hits: 4, accuracy: 100 * 4 / 6, coverage: 80})), dates: [DAY]};
 }
 const response = (data, status = 200) => new Response(JSON.stringify(data), {status, headers: {'Content-Type': 'application/json'}});
@@ -36,7 +36,7 @@ test('freezes with phase-only authenticated POST and verifies same-day GET befor
   assert.equal(calls[0].options.headers.Authorization, 'Bearer test-token');
   assert.equal(calls[0].options.redirect, 'error');
   assert.ok(calls[0].options.signal instanceof AbortSignal);
-  assert.equal(calls[1].url, `${API}?date=${DAY}`);
+  assert.equal(calls[1].url, `${API}?date=${DAY}&version=opening-momentum-v2`);
   assert.equal(calls[1].options.method, 'GET');
   assert.equal(calls[1].options.headers.Authorization, undefined);
   assert.match(result.text, /上证指数.*初判.*涨/);
@@ -107,7 +107,7 @@ test('retry never freezes after the window closes', async () => {
 
 test('body, content type, and UTF-8 guards reject invalid responses', async () => {
   for (const make of [
-    () => new Response(' '.repeat(65537), {headers: {'Content-Type': 'application/json'}}),
+    () => new Response(' '.repeat(131073), {headers: {'Content-Type': 'application/json'}}),
     () => new Response(JSON.stringify(ledger()), {headers: {'Content-Type': 'text/plain'}}),
     () => new Response(Uint8Array.from([0xff, 0xfe]), {headers: {'Content-Type': 'application/json'}}),
   ]) {
@@ -144,7 +144,7 @@ test('settlement prints actual direction and the hit of both frozen versions', a
 
 test('partial unavailable retains the verified index plus sample coverage', async () => {
   const data = ledger();
-  Object.assign(data.records[2], {status: 'missing', prediction: null, previous_close: null, cutoff_price: null, evidence_hash: null, frozen_at: null, reason: 'private provider error test-token'});
+  Object.assign(data.records[3], {status: 'missing', prediction: null, previous_close: null, cutoff_price: null, evidence_hash: null, frozen_at: null, reason: 'private provider error test-token'});
   const {request, calls} = transport(data);
   const result = await run('initial', {now: clock(), readToken: async () => 'test-token', request});
   assert.equal(result.code, 1);
@@ -158,12 +158,12 @@ test('partial unavailable retains the verified index plus sample coverage', asyn
 
 test('initial tolerates pending confirmation with null sample accuracy', async () => {
   const data = ledger();
-  for (const row of data.records.filter(r => r.phase === 'confirm')) Object.assign(row, {status: 'missing', prediction: null, previous_close: null, cutoff_price: null, evidence_hash: null, frozen_at: null, reason: 'pending'});
+  for (const row of data.records.filter(r => r.phase !== 'initial')) Object.assign(row, {status: 'missing', prediction: null, previous_close: null, cutoff_price: null, evidence_hash: null, frozen_at: null, reason: 'pending'});
   for (const stat of data.summary) Object.assign(stat, {expected: 1, frozen: stat.phase === 'initial' ? 1 : 0, missing: stat.phase === 'initial' ? 0 : 1, settled: 0, hits: 0, accuracy: null, coverage: stat.phase === 'initial' ? 100 : 0});
   const {request} = transport(data);
   const result = await run('initial', {now: clock(), readToken: async () => 'test-token', request});
   assert.equal(result.code, 0);
-  assert.match(result.text, /确认：待10:30冻结/);
+  assert.match(result.text, /确认：待10:00冻结/);
   assert.match(result.text, /累计命中 0\/0（—）/);
 });
 
@@ -192,7 +192,7 @@ test('in-flight deadline bounds a nonresponsive injected transport', async () =>
 });
 
 test('repository wrappers retain fixed no-agent phases and use the repository CLI', async () => {
-  for (const phase of ['initial', 'confirm', 'settle']) {
+  for (const phase of ['initial', 'confirm', 'final', 'settle']) {
     const source = await readFile(new URL(`../scripts/run_etf_opening_${phase}.sh`, import.meta.url), 'utf8');
     assert.equal(source, `#!/usr/bin/env bash\nset -euo pipefail\nexec /usr/local/bin/node /root/projects/etf-rotation-blog/scripts/etf_index_opening_predictions_cron.mjs ${phase}\n`);
   }
@@ -212,7 +212,7 @@ test('invalid phase reports a sanitized usage blocker before all I/O', async () 
 });
 
 test('all fixed phase windows include their opening boundary and scheduled minute', async () => {
-  for (const [phase, times] of Object.entries({initial: ['09:46:00', '09:47:00', '09:48:59'], confirm: ['10:31:00', '10:32:00', '10:33:59'], settle: ['15:08:00', '15:09:00', '15:14:59']})) {
+  for (const [phase, times] of Object.entries({initial: ['09:46:00', '09:47:00', '09:48:59'], confirm: ['10:01:00', '10:02:00', '10:03:59'], final:['11:01:00','11:02:00','11:03:59'], settle: ['15:08:00', '15:09:00', '15:14:59']})) {
     for (const time of times) {
       const data = ledger();
       if (phase === 'settle') for (const row of data.records) {row.actual = {close: 3020, change_pct: 2 / 3, direction: 'up', settled_at: `${DAY}T15:09:00+08:00`}; row.hit = true;}
@@ -236,7 +236,7 @@ test('malformed evidence and cross-field metrics fail closed even when readback 
   ]) {
     const data = ledger(); mutate(data);
     const {request} = transport(data);
-    const result = await run('confirm', {now: clock('10:32:00'), readToken: async () => 'test-token', request});
+    const result = await run('confirm', {now: clock('10:02:00'), readToken: async () => 'test-token', request});
     assert.equal(result.code, 1);
     assert.match(result.text, /STAGING BLOCKER/);
   }
@@ -245,7 +245,7 @@ test('malformed evidence and cross-field metrics fail closed even when readback 
 test('later degraded attempts preserve the strongest verified partial result', async () => {
   const partial = ledger();
   const absent = row => Object.assign(row, {status: 'missing', prediction: null, previous_close: null, cutoff_price: null, evidence_hash: null, frozen_at: null, reason: 'unavailable'});
-  absent(partial.records[2]);
+  absent(partial.records[3]);
   const degraded = structuredClone(partial);
   degraded.records.forEach(absent);
   let attempt = 0;
@@ -261,19 +261,19 @@ test('later degraded attempts preserve the strongest verified partial result', a
 test('sparse initial records permit future confirmation and zero-expected summary groups', async () => {
   const data = ledger();
   data.records = data.records.filter(row => row.phase === 'initial');
-  for (const stat of data.summary.filter(row => row.phase === 'confirm')) Object.assign(stat, {expected: 0, frozen: 0, missing: 0, settled: 0, hits: 0, accuracy: null, coverage: null});
+  for (const stat of data.summary.filter(row => row.phase !== 'initial')) Object.assign(stat, {expected: 0, frozen: 0, missing: 0, settled: 0, hits: 0, accuracy: null, coverage: null});
   const {request, calls} = transport(data);
   const result = await run('initial', {now: clock(), readToken: async () => 'test-token', request});
   assert.equal(result.code, 0);
   assert.equal(calls.length, 2);
-  assert.match(result.text, /确认：待10:30冻结/);
+  assert.match(result.text, /确认：待10:00冻结/);
 });
 
 test('sparse due-stage records produce verified partial reporting', async () => {
   const data = ledger();
-  data.records = data.records.filter(row => !(row.symbol === 'sh000852' && row.phase === 'confirm'));
+  data.records = data.records.filter(row => !(row.symbol === 'sh000852' && row.phase !== 'initial'));
   const {request} = transport(data);
-  const result = await run('confirm', {now: clock('10:32:00'), readToken: async () => 'test-token', request});
+  const result = await run('confirm', {now: clock('10:02:00'), readToken: async () => 'test-token', request});
   assert.equal(result.code, 1);
   assert.match(result.text, /上证指数 确认：涨/);
   assert.match(result.text, /中证1000 确认：UNAVAILABLE/);
@@ -310,7 +310,7 @@ test('sparse readback requires the exact same record set', async () => {
 async function apiFixture(t, {closed = false, serverTime = null} = {}) {
   const sql = new DatabaseSync(':memory:');
   t.after(() => sql.close());
-  for (const file of ['0002_market_calendar.sql', '0023_a_index_opening_predictions.sql']) sql.exec(await readFile(new URL(`../migrations/${file}`, import.meta.url), 'utf8'));
+  for (const file of ['0002_market_calendar.sql', '0023_a_index_opening_predictions.sql','0024_a_index_opening_predictions_v2.sql']) sql.exec(await readFile(new URL(`../migrations/${file}`, import.meta.url), 'utf8'));
   sql.prepare("INSERT INTO market_calendar(market,trade_date,is_open,source) VALUES ('CN_A',?,?, 'offline-test')").run(DAY, closed ? 0 : 1);
   const DB = {prepare(query) {
     const stmt = sql.prepare(query);
@@ -320,7 +320,7 @@ async function apiFixture(t, {closed = false, serverTime = null} = {}) {
   let time = '09:47:00';
   const now = () => clock(time)();
   const calls = [];
-  const handlers = createPredictionHandlers({now: () => clock(serverTime || time)().getTime(), snapshot: async () => Response.json({source: '腾讯行情', indices: SYMBOLS.map(([symbol, name]) => ({symbol, name, quoteAt: `${DAY}T${time}+08:00`, days: [{date: DAY, previousClose: 100, bars: ['09:35','09:40','09:45','09:50','09:55','10:00','10:05','10:10','10:15','10:20','10:25','10:30'].map(time => ({time, open: 100, high: 101, low: 99, close: 100.3})), close: 101}]}))})});
+  const handlers = createPredictionHandlers({now: () => clock(serverTime || time)().getTime(), snapshot: async () => Response.json({source: '腾讯行情', indices: SYMBOLS.map(([symbol, name]) => ({symbol, name, quoteAt: `${DAY}T${time}+08:00`, days: [{date: DAY, previousClose: 100, bars: ['09:35','09:40','09:45','09:50','09:55','10:00','10:05','10:10','10:15','10:20','10:25','10:30','10:35','10:40','10:45','10:50','10:55','11:00'].map(time => ({time, open: 100, high: 101, low: 99, close: 100.3})), close: 101}]}))})});
   const request = async (url, options) => {
     calls.push({url, options});
     const context = {request: new Request(url, options), env: {DB, LOW_CHIP_SYNC_TOKEN: 'test-token'}};
@@ -333,23 +333,25 @@ test('real API to client freezes two initial rows, confirms four, and settles bo
   const app = await apiFixture(t);
   let result = await app.run('initial');
   assert.equal(result.code, 0, result.text);
-  assert.match(result.text, /确认：待10:30冻结/);
-  assert.equal(app.sql.prepare('SELECT count(*) n FROM a_index_opening_predictions').get().n, 2);
-  app.setTime('10:32:00'); result = await app.run('confirm');
+  assert.match(result.text, /确认：待10:00冻结/);
+  assert.equal(app.sql.prepare('SELECT count(*) n FROM a_index_opening_predictions_v2').get().n, 2);
+  app.setTime('10:02:00'); result = await app.run('confirm');
   assert.equal(result.code, 0, result.text);
-  assert.equal(app.sql.prepare('SELECT count(*) n FROM a_index_opening_predictions').get().n, 4);
+  assert.equal(app.sql.prepare('SELECT count(*) n FROM a_index_opening_predictions_v2').get().n, 4);
+  app.setTime('11:02:00'); result = await app.run('final');
+  assert.equal(app.sql.prepare('SELECT count(*) n FROM a_index_opening_predictions_v2').get().n, 6);
   app.setTime('15:09:00'); result = await app.run('settle');
   assert.equal(result.code, 0, result.text);
   assert.match(result.text, /初判 命中/);
   assert.match(result.text, /确认 命中/);
   assert.match(result.text, /1\/1（100\.00%）/);
-  assert.equal(app.calls.length, 6);
-  assert.ok(app.calls.filter(call => call.options.method === 'GET').every(call => call.url === `${API}?date=${DAY}`));
+  assert.equal(app.calls.length, 8);
+  assert.ok(app.calls.filter(call => call.options.method === 'GET').every(call => call.url === `${API}?date=${DAY}&version=opening-momentum-v2`));
 });
 
 test('real API missing initial predictions retain actual close and null hit through client readback', async t => {
   const app = await apiFixture(t);
-  app.setTime('10:32:00');
+  app.setTime('10:02:00');
   let result = await app.run('confirm');
   assert.equal(result.code, 1);
   assert.match(result.text, /上证指数 初判：UNAVAILABLE/);
@@ -372,11 +374,19 @@ test('real API closed calendar and server window skip stay silent offline', asyn
 test('outside each Beijing execution window stays silent and performs zero I/O', async () => {
   for (const [phase, times] of Object.entries({
     initial: ['09:45:59', '09:49:00', '15:09:00'],
-    confirm: ['10:30:59', '10:34:00'],
+    confirm: ['10:00:59', '10:04:00'],
+    final:['11:00:59','11:04:00'],
     settle: ['15:07:59', '15:15:00'],
   })) {
     for (const time of times) {
       assert.deepEqual(await run(phase, {now: clock(time), readToken: forbidden, request: forbidden}), {code: 0, text: ''});
     }
   }
+});
+
+test('six-group readback accepts 64-128 KiB bounded evidence and labels phase-specific pending stages',async()=>{
+ const data=ledger();data.records.forEach(r=>r.evidence={proof:'x'.repeat(12000)});
+ assert.ok(Buffer.byteLength(JSON.stringify(data))>65536);assert.ok(Buffer.byteLength(JSON.stringify(data))<=131072);
+ const result=await run('final',{now:clock('11:02:00'),readToken:async()=> 'test-token',request:transport(data).request});assert.equal(result.code,0);assert.match(result.text,/opening-momentum-v2/);assert.match(result.text,/中证1000 终判：涨/);
+ const pending=ledger();pending.records=pending.records.filter(r=>r.phase!=='final');const confirm=await run('confirm',{now:clock('10:02:00'),readToken:async()=> 'test-token',request:transport(pending).request});assert.equal(confirm.code,0);assert.match(confirm.text,/终判：待11:00冻结/);
 });

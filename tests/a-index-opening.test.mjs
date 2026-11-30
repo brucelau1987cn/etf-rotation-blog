@@ -92,7 +92,7 @@ test('fixed request returns six verified historical opening windows and session 
       symbol, name: names[i], quoteAt: '2026-11-27T16:14:27+08:00',
       days: windowDates.slice(1).map((date, j) => {
         const price = feeds[symbol].price - (5 - j) * 10;
-        return { date, previousClose: price - 10, bars: times.slice(0, 12).map((time) => ({
+        return { date, previousClose: price - 10, bars: times.slice(0, 18).map((time) => ({
           time, open: price - 1, high: price + 1, low: price - 2, close: price,
         })), close: price };
       }),
@@ -119,7 +119,9 @@ test('captured Tencent package preserves both six-session windows', {
   const { response, body } = await invoke(t, feeds, { now: '2026-11-29T22:21:37+08:00' });
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('cache-control'), 'public, max-age=10, s-maxage=30');
-  assert.equal(createHash('sha256').update(JSON.stringify(body)).digest('hex'), 'f09b03636bd5b7d79574511e850ce422d5f2c497423789d77a3a2979981392a6');
+  // Preserve the captured v1 byte proof after the public window expands to 18.
+  const legacyShape = {...body,indices:body.indices.map(index=>({...index,days:index.days.map(day=>({...day,bars:day.bars.slice(0,12)}))}))};
+  assert.equal(createHash('sha256').update(JSON.stringify(legacyShape)).digest('hex'), 'f09b03636bd5b7d79574511e850ce422d5f2c497423789d77a3a2979981392a6');
 });
 
 test('lagged daily endpoint still allows the two completed Beijing morning checkpoints', async (t) => {
@@ -209,7 +211,7 @@ test('a late 09:45 conflict truncates the dated prior session and leaves an inta
   assert.deepEqual(affected.bars.map(({ time }) => time), ['09:35', '09:40']);
   assert.equal(affected.close, null);
   assert.equal(intact.date, friday);
-  assert.equal(intact.bars.length, 12);
+  assert.equal(intact.bars.length, 18);
   assert.equal(intact.previousClose, price - 10);
   assert.equal(intact.close, price);
   assert.equal(response.headers.get('cache-control'), 'no-store');
@@ -248,7 +250,7 @@ test('a peer-observed session missing from both feeds of one index blocks its ne
   const affected = gapped.days.find(({ date }) => date === previous);
   assert.deepEqual(affected, {
     date: previous, previousClose: null, close: price - 10,
-    bars: times.slice(0, 12).map((time) => ({ time, open: price - 11, close: price - 10, high: price - 9, low: price - 12 })),
+    bars: times.slice(0, 18).map((time) => ({ time, open: price - 11, close: price - 10, high: price - 9, low: price - 12 })),
   });
   assert.deepEqual(gapped.days.find(({ date }) => date === missing), { date: missing, previousClose: price - 30, bars: [], close: null });
   assert.equal(covered.days.find(({ date }) => date === previous).previousClose, feeds.sh000852.price - 20);
@@ -429,7 +431,7 @@ test('final close requires 48 exact slots plus matching daily and latest quote p
     kline.data.sh000001.day.push(dayRow(monday, variant === 'day mismatch' ? price + 20.001 : price + 20));
     const { body } = await invoke(t, feeds, { now: '2026-11-30T15:00:00+08:00' });
     const index = body.indices[0];
-    assert.equal(index.days.at(-1).bars.length, 12);
+    assert.equal(index.days.at(-1).bars.length, 18);
     assert.equal(index.days.at(-1).close, variant === 'valid' ? price + 20 : null);
     assert.equal(index.quoteAt, variant === 'valid' ? '2026-11-30T15:00:00+08:00' : null);
   }
@@ -622,7 +624,7 @@ test('a 320-row left-cut tail can disprove its daily close without granting a se
   assert.equal(response.status, 200);
   assert.equal(index.days[0].date, windowDates[1]);
   assert.equal(index.days[0].previousClose, null);
-  assert.deepEqual(index.days[0].bars.map(({ time }) => time), times.slice(0, 12));
+  assert.deepEqual(index.days[0].bars.map(({ time }) => time), times.slice(0, 18));
   assert.equal(index.days[0].close, price - 50);
   assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.deepEqual(cache.puts, []);
@@ -640,7 +642,7 @@ test('an early Monday 09:45 duplicate truncates Monday alone and preserves Thurs
   kline.data.sh000001.day.push(dayRow(monday, price + 20));
   const { body, response } = await invoke(t, feeds, { now: '2026-11-30T18:00:00+08:00' });
   assert.deepEqual(body.indices[0].days.map(({ date, bars, close }) => [date, bars.map(({ time }) => time), close]), [
-    [previous, times.slice(0, 12), price - 10], [friday, times.slice(0, 12), price],
+    [previous, times.slice(0, 18), price - 10], [friday, times.slice(0, 18), price],
     [monday, times.slice(0, 2), null],
   ]);
   assert.equal(body.indices[0].quoteAt, null);
@@ -754,7 +756,7 @@ test('identity-verified empty daily arrays preserve historical minutes without a
     assert.equal(index.days[0].date, friday);
     assert.equal(index.days[0].previousClose, null);
     assert.equal(index.days[0].close, null);
-    assert.deepEqual(index.days[0].bars.map(({ time }) => time), times.slice(0, 12));
+    assert.deepEqual(index.days[0].bars.map(({ time }) => time), times.slice(0, 18));
   }
   delete feeds.sh000001.kline.data.sh000001.qt;
   const unauthenticated = await invoke(t, feeds, cache);

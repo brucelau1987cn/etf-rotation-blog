@@ -14,13 +14,13 @@ const M5_SLOTS = [
 ];
 const SLOT_INDEX = new Map(M5_SLOTS.map((time, i) => [time, i]));
 const SESSION_END = '15:00';
-const OPENING_SLOTS = 12;
+const OPENING_SLOTS = 18;
 const MINUTE_LIMIT = 320;
 const DAILY_LIMIT = 12;
 const TIMEOUT_MS = 4000;
 const BODY_LIMIT = 128 * 1024;
 const CACHE = 'public, max-age=10, s-maxage=30';
-const CACHE_VERSION = '3';
+const CACHE_VERSION = '4';
 const DAY_MS = 86_400_000;
 const MAX_CALENDAR_DAYS = 366;
 const RESPONSE_MARGIN_MS = 100;

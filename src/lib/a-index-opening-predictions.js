@@ -1,9 +1,9 @@
-import { classifyOpeningPattern } from './a-index-opening.js';
+import { classifyOpeningPattern } from './a-index-opening-pattern-v1.js';
 
 export const INDICES = Object.freeze([{symbol:'sh000001',name:'上证指数'}, {symbol:'sh000852',name:'中证1000'}]);
-export const PHASES = Object.freeze({initial:{cutoff:'09:45',start:'09:46',end:'09:49',count:3},confirm:{cutoff:'10:30',start:'10:31',end:'10:34',count:12}});
-export const RULE = Object.freeze({version:'opening-momentum-v1',threshold_pct:0.2,target:'当日收盘相对昨收的方向（±0.20%含边界为平）',method:'开盘动量启发式：初判取第3根、确认取第12根五分钟收盘相对昨收；开盘八法仅作旁证'});
-const TIMES = ['09:35','09:40','09:45','09:50','09:55','10:00','10:05','10:10','10:15','10:20','10:25','10:30'];
+export const PHASES = Object.freeze({initial:{cutoff:'09:45',start:'09:46',end:'09:49',count:3,period_minutes:5},confirm:{cutoff:'10:00',start:'10:01',end:'10:04',count:6,period_minutes:10},final:{cutoff:'11:00',start:'11:01',end:'11:04',count:18,period_minutes:30}});
+export const RULE = Object.freeze({version:'opening-momentum-v2',threshold_pct:0.2,target:'当日收盘相对昨收的方向（±0.20%含边界为平）',method:'开盘动量启发式：初判取09:45、确认取10:00、终判取11:00收盘相对昨收；开盘八法仅作旁证'});
+const TIMES = ['09:35','09:40','09:45','09:50','09:55','10:00','10:05','10:10','10:15','10:20','10:25','10:30','10:35','10:40','10:45','10:50','10:55','11:00'];
 
 export function predictOpening(day, phase) {
   const config = PHASES[phase];
@@ -16,9 +16,16 @@ export function predictOpening(day, phase) {
     return {time:bar.time,open:bar.open,high:bar.high,low:bar.low,close:bar.close};
   });
   if (bars.length !== config.count) throw new Error('Incomplete cutoff bars');
+  const size = config.period_minutes / 5;
+  const period_bars = Array.from({length:3},(_,i) => {
+    const group = bars.slice(i*size,(i+1)*size);
+    return {time:group.at(-1).time,open:group[0].open,high:Math.max(...group.map(b=>b.high)),low:Math.min(...group.map(b=>b.low)),close:group.at(-1).close};
+  });
+  // Normalize classifier input labels only; published aggregate times stay exact.
+  const pattern = classifyOpeningPattern({previousClose:day.previousClose,bars:period_bars.map((bar,i)=>({...bar,time:TIMES[i]}))});
   const cutoffPrice = bars.at(-1).close;
   return {prediction:classifyDirection(cutoffPrice,day.previousClose),previous_close:day.previousClose,cutoff_price:cutoffPrice,cutoff:config.cutoff,
-    evidence:{bars,pattern:classifyOpeningPattern({previousClose:day.previousClose,bars})}};
+    evidence:{bars,period_bars,pattern}};
 }
 
 export function summarizeRecords(records) {
