@@ -87,12 +87,16 @@ function verified(post, get, day) {
 function report(data, day, phaseName) {
   const lines = [`ETF 罗盘｜开盘方向预测 ${PHASES[phaseName].title}｜${day}`, '目标：当日收盘相对昨收｜平盘阈值 ±0.2%｜opening-momentum-v2'];
   let complete = true;
+  let historicalMissing = false;
   for (const [symbol, name] of SYMBOLS) {
     for (const stage of STAGES) {
       const row = data.records.find(r => r.symbol === symbol && r.phase === stage);
       const stat = data.summary.find(s => s.symbol === symbol && s.phase === stage);
       if (row?.status === 'frozen') {
         lines.push(`${name} ${TITLES[stage]}：${DIRECTIONS[row.prediction]}｜冻结 ${row.frozen_at}｜昨收 ${row.previous_close.toFixed(2)}｜${row.cutoff} ${row.cutoff_price.toFixed(2)}`);
+      } else if (phaseName === 'settle' && row?.status === 'missing') {
+        lines.push(`${name} ${TITLES[stage]}：MISSING（未按时冻结）`);
+        historicalMissing = true;
       } else {
         const pending = STAGES.indexOf(stage) > STAGES.indexOf(phaseName) && phaseName !== 'settle';
         lines.push(`${name} ${TITLES[stage]}：${pending ? `待${PHASES[stage].cutoff}冻结` : 'UNAVAILABLE（阶段证据缺失）'}`);
@@ -103,6 +107,7 @@ function report(data, day, phaseName) {
       lines.push(`累计命中 ${stat.hits}/${stat.settled}（${stat.accuracy === null ? '—' : `${stat.accuracy.toFixed(2)}%`}）｜样本覆盖 ${stat.frozen}/${stat.expected}（${stat.coverage === null ? '—' : `${stat.coverage.toFixed(2)}%`}）`);
     }
   }
+  if (historicalMissing) lines.splice(1, 0, '历史覆盖警示：部分阶段未按时冻结，缺失预测保留且未计分');
   if (!complete) lines.splice(1, 0, 'STAGING BLOCKER：部分指数阶段或结算证据缺失');
   lines.push('复盘：https://etf.peekabo.cc/a-compass/opening/');
   return {code: complete ? 0 : 1, text: lines.join('\n')};

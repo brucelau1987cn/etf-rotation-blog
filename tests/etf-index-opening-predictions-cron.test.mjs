@@ -287,12 +287,106 @@ test('API ok skipped flags are silent after one authenticated POST', async () =>
   }
 });
 
+function settledLedger(missingCount = 6) {
+  const data = ledger();
+  data.records.forEach((row, index) => {
+    row.actual = {close: 3020, change_pct: 2 / 3, direction: 'up', settled_at: `${DAY}T15:09:00+08:00`};
+    row.hit = true;
+    if (index < missingCount) Object.assign(row, {status: 'missing', prediction: null, previous_close: null, cutoff_price: null, evidence_hash: null, frozen_at: null, reason: '未在冻结窗口内生成预测（上线前/行情故障）', hit: null});
+  });
+  data.summary = data.records.map(({symbol, phase, status}) => ({symbol, phase, expected: 1, frozen: status === 'frozen' ? 1 : 0, missing: status === 'missing' ? 1 : 0, settled: status === 'frozen' ? 1 : 0, hits: status === 'frozen' ? 1 : 0, accuracy: status === 'frozen' ? 100 : null, coverage: status === 'frozen' ? 100 : 0}));
+  return data;
+}
+
+test('six verified missing predictions with six actuals complete settlement with historical coverage warning', async () => {
+  const {request, calls} = transport(settledLedger());
+  const result = await run('settle', {now: clock('15:09:00'), readToken: async () => 'test-token', request});
+  assert.equal(result.code, 0, result.text);
+  assert.equal(calls.length, 2);
+  assert.deepEqual(JSON.parse(calls[0].options.body), {phase: 'settle'});
+  assert.equal(calls[1].url, `${API}?date=${DAY}&version=opening-momentum-v2`);
+  assert.equal((result.text.match(/MISSING（未按时冻结）/g) || []).length, 6);
+  assert.equal((result.text.match(/｜(?:初判|确认|终判) 未计分/g) || []).length, 6);
+  assert.equal((result.text.match(/样本覆盖 0\/1（0\.00%）/g) || []).length, 6);
+  assert.match(result.text, /历史覆盖警示/);
+  assert.doesNotMatch(result.text, /STAGING BLOCKER/);
+});
+
+test('mixed frozen and missing rows with all actuals complete verified settlement', async () => {
+  const data = settledLedger(3);
+  const {request, calls} = transport(data);
+  const result = await run('settle', {now: clock('15:09:00'), readToken: async () => 'test-token', request});
+  assert.equal(result.code, 0, result.text);
+  assert.equal(calls.length, 2);
+  assert.equal((result.text.match(/MISSING（未按时冻结）/g) || []).length, 3);
+  assert.equal((result.text.match(/｜(?:初判|确认|终判) 命中/g) || []).length, 3);
+  assert.match(result.text, /历史覆盖警示/);
+  assert.doesNotMatch(result.text, /STAGING BLOCKER/);
+});
+
+test('settlement with one missing actual fails after verified POST GET retries', async () => {
+  for (const missingCount of [0, 3, 6]) {
+    const data = settledLedger(missingCount);
+    data.records[0].actual = null;
+    data.records[0].hit = null;
+    const {request, calls} = transport(data);
+    const result = await run('settle', {now: clock('15:09:00'), readToken: async () => 'test-token', request});
+    assert.equal(result.code, 1);
+    assert.equal(calls.length, 6);
+    assert.match(result.text, /实际收盘 UNAVAILABLE（结算待验证）/);
+    assert.match(result.text, /STAGING BLOCKER/);
+  }
+});
+
+test('settlement with absent row fails even when all remaining actuals validate', async () => {
+  const data = settledLedger();
+  data.records.pop();
+  const {request, calls} = transport(data);
+  const result = await run('settle', {now: clock('15:09:00'), readToken: async () => 'test-token', request});
+  assert.equal(result.code, 1);
+  assert.equal(calls.length, 6);
+  assert.match(result.text, /中证1000 终判：UNAVAILABLE/);
+  assert.match(result.text, /STAGING BLOCKER/);
+});
+
+test('each freeze phase fails for a missing due row while future rows stay pending', async () => {
+  for (const [phase, time] of [['initial', '09:47:00'], ['confirm', '10:02:00'], ['final', '11:02:00']]) {
+    const data = settledLedger(0);
+    const row = data.records.find(row => row.phase === phase);
+    Object.assign(row, {status: 'missing', prediction: null, previous_close: null, cutoff_price: null, evidence_hash: null, frozen_at: null, reason: 'missed', hit: null});
+    data.records = data.records.filter(row => ['initial', 'confirm', 'final'].indexOf(row.phase) <= ['initial', 'confirm', 'final'].indexOf(phase));
+    const {request, calls} = transport(data);
+    const result = await run(phase, {now: clock(time), readToken: async () => 'test-token', request});
+    assert.equal(result.code, 1, phase);
+    assert.equal(calls.length, 6);
+    assert.match(result.text, /STAGING BLOCKER/);
+  }
+});
+
+test('malformed missing-row actuals fail closed even with identical POST GET bodies', async () => {
+  for (const mutate of [
+    actual => {actual.close = 0;},
+    actual => {actual.change_pct = '0.67';},
+    actual => {actual.direction = 'toString';},
+    actual => {actual.settled_at = 'invalid';},
+  ]) {
+    const data = settledLedger();
+    mutate(data.records[0].actual);
+    const {request, calls} = transport(data);
+    const result = await run('settle', {now: clock('15:09:00'), readToken: async () => 'test-token', request});
+    assert.equal(result.code, 1);
+    assert.equal(calls.length, 6);
+    assert.match(result.text, /STAGING BLOCKER/);
+    assert.doesNotMatch(result.text, /实际收盘/);
+  }
+});
+
 test('missing prediction can carry an actual settlement with null score', async () => {
   const data = ledger();
   for (const row of data.records) {row.actual = {close: 3020, change_pct: 2 / 3, direction: 'up', settled_at: `${DAY}T15:09:00+08:00`}; row.hit = true;}
   Object.assign(data.records[0], {status: 'missing', prediction: null, previous_close: null, cutoff_price: null, evidence_hash: null, frozen_at: null, reason: 'missing', hit: null});
   const result = await run('settle', {now: clock('15:09:00'), readToken: async () => 'test-token', request: transport(data).request});
-  assert.equal(result.code, 1);
+  assert.equal(result.code, 0);
   assert.match(result.text, /实际收盘 3020\.00（0\.67%）涨｜初判 未计分/);
   assert.match(result.text, /上证指数 确认：涨/);
 });
@@ -357,7 +451,9 @@ test('real API missing initial predictions retain actual close and null hit thro
   assert.match(result.text, /上证指数 初判：UNAVAILABLE/);
   assert.match(result.text, /上证指数 确认：涨/);
   app.setTime('15:09:00'); result = await app.run('settle');
-  assert.equal(result.code, 1);
+  assert.equal(result.code, 0);
+  assert.match(result.text, /历史覆盖警示/);
+  assert.doesNotMatch(result.text, /STAGING BLOCKER/);
   assert.match(result.text, /实际收盘 101\.00（1\.00%）涨｜初判 未计分/);
   assert.match(result.text, /实际收盘 101\.00（1\.00%）涨｜确认 命中/);
   assert.match(result.text, /累计命中 0\/0（—）｜样本覆盖 0\/1（0\.00%）/);
