@@ -87,6 +87,26 @@ def host():
     return mod
 
 
+@pytest.mark.parametrize('inherited', ['http://127.0.0.1:8899', 'invalid'])
+def test_host_env_scope_with_inherited_value(tmp_path, monkeypatch, inherited):
+    mod = host()
+    mod.ROOT = tmp_path / 'env-run'
+    mod.ROOT.mkdir()
+    mod.RELEASE_RUNS = tmp_path / 'runs'
+    monkeypatch.setenv('LOW_CHIP_TRACKING_TENCENT_PROXY', inherited)
+    monkeypatch.setenv('HTTPS_PROXY', 'existing')
+    call = Mock(return_value=subprocess.CompletedProcess([], 0, '', ''))
+    monkeypatch.setattr(mod.subprocess, 'run', call)
+    for args in (['python', 'scripts/other.py'], ['echo', 'scripts/update_low_chip_tracking.py']):
+        mod.run(args)
+        env = call.call_args.kwargs['env']
+        assert 'LOW_CHIP_TRACKING_TENCENT_PROXY' not in env
+        assert env['HTTPS_PROXY'] == 'existing'
+    mod.run([mod.COLLECT_PYTHON, 'scripts/update_low_chip_tracking.py'])
+    assert call.call_args.kwargs['env']['LOW_CHIP_TRACKING_TENCENT_PROXY'] == 'http://127.0.0.1:8899'
+    assert os.environ['LOW_CHIP_TRACKING_TENCENT_PROXY'] == inherited
+
+
 def test_host_producer_env_and_full_logs(tmp_path, monkeypatch):
     mod = host()
     mod.ROOT = tmp_path / 'run-example'
