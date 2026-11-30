@@ -93,7 +93,7 @@ export function createPredictionHandlers({now=()=>Date.now(),snapshot=openingSna
       const config = settling ? {start:'15:08',end:'15:15',cutoff:'15:00'} : PHASES[body.phase];
       if (current.time < config.start || current.time >= config.end) return json({...await readLedger(env.DB,current.date),skipped:'outside_window'});
       const before = await readLedger(env.DB,current.date);
-      const pending = before.records.filter(row=>row.status === 'frozen' && row.actual === null);
+      const pending = before.records.filter(row=>row.actual === null);
       if (settling && !pending.length) return json(before);
       if (!settling && INDICES.every(index=>before.records.some(row=>row.symbol===index.symbol && row.phase===body.phase))) return json(before);
       const url = new URL('/api/public/v1/a-index-opening',request.url);
@@ -104,10 +104,11 @@ export function createPredictionHandlers({now=()=>Date.now(),snapshot=openingSna
         const outcomes = pending.map(record => {
           const index = rows.find(row=>row.symbol === record.symbol);
           predictOpening(index.day,'confirm');
-          if (index.day.previousClose !== record.previous_close) throw new Error('Original prediction anchor changed');
+          if (record.status === 'frozen' && index.day.previousClose !== record.previous_close) throw new Error('Original prediction anchor changed');
+          const previousClose = record.status === 'frozen' ? record.previous_close : index.day.previousClose;
           const close = index.day.close;
-          const direction = classifyDirection(close,record.previous_close);
-          return {record,actual:{close,change_pct:(close-record.previous_close)/record.previous_close*100,direction,settled_at:new Date(now()).toISOString()}};
+          const direction = classifyDirection(close,previousClose);
+          return {record,actual:{close,previous_close:previousClose,change_pct:(close-previousClose)/previousClose*100,direction,settled_at:new Date(now()).toISOString()}};
         });
         const final = clock(now());
         if (final.date !== current.date || final.time < config.start || final.time >= config.end) return json({...await readLedger(env.DB,current.date),skipped:'outside_window'});

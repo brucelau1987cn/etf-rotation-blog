@@ -101,6 +101,16 @@ test('settle adds immutable close outcomes using original anchors while leaving 
   sql.close();
 });
 
+test('missing predictions still archive verified actual close without entering accuracy denominator', async()=>{
+  const {sql,DB}=await database();openDay(sql);
+  const feed=snapshot('15:00:00');feed.indices.forEach(row=>row.days[0].close=99.7);
+  const handler=api.createPredictionHandlers({now:()=>Date.parse('2026-11-30T15:09:00+08:00'),snapshot:async()=>Response.json(feed)});
+  const response=await handler.onRequestPost({...context(DB),request:request({phase:'settle'})});
+  assert.equal(response.status,200);const body=await response.json();assert.equal(body.records.length,4);
+  assert.ok(body.records.every(row=>row.status==='missing'&&row.actual?.close===99.7&&row.actual.direction==='down'&&row.hit===null));
+  assert.ok(body.summary.every(row=>row.settled===0&&row.accuracy===null));sql.close();
+});
+
 test('settlement anchor drift reports UNAVAILABLE with zero outcome writes', async () => {
   const {sql,DB} = await database();openDay(sql);seed(sql,savedRecord('2026-11-30'));
   const feed=snapshot('15:00:00');feed.indices[0].days[0].previousClose=101;
