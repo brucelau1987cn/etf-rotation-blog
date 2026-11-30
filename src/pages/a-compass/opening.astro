@@ -4,6 +4,9 @@ import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
 import AStockSubnav from '../../components/AStockSubnav.astro';
 import { SITE_TITLE } from '../../consts';
+import openingReplay from '../../data/opening-replays/2026-11-30.json';
+const replayDirection = { up: '涨', down: '跌', flat: '平' };
+const replayClock = new Date(Date.parse(openingReplay.computed_at) + 8 * 3600_000).toISOString().slice(0, 19).replace('T', ' ');
 ---
 <!doctype html>
 <html lang="zh-CN">
@@ -35,6 +38,22 @@ import { SITE_TITLE } from '../../consts';
         <span data-opening-status role="status">正在加载行情…</span>
         <span>历史复盘按本次供应商快照回看。</span>
       </div>
+      <section class="prediction-ledger card" data-opening-replay aria-labelledby="opening-replay-heading">
+        <div class="prediction-header"><div><h2 id="opening-replay-heading">{openingReplay.date} 历史回算结果</h2><p>开盘动量 v1 · 平盘 ±0.20%（含边界） · 正式准确率单列</p></div></div>
+        <p class="opening-muted">计算时间 {replayClock} 北京时间 · 依据已完成的早盘五分钟线回算 · 原始冻结记录保留。</p>
+        <div class="prediction-records">
+          {['sh000001', 'sh000852'].map(symbol => <article class="prediction-card">
+            <h3>{openingReplay.records.find(row => row.symbol === symbol)?.name}</h3>
+            {openingReplay.records.filter(row => row.symbol === symbol).map(replay => <div class="prediction-row" data-replay-symbol={replay.symbol} data-replay-phase={replay.phase}>
+              <strong>{replay.cutoff} {replay.phase === 'initial' ? '初判回算' : '修正版回算'}</strong>
+              <p><span class={`prediction-verdict ${replay.prediction}`}>回算方向 {replayDirection[replay.prediction]}</span><span> · 历史回算</span></p>
+              <p>截点 {replay.cutoff_price.toFixed(2)} · 昨收 {replay.previous_close.toFixed(2)} · 较昨收 {((replay.cutoff_price / replay.previous_close - 1) * 100).toFixed(3)}%</p>
+              <details><summary>查看回算证据</summary><p>行情时间 {replay.quote_at.replace('T', ' ').replace('+08:00', '')} 北京时间 · 来源 {openingReplay.source} · 截点K线 {replay.evidence.bars.length} 根</p><p class="prediction-hash">SHA-256 {replay.evidence_hash}</p></details>
+            </div>)}
+          </article>)}
+        </div>
+        <p class="opening-muted">回算证据已归档；前瞻预测命中率继续按正式冻结台账统计。</p>
+      </section>
       <section class="prediction-ledger card" data-predictions aria-labelledby="prediction-heading">
         <div class="prediction-header">
           <div><h2 id="prediction-heading">方向预测与每日准确率</h2><p>开盘动量 v1 · 收盘相对昨收 · 平盘区间 ±0.20%（含边界）</p></div>

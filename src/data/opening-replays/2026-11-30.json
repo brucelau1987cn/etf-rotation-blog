@@ -1,0 +1,321 @@
+{
+  "date": "2026-11-30",
+  "mode": "historical_replay",
+  "include_in_accuracy": false,
+  "rule_version": "opening-momentum-v1",
+  "source": "腾讯行情",
+  "source_endpoint": "https://etf.peekabo.cc/api/public/v1/a-index-opening",
+  "computed_at": "2026-11-30T03:26:41.674Z",
+  "records": [
+    {
+      "symbol": "sh000001",
+      "name": "上证指数",
+      "phase": "initial",
+      "prediction": "down",
+      "previous_close": 3606.49,
+      "cutoff_price": 3592.76,
+      "cutoff": "09:45",
+      "evidence": {
+        "bars": [
+          {
+            "time": "09:35",
+            "open": 3600.54,
+            "high": 3623.64,
+            "low": 3597.07,
+            "close": 3622.58
+          },
+          {
+            "time": "09:40",
+            "open": 3622.9,
+            "high": 3625.84,
+            "low": 3605.63,
+            "close": 3605.63
+          },
+          {
+            "time": "09:45",
+            "open": 3605.19,
+            "high": 3609.4,
+            "low": 3592.51,
+            "close": 3592.76
+          }
+        ],
+        "pattern": {
+          "directions": [
+            "up",
+            "down",
+            "down"
+          ],
+          "label": "一高盘"
+        }
+      },
+      "quote_at": "2026-11-30T11:26:39+08:00",
+      "evidence_hash": "26ca82657a4b60dc7455aaa3785664d1dde669c1414c48b2663dfa30889874ee",
+      "frozen_at": null,
+      "hit": null
+    },
+    {
+      "symbol": "sh000001",
+      "name": "上证指数",
+      "phase": "confirm",
+      "prediction": "up",
+      "previous_close": 3606.49,
+      "cutoff_price": 3614.56,
+      "cutoff": "10:30",
+      "evidence": {
+        "bars": [
+          {
+            "time": "09:35",
+            "open": 3600.54,
+            "high": 3623.64,
+            "low": 3597.07,
+            "close": 3622.58
+          },
+          {
+            "time": "09:40",
+            "open": 3622.9,
+            "high": 3625.84,
+            "low": 3605.63,
+            "close": 3605.63
+          },
+          {
+            "time": "09:45",
+            "open": 3605.19,
+            "high": 3609.4,
+            "low": 3592.51,
+            "close": 3592.76
+          },
+          {
+            "time": "09:50",
+            "open": 3592.56,
+            "high": 3609.97,
+            "low": 3592.56,
+            "close": 3609.95
+          },
+          {
+            "time": "09:55",
+            "open": 3610.49,
+            "high": 3611.43,
+            "low": 3607.84,
+            "close": 3611.43
+          },
+          {
+            "time": "10:00",
+            "open": 3611.96,
+            "high": 3619.84,
+            "low": 3611.51,
+            "close": 3617.87
+          },
+          {
+            "time": "10:05",
+            "open": 3617.79,
+            "high": 3617.9,
+            "low": 3611.83,
+            "close": 3615.01
+          },
+          {
+            "time": "10:10",
+            "open": 3614.94,
+            "high": 3614.94,
+            "low": 3607.11,
+            "close": 3608
+          },
+          {
+            "time": "10:15",
+            "open": 3608.2,
+            "high": 3609.39,
+            "low": 3604.91,
+            "close": 3607.64
+          },
+          {
+            "time": "10:20",
+            "open": 3608.1,
+            "high": 3613.15,
+            "low": 3606.79,
+            "close": 3610.52
+          },
+          {
+            "time": "10:25",
+            "open": 3610.57,
+            "high": 3613.06,
+            "low": 3609,
+            "close": 3610.04
+          },
+          {
+            "time": "10:30",
+            "open": 3609.71,
+            "high": 3617.11,
+            "low": 3609.24,
+            "close": 3614.56
+          }
+        ],
+        "pattern": {
+          "directions": [
+            "up",
+            "down",
+            "down"
+          ],
+          "label": "一高盘"
+        }
+      },
+      "quote_at": "2026-11-30T11:26:39+08:00",
+      "evidence_hash": "b9a82eb7b85cfbf6b8c1518d3edecd54241d74dd26b741fab38d79ee6243fd3e",
+      "frozen_at": null,
+      "hit": null
+    },
+    {
+      "symbol": "sh000852",
+      "name": "中证1000",
+      "phase": "initial",
+      "prediction": "flat",
+      "previous_close": 5982.91,
+      "cutoff_price": 5985.17,
+      "cutoff": "09:45",
+      "evidence": {
+        "bars": [
+          {
+            "time": "09:35",
+            "open": 6035.92,
+            "high": 6094.27,
+            "low": 6032.53,
+            "close": 6088.91
+          },
+          {
+            "time": "09:40",
+            "open": 6087.97,
+            "high": 6087.97,
+            "low": 6021.5,
+            "close": 6021.5
+          },
+          {
+            "time": "09:45",
+            "open": 6017.97,
+            "high": 6028.39,
+            "low": 5982.97,
+            "close": 5985.17
+          }
+        ],
+        "pattern": {
+          "directions": [
+            "up",
+            "down",
+            "down"
+          ],
+          "label": "一高盘"
+        }
+      },
+      "quote_at": "2026-11-30T11:26:36+08:00",
+      "evidence_hash": "8f3b11abafe121cde9b74578ec2986202c27efb3653be21c364227d485417e0e",
+      "frozen_at": null,
+      "hit": null
+    },
+    {
+      "symbol": "sh000852",
+      "name": "中证1000",
+      "phase": "confirm",
+      "prediction": "up",
+      "previous_close": 5982.91,
+      "cutoff_price": 6075.44,
+      "cutoff": "10:30",
+      "evidence": {
+        "bars": [
+          {
+            "time": "09:35",
+            "open": 6035.92,
+            "high": 6094.27,
+            "low": 6032.53,
+            "close": 6088.91
+          },
+          {
+            "time": "09:40",
+            "open": 6087.97,
+            "high": 6087.97,
+            "low": 6021.5,
+            "close": 6021.5
+          },
+          {
+            "time": "09:45",
+            "open": 6017.97,
+            "high": 6028.39,
+            "low": 5982.97,
+            "close": 5985.17
+          },
+          {
+            "time": "09:50",
+            "open": 5985,
+            "high": 6076.86,
+            "low": 5985,
+            "close": 6076.86
+          },
+          {
+            "time": "09:55",
+            "open": 6076.5,
+            "high": 6089.38,
+            "low": 6074.49,
+            "close": 6087.97
+          },
+          {
+            "time": "10:00",
+            "open": 6088.19,
+            "high": 6116.04,
+            "low": 6087.21,
+            "close": 6111.94
+          },
+          {
+            "time": "10:05",
+            "open": 6110.61,
+            "high": 6110.61,
+            "low": 6092.98,
+            "close": 6095.35
+          },
+          {
+            "time": "10:10",
+            "open": 6094.9,
+            "high": 6094.9,
+            "low": 6074.53,
+            "close": 6080.76
+          },
+          {
+            "time": "10:15",
+            "open": 6080.68,
+            "high": 6083.61,
+            "low": 6062.69,
+            "close": 6074.92
+          },
+          {
+            "time": "10:20",
+            "open": 6076.67,
+            "high": 6083.61,
+            "low": 6061.26,
+            "close": 6062.6
+          },
+          {
+            "time": "10:25",
+            "open": 6063.79,
+            "high": 6067.71,
+            "low": 6056.76,
+            "close": 6057.2
+          },
+          {
+            "time": "10:30",
+            "open": 6056.34,
+            "high": 6088.42,
+            "low": 6055.67,
+            "close": 6075.44
+          }
+        ],
+        "pattern": {
+          "directions": [
+            "up",
+            "down",
+            "down"
+          ],
+          "label": "一高盘"
+        }
+      },
+      "quote_at": "2026-11-30T11:26:36+08:00",
+      "evidence_hash": "8266468268e2af5e7d01ebc08a1dd926e2d52206859878aadf898e4479e02be4",
+      "frozen_at": null,
+      "hit": null
+    }
+  ]
+}
