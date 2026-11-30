@@ -240,7 +240,7 @@ test('uses the shared shell and a single native date selector wired to an Astro-
   for (const pattern of [/<BaseHead\b/, /<Header\s*\/>/, /<Footer\s*\/>/, /<main[^>]+site-shell/, /<AStockSubnav active="opening"\s*\/>/, /<label for="opening-date">/, /<button[^>]+data-opening-refresh/, /<script>\s*import.*a-index-opening\.js/, /供应商快照回看/]) {
     assert.match(page, pattern);
   }
-  assert.equal((page.match(/<select\b/g) || []).length, 1);
+  assert.equal((page.match(/<select\b/g) || []).length, 2);
   const links = Array.from(subnav.matchAll(/href: '([^']+)'/g), (match) => match[1]);
   assert.deepEqual(links, ['/a-compass/', '/a-compass/opening/', '/a-compass/weekly/', '/a-momentum/', '/a-macro/', '/blog/']);
 });

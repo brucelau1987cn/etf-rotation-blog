@@ -35,6 +35,20 @@ import { SITE_TITLE } from '../../consts';
         <span data-opening-status role="status">正在加载行情…</span>
         <span>历史复盘按本次供应商快照回看。</span>
       </div>
+      <section class="prediction-ledger card" data-predictions aria-labelledby="prediction-heading">
+        <div class="prediction-header">
+          <div><h2 id="prediction-heading">方向预测与每日准确率</h2><p>开盘动量 v1 · 收盘相对昨收 · 平盘区间 ±0.20%（含边界）</p></div>
+          <div class="opening-controls"><label for="prediction-date">台账日期</label><select id="prediction-date" data-prediction-date disabled><option>台账加载中</option></select><button type="button" class="button" data-prediction-refresh>刷新台账</button></div>
+        </div>
+        <p data-prediction-status role="status">正在查询冻结台账…</p>
+        <div class="prediction-records" data-prediction-records></div>
+        <div class="prediction-summary" data-prediction-summary aria-label="累计准确率与预测覆盖率"></div>
+        <details><summary>预测规则与统计口径</summary>
+          <p>09:45 初判用第三根五分钟收盘，10:30 修正版用第十二根收盘，各自相对昨收：高于 +0.20% 预测涨，低于 −0.20% 预测跌，其余预测平。该动量启发式独立计分，八法盘型保留作旁证。</p>
+          <p>冻结窗口为北京时间 09:46–09:49 前、10:31–10:34 前；当日 15:08–15:15 前按已对账收盘结算。首条冻结记录永久保留。窗口外缺项记缺失，历史行情复盘单独展示。</p>
+          <p>准确率＝命中数／已结算有效预测数；预测覆盖率＝已冻结数／应有数。两指数、两阶段分别统计；缺失和待结算单列。规则版本与证据哈希随记录保存，可用同名公开 API 按日期核查。</p>
+        </details>
+      </section>
       <noscript><p class="opening-muted">启用 JavaScript 后可加载行情及选择复盘日期。</p></noscript>
       <section class="opening-cards" data-opening-cards aria-label="指数开盘八法复盘" aria-busy="true"></section>
       <details class="opening-method card">
@@ -47,8 +61,11 @@ import { SITE_TITLE } from '../../consts';
     <Footer />
     <script>
       import { createOpeningApp } from '../../lib/a-index-opening.js';
+      import { createPredictionApp } from '../../lib/a-index-opening-predictions-ui.js';
       const root = document.querySelector('[data-opening]');
       if (root) createOpeningApp(root);
+      const ledger = document.querySelector('[data-predictions]');
+      if (ledger) createPredictionApp(ledger);
     </script>
   </body>
 </html>
@@ -71,8 +88,24 @@ import { SITE_TITLE } from '../../consts';
   .opening-method { margin-top: .8rem; padding: .65rem 1rem; font-size: .83rem; }
   .opening-method summary { cursor: pointer; font-weight: 750; }
   .opening-method p { margin: .5rem 0 0; max-width: 75ch; }
+  .prediction-ledger { margin: .5rem 0 .8rem; padding: .8rem 1rem; }
+  .prediction-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .6rem; }
+  .prediction-header h2 { margin: 0; font-size: 1.12rem; }
+  .prediction-header p, [data-prediction-status], .prediction-ledger details { margin: .3rem 0; font-size: .8rem; color: rgb(var(--gray)); }
+  .prediction-header .opening-controls { align-items: center; }
+  .prediction-records { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+  .prediction-summary { padding-top: .4rem; border-top: 1px solid var(--border); }
+  .prediction-ledger :global(.prediction-summary p) { font-size: .78rem; margin: .25rem 0; }
+  .prediction-ledger :global(.prediction-card) { min-width: 0; }
+  .prediction-ledger :global(.prediction-card h3) { margin: .4rem 0; font-size: .95rem; }
+  .prediction-ledger :global(.prediction-row) { padding: .4rem 0; border-top: 1px solid var(--border); font-size: .78rem; }
+  .prediction-ledger :global(.prediction-row p) { margin: .2rem 0; }
+  .prediction-ledger :global(.prediction-verdict) { font-weight: 750; }
+  .prediction-ledger :global(.prediction-verdict.up) { color: var(--market-up); }
+  .prediction-ledger :global(.prediction-verdict.down) { color: var(--market-down); }
+  .prediction-ledger :global(.prediction-hash) { overflow-wrap: anywhere; color: rgb(var(--gray)); font: .68rem ui-monospace, monospace; }
   @media (max-width: 760px) {
-    .opening-cards { grid-template-columns: 1fr; }
+    .opening-cards, .prediction-records { grid-template-columns: 1fr; }
   }
 </style>
 

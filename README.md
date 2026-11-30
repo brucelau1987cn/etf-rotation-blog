@@ -25,7 +25,7 @@
 
 ### A股 / 美股罗盘
 - `/a-compass/`：A 股 ETF 罗盘与正式动作摘要（08:30 / 11:30 / 14:30 / 22:00 四窗）
-- `/a-compass/opening/`：上证指数与中证1000开盘八法，同日并排观察 09:45 形态、10:30 区间确认与 15:00 收盘。历史可选范围取决于腾讯分钟数据覆盖；页面使用行情快照复盘。
+- `/a-compass/opening/`：上证指数与中证1000开盘八法，同日并排观察 09:45 形态、10:30 区间确认与 15:00 收盘。行情快照复盘与 D1 前瞻预测台账分区展示；台账按日期查询两版冻结记录、实际结果、命中率和覆盖率。
 - `/a-momentum/`：A 股 ETF 动量与全池
 - `/a-macro/`：A 股中观与风险约束
 - `/us-compass/`、`/us-momentum/`、`/us-macro/`：美股 ETF 对应页面
@@ -91,7 +91,15 @@ Astro 静态页面 (dist/)
   └─ JSON 契约：public/data + public/schemas + catalog
 ```
 
-生产以 **`wrangler pages deploy dist`** 为准；`git push` 只更新 GitHub。
+生产主路径为 push 到 `main` 后由 Cloudflare Pages Git 集成构建部署；核验部署来源 SHA 与线上产物后完成验收。`wrangler pages deploy dist` 保留为候选绑定的备用发布路径。
+
+### 开盘预测台账
+
+- `GET /api/public/v1/a-index-opening-predictions` 返回最近交易日记录与全量累计统计；`?date=YYYY-MM-DD` 查询指定日期。行情快照 API 保持独立。
+- 规则 `opening-momentum-v1`：09:45 第三根、10:30 第十二根收盘相对昨收，高于 +0.20% 为涨，低于 −0.20% 为跌，闭区间 ±0.20% 为平。该预测是固定动量启发式，页面同时提供八法盘型旁证。
+- POST 仅持有已部署 `LOW_CHIP_SYNC_TOKEN` 的调度器调用，参数仅 `{ "phase": "initial" | "confirm" | "settle" }`。服务器按北京时间窄窗和 D1 交易日历校验，直接读取已校验行情，首条冻结和结算结果永久保留。
+- 上线前显式应用 `migrations/0023_a_index_opening_predictions.sql`。仓库 `scripts/etf_index_opening_predictions_cron.mjs` 负责调用、读回验证和通知；宿主三个 wrapper 保持既有 09:47 / 10:32 / 15:09 调度。
+- 四组（两指数 × 两版本）分别统计：准确率＝命中／已结算有效预测；覆盖率＝冻结／应有。缺失、待结算及来源证据分别披露，历史行情回看与前瞻冻结记录分别展示。
 
 ## 滚动信号（D1 日锁）
 
