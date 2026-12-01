@@ -22,12 +22,102 @@ function v2Payload() {
     summary: ['sh000001', 'sh000852'].flatMap(symbol => ['initial', 'confirm', 'final'].map(phase => ({ ...data.summary[0], symbol, phase }))) };
 }
 
-test('page exposes a separate dated durable ledger with rule and audit contract',async()=>{const page=await readFile(new URL('../src/pages/a-compass/opening.astro',import.meta.url),'utf8');for(const text of ['data-predictions','data-prediction-date','data-prediction-records','data-prediction-summary','createPredictionApp','±0.20%','开盘动量 v1','预测覆盖率'])assert.ok(page.includes(text),text);});
+test('page exposes a separate dated durable ledger with rule and audit contract',async()=>{const page=await readFile(new URL('../src/pages/a-compass/opening.astro',import.meta.url),'utf8');for(const text of ['data-predictions','data-prediction-date','data-prediction-records','data-prediction-summary','data-prediction-daily','createPredictionApp','±0.20%','预测覆盖率'])assert.ok(page.includes(text),text);});
 
-test('page promotes v2 six-result replay while retaining folded v1 four-result history and explicit three-phase rules', async () => {
+test('page exposes only the current v2 view and keeps legacy storage out of the display', async () => {
   const page = await readFile(new URL('../src/pages/a-compass/opening.astro', import.meta.url), 'utf8');
-  for (const text of ['2026-11-30-v2.json', 'data-opening-replay-v2', 'data-opening-replay-v1', 'data-prediction-version', 'opening-momentum-v2', 'opening-momentum-v1', '09:45 初判', '10:00 确认', '11:00 终判', '2026-11-30 起生效', '09:46–09:49', '10:01–10:04', '11:01–11:04', '六组', '四组', '旧版 10:30', 'period_bars', 'period_minutes']) assert.ok(page.includes(text), text);
-  assert.match(page, /<details[^>]+data-opening-replay-v1/);
+  assert.match(page, /开盘八法 · 当前版/);
+  assert.doesNotMatch(page, /data-opening-replay-v1|data-prediction-version|opening-momentum-v1/);
+  assert.doesNotMatch(page, /查看开盘动量 v1|旧版历史回算|四组/);
+});
+
+test('current page works without a version selector and reports daily hits separately from coverage', async () => {
+  const { createPredictionApp } = await import('../src/lib/a-index-opening-predictions-ui.js');
+  const { root, nodes } = fixture();
+  delete nodes.version;
+  nodes.daily = node();
+  const next = v2Payload();
+  const actual = { direction: 'up', change_pct: 1, close: 101, previous_close: 100, settled_at: '2026-11-30T15:09:00+08:00' };
+  next.records[0] = { ...next.records[0], status: 'missing', reason: '未按时冻结', prediction: null, actual };
+  Object.assign(next.records[1], { actual, hit: true });
+  const calls = [];
+  const app = createPredictionApp(root, async url => { calls.push(url); return Response.json(next); });
+  await app.refresh();
+  assert.deepEqual(calls, ['/api/public/v1/a-index-opening-predictions']);
+  assert.match(words(nodes.daily), /当日准确率 100\.00%（1\/1）.*缺失 1.*待结算 1/);
+  assert.match(words(nodes.records), /未按时冻结.*预测 涨.*实际 涨.*命中.*查看证据/);
+  assert.doesNotMatch(words(nodes.records), /当日准确率/);
+  assert.equal(nodes.records.children[0].children[2].children.find(n => n.tag === 'details')?.children[0].textContent, '查看证据');
+  nodes.date.value = '2026-11-27';
+  nodes.date.handlers.change();
+  assert.match(words(nodes.daily), /当日准确率 —（0\/0）/);
+});
+
+test('duplicate frozen slots invalidate the daily score and clear the previously displayed result', async () => {
+  const { createPredictionApp } = await import('../src/lib/a-index-opening-predictions-ui.js');
+  const { root, nodes } = fixture();
+  delete nodes.version;
+  nodes.daily = node();
+  const next = v2Payload();
+  const app = createPredictionApp(root, async () => Response.json(next));
+  await app.refresh();
+  assert.match(nodes.daily.textContent, /待结算 3/);
+  next.records.push(next.records[0]);
+  await app.refresh();
+  assert.match(nodes.status.textContent, /UNAVAILABLE.*重复/);
+  assert.equal(nodes.daily.textContent, '');
+  assert.equal(nodes.records.children.length, 0);
+  assert.equal(nodes.summary.children.length, 0);
+});
+
+test('rejects non-string phase, symbol and date identifiers before daily counts', async () => {
+  const { createPredictionApp } = await import('../src/lib/a-index-opening-predictions-ui.js');
+  for (const field of ['phase', 'symbol', 'date']) {
+    const { root, nodes } = fixture();
+    delete nodes.version;
+    nodes.daily = node();
+    const next = v2Payload();
+    next.records.push({ ...next.records[0], [field]: [next.records[0][field]] });
+    const app = createPredictionApp(root, async () => Response.json(next));
+    await app.refresh();
+    assert.match(nodes.status.textContent, /UNAVAILABLE.*标识/, field);
+    assert.equal(nodes.daily.textContent, '');
+    assert.equal(nodes.records.children.length, 0);
+  }
+});
+
+test('keeps malformed or inconsistent settlements out of daily and row-level hits', async () => {
+  const { createPredictionApp } = await import('../src/lib/a-index-opening-predictions-ui.js');
+  const { root, nodes } = fixture();
+  delete nodes.version;
+  nodes.daily = node();
+  const next = v2Payload();
+  const actual = { direction: 'up', close: 101, previous_close: 100, change_pct: 1, settled_at: '2026-11-30T15:09:00+08:00' };
+  Object.assign(next.records[0], { actual: {}, hit: true });
+  Object.assign(next.records[1], { actual, hit: true });
+  Object.assign(next.records[2], { actual, hit: false });
+  const app = createPredictionApp(root, async () => Response.json(next));
+  await app.refresh();
+  assert.match(nodes.daily.textContent, /当日准确率 100\.00%（1\/1）.*无法计分 2/);
+  const rows = nodes.records.children[0].children.slice(1);
+  assert.match(words(rows[0]), /实际 UNAVAILABLE/);
+  assert.match(words(rows[2]), /实际 涨.*计分证据待核验/);
+  assert.doesNotMatch(words(rows[0]) + words(rows[2]), /命中/);
+});
+
+test('daily live region is present before its first update', async () => {
+  const page = await readFile(new URL('../src/pages/a-compass/opening.astro', import.meta.url), 'utf8');
+  assert.match(page, /data-prediction-daily aria-live="polite"/);
+  assert.doesNotMatch(page, /\.prediction-daily:empty\s*\{[^}]*(?:display:\s*none|visibility:\s*hidden)/);
+});
+
+test('page leads with the current ledger and folds replay, cumulative statistics and auxiliary charts', async () => {
+  const page = await readFile(new URL('../src/pages/a-compass/opening.astro', import.meta.url), 'utf8');
+  for (const text of ['2026-11-30-v2.json', '09:45 初判', '10:00 确认', '11:00 终判', '09:46–09:49', '10:01–10:04', '11:01–11:04', 'period_bars', 'period_minutes']) assert.ok(page.includes(text), text);
+  assert.ok(page.indexOf('data-predictions') < page.indexOf('data-opening-replay-v2'));
+  assert.match(page, /<details class="prediction-ledger card" data-opening-replay data-opening-replay-v2>/);
+  assert.match(page, /<details class="prediction-summary">/);
+  assert.match(page, /<details class="opening-method card">\s*<summary>分时图与突破观察/);
   assert.doesNotMatch(page, /两指数、两阶段分别统计|10:30 确认|首小时看突破/);
   assert.match(page, /nth-child\(2\)[^}]+left: 17\.33%/);
   assert.match(page, /nth-child\(3\)[^}]+left: 33\.67%/);
@@ -38,7 +128,7 @@ test('README documents v2 effective date, three anchored periods and isolated le
   for (const text of ['opening-momentum-v2', '?version=opening-momentum-v1', '2026-11-30', '09:45', '10:00', '11:00', '3 / 6 / 18', '六组', '四组', '2026-11-30-v2.json']) assert.ok(readme.includes(text), text);
 });
 
-function node() { return {children:[],textContent:'',value:'',disabled:false,handlers:{},attributes:{},append(...v){this.children.push(...v);},replaceChildren(...v){this.children=v;},setAttribute(k,v){this.attributes[k]=v;},addEventListener(k,v){this.handlers[k]=v;}}; }
+function node(tag) { return {tag,children:[],textContent:'',value:'',disabled:false,handlers:{},attributes:{},append(...v){this.children.push(...v);},replaceChildren(...v){this.children=v;},setAttribute(k,v){this.attributes[k]=v;},addEventListener(k,v){this.handlers[k]=v;}}; }
 function fixture(version='opening-momentum-v1') {const nodes=Object.fromEntries(['version','date','records','summary','status','refresh'].map(k=>[k,node()]));nodes.version.value=version;return {nodes,root:{ownerDocument:{createElement:node},querySelector:s=>nodes[s.match(/data-prediction-(\w+)/)[1]]}};}
 const words=n=>[n.textContent,...n.children.map(words)].join(' ');
 

@@ -285,12 +285,13 @@ test('one date controls both cards, with exact-date matching and no stale result
   assert.match(words(nodes.cards.children[1]), /UNAVAILABLE/);
 });
 
-test('uses the shared shell and a single native date selector wired to an Astro-processed script', async () => {
+test('uses the shared shell with a primary ledger date and a separate folded chart date', async () => {
   const [page, subnav] = await Promise.all([readFile(pageUrl, 'utf8'), readFile(subnavUrl, 'utf8')]);
   for (const pattern of [/<BaseHead\b/, /<Header\s*\/>/, /<Footer\s*\/>/, /<main[^>]+site-shell/, /<AStockSubnav active="opening"\s*\/>/, /<label for="opening-date">/, /<button[^>]+data-opening-refresh/, /<script>\s*import.*a-index-opening\.js/, /供应商快照回看/]) {
     assert.match(page, pattern);
   }
-  assert.equal((page.match(/<select\b/g) || []).length, 3);
+  assert.equal((page.match(/<select\b/g) || []).length, 2);
+  assert.match(page, /<details class="opening-method card">\s*<summary>分时图与突破观察<\/summary>[\s\S]*?<select[^>]+data-opening-date/);
   const links = Array.from(subnav.matchAll(/href: '([^']+)'/g), (match) => match[1]);
   assert.deepEqual(links, ['/a-compass/', '/a-compass/opening/', '/a-compass/weekly/', '/a-momentum/', '/a-macro/', '/blog/']);
 });
