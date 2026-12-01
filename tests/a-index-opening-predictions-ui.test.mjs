@@ -42,6 +42,81 @@ function node() { return {children:[],textContent:'',value:'',disabled:false,han
 function fixture(version='opening-momentum-v1') {const nodes=Object.fromEntries(['version','date','records','summary','status','refresh'].map(k=>[k,node()]));nodes.version.value=version;return {nodes,root:{ownerDocument:{createElement:node},querySelector:s=>nodes[s.match(/data-prediction-(\w+)/)[1]]}};}
 const words=n=>[n.textContent,...n.children.map(words)].join(' ');
 
+const rising = Array.from({length:18}, (_, i) => 101 + i);
+function tape(phase, closes, date = '2026-11-30', prev = 100) {
+  const config = phasesV2[phase];
+  const row = frozenRecord('opening-momentum-v2', phase, date);
+  const bars = closes.slice(0, config.count).map((close, i) => {
+    const open = closes[i - 1] ?? 100.5;
+    const minute = 575 + i * 5;
+    const time = `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+    return { time, open, close, high: Math.max(open, close) + (i === 2 ? 2 : .5), low: Math.min(open, close) - .2 };
+  });
+  return { ...row, ...predictV2({previousClose: prev, bars}, phase) };
+}
+
+test('three-stage UI leads with cutoff-only narratives and preserves the scored model separately', async () => {
+  const { createPredictionApp } = await import('../src/lib/a-index-opening-predictions-ui.js');
+  const { root, nodes } = fixture('opening-momentum-v2');
+  const prices = [101, 102, 103, 102, 101, 99, ...Array(12).fill(99)];
+  const records = [tape('initial', prices), tape('confirm', prices), tape('final', rising, '2026-11-27')];
+  records[1].actual = {direction:'up', change_pct:79, close:179, settled_at:'2026-11-30T15:09:00+08:00'};
+  records[1].hit = false;
+  const app = createPredictionApp(root, async () => Response.json({...v2Payload(), records}));
+  await app.refresh();
+  const [initial, confirm, final] = nodes.records.children[0].children.slice(1);
+  assert.match(words(initial), /主看震荡偏强.*三高盘.*上影拉长.*今日定调/);
+  assert.match(words(confirm), /主看冲高回吐、震荡偏空.*由偏强转为偏弱.*跌回开盘线下方/);
+  assert.match(words(confirm), /预测 跌.*实际 涨 79\.00%.*未命中/);
+  assert.doesNotMatch(words(confirm).split('预测 跌')[0], /179|79\.00%|放量|缩量|概率/);
+  assert.doesNotMatch(words(final), /主看/);
+  nodes.date.value = '2026-11-27';
+  nodes.date.handlers.change();
+  assert.match(words(nodes.records), /11:00 终判.*午后主看/);
+  assert.doesNotMatch(words(nodes.records), /由偏强转为偏弱/);
+});
+
+test('revised frozen prefixes are disclosed instead of attributed solely to market movement', async () => {
+  const { createPredictionApp } = await import('../src/lib/a-index-opening-predictions-ui.js');
+  const { root, nodes } = fixture('opening-momentum-v2');
+  const initial = tape('initial', rising);
+  const confirm = tape('confirm', [100.6, 100.7, 100.8, 101, 102, 103]);
+  const app = createPredictionApp(root, async () => Response.json({...v2Payload(), records:[initial, confirm]}));
+  await app.refresh();
+  const text = words(nodes.records);
+  assert.match(text, /早段行情有修订.*按本阶段证据研判/);
+  assert.doesNotMatch(text, /维持初判|初判由/);
+});
+
+test('three high closes with falling highs retain the conflict and wait for a breakout', async () => {
+  const { openingCommentary } = await import('../src/lib/a-index-opening-commentary.js');
+  const input = tape('initial', rising);
+  input.evidence.bars.forEach((bar, i) => { bar.high = 109 - i; });
+  const result = openingCommentary(input);
+  assert.equal(result.tone, 'mixed');
+  assert.match(result.evidence, /三高盘.*收盘逐级抬升.*高点却逐级下移/);
+  assert.match(result.watch, /109点.*偏强.*跌破.*偏弱/);
+  assert.equal(openingCommentary({...input, evidence:{bars:input.evidence.bars.slice(0, 2)}}), null);
+});
+
+test('monotonic selloff reports lower price structure and treats a rebound as conditional', async () => {
+  const { openingCommentary } = await import('../src/lib/a-index-opening-commentary.js');
+  const input = tape('initial', [103, 102, 101], '2026-11-30', 104);
+  input.evidence.bars.forEach((bar, i) => Object.assign(bar, { open: 104-i, high: 104-i, low: 103-i }));
+  const result = openingCommentary(input);
+  assert.equal(result.tone, 'down');
+  assert.match(result.headline, /重心下移、震荡偏空/);
+  assert.doesNotMatch(result.headline + result.evidence, /反抽|冲高/);
+  assert.match(result.watch, /若反抽受制于/);
+});
+
+test('v2 final commentary calls the preceding 10:00 stage 确认', async () => {
+  const { openingCommentary } = await import('../src/lib/a-index-opening-commentary.js');
+  const result = openingCommentary(tape('final', rising), tape('confirm', rising));
+  assert.match(result.transition, /维持确认阶段/);
+  assert.doesNotMatch(result.transition, /修正/);
+});
+
 test('selects v2 three-phase ledger and switches to separately queried v1 history with version-specific labels', async () => {
   const { createPredictionApp } = await import('../src/lib/a-index-opening-predictions-ui.js');
   const { root, nodes } = fixture('');

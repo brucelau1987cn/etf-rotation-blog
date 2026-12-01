@@ -1,5 +1,6 @@
 import { PHASES as phasesV1, predictOpening as predictV1 } from './a-index-opening-predictions-v1.js';
 import { PHASES as phasesV2, predictOpening as predictV2 } from './a-index-opening-predictions.js';
+import { openingCommentary } from './a-index-opening-commentary.js';
 
 const NAMES = { sh000001: '上证指数', sh000852: '中证1000' };
 const VERSIONS = {
@@ -66,6 +67,7 @@ export function createPredictionApp(root, fetchImpl = globalThis.fetch) {
     records.replaceChildren(...Object.entries(NAMES).map(([symbol, name]) => {
       const card = el('article', '', 'prediction-card');
       card.append(el('h3', name));
+      let prior = null;
       for (const [phase, label] of Object.entries(PHASES)) {
         const row = rows.find(row => row.symbol === symbol && row.phase === phase);
         const block = el('div', '', 'prediction-row');
@@ -73,7 +75,16 @@ export function createPredictionApp(root, fetchImpl = globalThis.fetch) {
         if (!row) block.append(el('p', '待阶段记录 · 当前查询范围暂无冻结台账'));
         else if (row.status === 'missing') block.append(el('p', `缺失 · ${row.reason || '当日阶段缺少按时冻结记录'}`));
         else if (row.status === 'frozen' && DIRECTIONS[row.prediction]) {
+          if (payload.rule.version === 'opening-momentum-v2') {
+            const note = openingCommentary(row, prior);
+            if (note) {
+              const { tone, headline, transition, evidence, watch, verdict } = note;
+              block.append(el('p', headline, `prediction-narrative prediction-verdict ${tone}`),
+                el('p', `${transition}${evidence}${watch}${verdict}`, 'prediction-narrative-body'));
+            }
+          }
           const verdict = el('p');
+          if (payload.rule.version === 'opening-momentum-v2') verdict.append(el('span', '收盘对昨收 · 动量模型：'));
           verdict.append(el('span', `预测 ${DIRECTIONS[row.prediction]}`, `prediction-verdict ${row.prediction}`));
           if (row.actual) {
             verdict.append(el('span', ` · `), el('span', `实际 ${DIRECTIONS[row.actual.direction] || 'UNAVAILABLE'} ${pct(row.actual.change_pct)}`, `prediction-verdict ${DIRECTIONS[row.actual.direction] ? row.actual.direction : 'flat'}`), el('span', ` · ${row.hit === true ? '命中' : row.hit === false ? '未命中' : 'UNAVAILABLE（计分证据待核验）'}`));
@@ -90,6 +101,7 @@ export function createPredictionApp(root, fetchImpl = globalThis.fetch) {
           block.append(el('p', `当日准确率 ${scored ? pct(hits * 100) : '—'}（${hits}/${scored ? 1 : 0} 已结算有效样本） · 缺失 ${row.status === 'missing' ? 1 : 0} · 待结算 ${row.status === 'frozen' && !scored ? 1 : 0}`));
         }
         card.append(block);
+        prior = row?.status === 'frozen' ? row : null;
       }
       return card;
     }));

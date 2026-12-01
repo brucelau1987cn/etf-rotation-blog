@@ -6,10 +6,21 @@ import AStockSubnav from '../../components/AStockSubnav.astro';
 import { SITE_TITLE } from '../../consts';
 import openingReplay from '../../data/opening-replays/2026-11-30.json';
 import openingReplayV2 from '../../data/opening-replays/2026-11-30-v2.json';
+import { openingCommentary } from '../../lib/a-index-opening-commentary.js';
 const replayDirection = { up: '涨', down: '跌', flat: '平' };
 const replayClock = new Date(Date.parse(openingReplay.computed_at) + 8 * 3600_000).toISOString().slice(0, 19).replace('T', ' ');
 const replayClockV2 = new Date(Date.parse(openingReplayV2.computed_at) + 8 * 3600_000).toISOString().slice(0, 19).replace('T', ' ');
 const replayPhase = { initial: '初判', confirm: '确认', final: '终判' };
+const notes = new Map();
+for (const symbol of new Set(openingReplayV2.records.map(row => row.symbol))) {
+  let prior = null;
+  for (const phase of ['initial', 'confirm', 'final']) {
+    const record = openingReplayV2.records.find(row => row.symbol === symbol && row.phase === phase);
+    const dated = record ? { ...record, date: openingReplayV2.date } : null;
+    if (dated) notes.set(record, openingCommentary(dated, prior));
+    prior = dated;
+  }
+}
 ---
 <!doctype html>
 <html lang="zh-CN">
@@ -49,6 +60,10 @@ const replayPhase = { initial: '初判', confirm: '确认', final: '终判' };
             <h3>{openingReplayV2.records.find(row => row.symbol === symbol)?.name}</h3>
             {openingReplayV2.records.filter(row => row.symbol === symbol).map(replay => <div class="prediction-row" data-replay-v2-symbol={replay.symbol} data-replay-v2-phase={replay.phase}>
               <strong>{replay.cutoff} {replayPhase[replay.phase]}回算 · {replay.period_minutes}分钟 × 3</strong>
+              {notes.get(replay) && <>
+                <p class={`prediction-narrative prediction-verdict ${notes.get(replay).tone}`}>{notes.get(replay).headline}</p>
+                <p class="prediction-narrative-body">{notes.get(replay).transition}{notes.get(replay).evidence}{notes.get(replay).watch}{notes.get(replay).verdict}</p>
+              </>}
               <p><span class={`prediction-verdict ${replay.prediction}`}>回算方向 {replayDirection[replay.prediction]}</span><span> · 历史回算</span></p>
               <p>截点 {replay.cutoff_price.toFixed(2)} · 昨收 {replay.previous_close.toFixed(2)} · 较昨收 {((replay.cutoff_price / replay.previous_close - 1) * 100).toFixed(3)}%</p>
               <p>三根周期形态：{replay.evidence.pattern.label}</p>
@@ -78,13 +93,14 @@ const replayPhase = { initial: '初判', confirm: '确认', final: '终判' };
       </details>
       <section class="prediction-ledger card" data-predictions aria-labelledby="prediction-heading">
         <div class="prediction-header">
-          <div><h2 id="prediction-heading">方向预测与每日准确率</h2><p>开盘动量启发式 · 收盘相对昨收 · 平盘区间 ±0.20%（含边界） · 版本独立计分</p></div>
+          <div><h2 id="prediction-heading">三阶段盘面研判与方向台账</h2><p>盘面短评使用各阶段冻结的价格证据；动量模型按收盘相对昨收独立计分。</p></div>
           <div class="opening-controls"><label for="prediction-version">规则版本</label><select id="prediction-version" data-prediction-version><option value="opening-momentum-v2" selected>v2 三阶段（当前）</option><option value="opening-momentum-v1">v1 旧版记录（含10:30）</option></select><label for="prediction-date">台账日期</label><select id="prediction-date" data-prediction-date disabled><option>台账加载中</option></select><button type="button" class="button" data-prediction-refresh>刷新台账</button></div>
         </div>
         <p data-prediction-status role="status">正在查询冻结台账…</p>
         <div class="prediction-records" data-prediction-records></div>
         <div class="prediction-summary" data-prediction-summary aria-label="累计准确率与预测覆盖率"></div>
         <details><summary>预测规则与统计口径</summary>
+          <p>盘面研判看各截点之后的走势，由当时的开盘位置、三根周期线的高低收和影线生成。当前冻结档案仅提供价格证据，量能与校准概率待补。盘面研判的方向与动量模型的收盘对昨收方向分开显示。</p>
           <p>v2 自 2026-11-30 起生效：09:45 初判用三根5分钟线，10:00 确认用三根10分钟线，11:00 终判用三根30分钟线。全部从09:30锚定，分别消耗3 / 6 / 18根完整连续5分钟线。各阶段截点收盘相对昨收：高于 +0.20% 预测涨，低于 −0.20% 预测跌，其余预测平。开盘动量启发式独立计分，三周期八法盘型保留作旁证。</p>
           <p>v2 冻结窗口为北京时间 09:46–09:49 前、10:01–10:04 前、11:01–11:04 前；15:00实际收盘另行于15:08–15:15前结算。首条冻结记录永久保留。窗口外缺项记缺失，历史回算单独展示。</p>
           <p>v1 旧版记录保留09:45初判与10:30修正，旧版冻结窗口为09:46–09:49前、10:31–10:34前。版本选择器可独立查看旧台账。</p>
@@ -146,6 +162,8 @@ const replayPhase = { initial: '初判', confirm: '确认', final: '终判' };
   .prediction-ledger :global(.prediction-verdict) { font-weight: 750; }
   .prediction-ledger :global(.prediction-verdict.up) { color: var(--market-up); }
   .prediction-ledger :global(.prediction-verdict.down) { color: var(--market-down); }
+  .prediction-ledger :global(.prediction-narrative) { font-size: .9rem; }
+  .prediction-ledger :global(.prediction-narrative-body) { line-height: 1.65; overflow-wrap: anywhere; }
   .prediction-ledger :global(.prediction-hash) { overflow-wrap: anywhere; color: rgb(var(--gray)); font: .68rem ui-monospace, monospace; }
   @media (max-width: 760px) {
     .opening-cards, .prediction-records { grid-template-columns: 1fr; }
