@@ -200,13 +200,11 @@ _TRAILER_LINE = re.compile(_HTTP_TOKEN + rb':[\t \x21-\x7e\x80-\xff]*\r\n')
 
 
 def read_chunked(stream):
-    framing_bytes = 0
-
     def line():
-        nonlocal framing_bytes
-        value = stream.readline(8193)
-        framing_bytes += len(value)
-        require(len(value) <= 8192 and framing_bytes <= 262144 and value.endswith(b'\r\n'),
+        # Match HTTPResponse's existing per-line limit. Bound stored data by
+        # MAX_RESPONSE and elapsed time by the enclosing HTTP deadline.
+        value = stream.readline(65537)
+        require(len(value) <= 65536 and value.endswith(b'\r\n'),
                 'invalid or truncated chunked response framing')
         return value
 

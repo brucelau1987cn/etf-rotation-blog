@@ -360,6 +360,8 @@ class CollectionTest(unittest.TestCase):
                                  (chunked, chunks[:-2] + b'X-Trace: yes\r\n\r\n')):
             with self.subTest(headers=headers):
                 self.assertEqual(fetch(headers, payload), body)
+        many_chunks = b'1\r\nx\r\n' * 90_000 + b'0\r\nX-Trace: ' + b'a' * 16_000 + b'\r\n\r\n'
+        self.assertEqual(fetch(chunked, many_chunks), b'x' * 90_000)
         for headers, payload, error in (
             (length * 2, body, 'Content-Length'),
             (length + b'Content-Length: 99\r\n', body, 'Content-Length'),
