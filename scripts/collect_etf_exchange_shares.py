@@ -11,20 +11,23 @@ import json
 import os
 import re
 import shlex
+import signal
 import stat
 import sys
 import tempfile
+import threading
 import time
 import tomllib
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, fields
 from datetime import date, datetime, time as daytime, timedelta
 from decimal import Decimal, InvalidOperation, localcontext
-from http.client import HTTPException
+from http.client import HTTPException, HTTPSConnection
 from pathlib import Path
 from typing import Any
 from urllib.error import URLError
 from urllib.parse import parse_qsl, urlencode, urlsplit
-from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, HTTPSHandler, ProxyHandler, Request, build_opener
 from zoneinfo import ZoneInfo
 
 if __package__:
@@ -48,6 +51,7 @@ LOOKAROUND = 21
 MAX_PAGES = 80
 MAX_RESPONSE = 2_000_000
 TOTAL_SECONDS = 165
+ARCHIVE_RESERVE_SECONDS = 62  # Five 12s HTTP operations for SSE alone, plus local overhead.
 LOFS = {'162411', '164824'}
 REQUESTED = {'159663': 'XSHE', '512980': 'XSHG', '159723': 'XSHE', '515170': 'XSHG',
              '563230': 'XSHG', '159227': 'XSHE'}
@@ -130,9 +134,12 @@ def member_scope(evaluation_date):
 
 
 class Budget:
-    def __init__(self, seconds=TOTAL_SECONDS, *, monotonic=time.monotonic):
-        self.clock = monotonic
-        self.deadline = monotonic() + seconds
+    def __init__(self, seconds: float = TOTAL_SECONDS, *, monotonic=None, deadline: float | None = None):
+        self.clock = time.monotonic if monotonic is None else monotonic
+        self.deadline = self.clock() + seconds if deadline is None else deadline
+
+    def before_reserve(self, seconds):
+        return Budget(monotonic=self.clock, deadline=self.deadline - seconds)
 
     def remaining(self):
         seconds = self.deadline - self.clock()
@@ -145,11 +152,73 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def transport(request, timeout):
+@contextmanager
+def http_deadline(timeout):
+    # Socket timeouts measure inactivity, not elapsed time (e.g. a slow body).
+    # For the CLI, interrupt the whole urllib operation; don't take over a host
+    # application's alarm or try to install a signal handler in a worker thread.
+    if threading.current_thread() is not threading.main_thread() or any(signal.getitimer(signal.ITIMER_REAL)):
+        yield
+        return
+
+    def expired(signum, frame):
+        raise CollectionError('HTTP operation deadline exceeded')
+
+    previous = signal.signal(signal.SIGALRM, expired)
+    try:
+        signal.setitimer(signal.ITIMER_REAL, timeout)
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
+
+
+def insert_handler(request, on_send):
+    class Connection(HTTPSConnection):
+        def send(self, data):
+            # http.client sends the headers first, then this exact bytes body.
+            # A failed body send may have sent a prefix, so treat it as uncertain.
+            if data is request.data:
+                on_send()
+            super().send(data)
+
+    class Handler(HTTPSHandler):
+        def https_open(self, req):
+            return self.do_open(Connection, req)  # Keep HTTPSConnection's default TLS verification.
+
+    return Handler()
+
+
+def transport(request, timeout, *, on_send=None):
     # Separate Request objects; neither an inherited proxy nor a redirect can forward credentials.
-    with build_opener(ProxyHandler({}), NoRedirect()).open(request, timeout=timeout) as response:
-        require(response.status == 200, 'unexpected HTTP status')
-        return response.geturl(), response.read(MAX_RESPONSE + 1)
+    handlers = [ProxyHandler({}), NoRedirect()]
+    if on_send is not None:
+        handlers.append(insert_handler(request, on_send))
+    with http_deadline(timeout):
+        with build_opener(*handlers).open(request, timeout=timeout) as response:
+            require(response.status == 200, 'unexpected HTTP status')
+            headers = response.headers
+            require(not headers.defects, 'malformed HTTP response headers')
+            lengths = headers.get_all('Content-Length', [])
+            encodings = headers.get_all('Transfer-Encoding', [])
+            require(not (lengths and encodings), 'ambiguous HTTP response framing')
+            size = None
+            if lengths:
+                require(len(lengths) == 1 and re.fullmatch(r'[0-9]+', lengths[0].strip(' \t')),
+                        'invalid or duplicate HTTP Content-Length')
+                digits = lengths[0].strip(' \t').lstrip('0') or '0'
+                require(len(digits) <= len(str(MAX_RESPONSE)), 'oversized HTTP response')
+                size = int(digits)
+                require(size <= MAX_RESPONSE, 'oversized HTTP response')
+            if encodings:
+                require(len(encodings) == 1 and encodings[0].strip(' \t').lower() == 'chunked'
+                        and response.version >= 11, 'unsupported HTTP Transfer-Encoding')
+                # urllib's HTTPResponse doesn't strip trailing OWS before comparing.
+                response.chunked, response.chunk_left = True, None
+            raw = response.read(MAX_RESPONSE + 1)
+            # HTTPResponse.read(n) can return a short body without raising IncompleteRead.
+            require(size is None or len(raw) == size, 'HTTP Content-Length does not match body (truncated response)')
+            return response.geturl(), raw
 
 
 def url_key(url):
@@ -161,10 +230,23 @@ def url_key(url):
         raise CollectionError('invalid response URL') from exc
 
 
-def fetch(request, budget, get):
+def fetch(request, budget, get, *, on_send=None):
     timeout = budget.remaining()
+
+    def mark_sent():
+        budget.remaining()  # Connection setup also consumes the absolute budget.
+        if on_send is not None:
+            on_send()
+
     try:
-        final_url, raw = get(request, timeout)
+        if get is transport and on_send is not None:
+            final_url, raw = transport(request, timeout, on_send=mark_sent)
+        else:
+            if on_send is not None:
+                mark_sent()  # A supplied transport owns the request after dispatch.
+            final_url, raw = get(request, timeout)
+    except CollectionError:
+        raise
     except URLError as exc:
         raise CollectionError('HTTP request failed') from exc
     except (OSError, HTTPException, ValueError) as exc:
@@ -385,6 +467,7 @@ def collect(now, budget, get=transport, *, requested=None, sse_only=False):
                if now >= datetime.combine(following, WINDOW, tzinfo=CN)]
         require(due, 'calendar cannot establish a due disclosure session')
         target = due[-1]
+    budget.remaining()  # Calendar validation is part of the collection stage.
     scope = member_scope(today.isoformat())
     rows, errors = [], {}
     # Only keep the evidence for sources admitted to the batch.
@@ -395,10 +478,12 @@ def collect(now, budget, get=transport, *, requested=None, sse_only=False):
     for source, read in readers:
         start = len(reads.pages)
         try:
-            rows.extend(read())
+            accepted = read()
+            budget.remaining()
         except CollectionError as exc:
             errors[source] = f'target {target}: {exc}'
         else:
+            rows.extend(accepted)
             evidence.extend(reads.pages[start:])
     return Batch(now.isoformat(timespec='microseconds'), requested, sse_only, target.isoformat(), tuple(rows), tuple(evidence)), errors
 
@@ -443,18 +528,15 @@ def archive(batch, query):
     manifest = canonical(page_manifest(batch)).decode()
     expected = [dict(asdict(r), batch_id=identifier, captured_at=batch.captured_at,
                      evidence_json=manifest if i == 0 else None) for i, r in enumerate(ordered)]
-    try:
-        query(INSERT, [canonical(expected).decode()])
-        # Paging caps response size and includes a sentinel read for exact cardinality.
-        for offset in (*range(0, len(expected), READ_PAGE), len(expected)):
-            observed = query(READBACK, [identifier, offset])
-            want = expected[offset:offset + READ_PAGE]
-            require(isinstance(observed, list) and len(want) == len(observed)
-                    and all(isinstance(row, dict) and row.keys() == ref.keys()
-                            and all(type(row[k]) is type(v) and row[k] == v for k, v in ref.items())
-                            for row, ref in zip(observed, want)), 'D1 readback mismatch')
-    except CollectionError as exc:
-        raise CollectionError(f'{exc}; write outcome unverified; replay the same frozen batch') from exc
+    query(INSERT, [canonical(expected).decode()])
+    # Paging caps response size and includes a sentinel read for exact cardinality.
+    for offset in (*range(0, len(expected), READ_PAGE), len(expected)):
+        observed = query(READBACK, [identifier, offset])
+        want = expected[offset:offset + READ_PAGE]
+        require(isinstance(observed, list) and len(want) == len(observed)
+                and all(isinstance(row, dict) and row.keys() == ref.keys()
+                        and all(type(row[k]) is type(v) and row[k] == v for k, v in ref.items())
+                        for row, ref in zip(observed, want)), 'D1 readback mismatch')
     return identifier
 
 
@@ -489,7 +571,8 @@ def read_env(path, keys):
 
 
 def load_d1(budget, get=transport, *, account=None, env=None, wrangler=ROOT / 'wrangler.toml',
-            global_env=CREDENTIALS / 'cloudflare-global.env', pages_env=CREDENTIALS / 'cloudflare-pages.env'):
+            global_env=CREDENTIALS / 'cloudflare-global.env', pages_env=CREDENTIALS / 'cloudflare-pages.env',
+            on_insert=None):
     if account is None:
         account = (os.environ if env is None else env).get('CLOUDFLARE_ACCOUNT_ID')
     if account is None:
@@ -516,7 +599,7 @@ def load_d1(budget, get=transport, *, account=None, env=None, wrangler=ROOT / 'w
         require(len(wire) <= MAX_D1_BYTES, 'D1 request exceeds size limit')
         req = Request(endpoint, data=wire, method='POST', headers={'Content-Type': 'application/json',
                       'X-Auth-Key': auth['CLOUDFLARE_API_KEY'], 'X-Auth-Email': auth['CLOUDFLARE_EMAIL']})
-        result = strict_json(fetch(req, budget, get))
+        result = strict_json(fetch(req, budget, get, on_send=on_insert if sql == INSERT else None))
         require(isinstance(result, dict) and result.get('success') is True and result.get('errors') == [],
                 'D1 query failed')
         statements = result.get('result')
@@ -602,7 +685,7 @@ def replay_batch(path, budget):
 
 
 def main(argv=None, *, now=None, get=transport):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--date', help='Exact YYYY-MM-DD shares date; default: latest due exchange session')
     parser.add_argument('--sse-only', action='store_true', help='Skip SZSE, e.g. for SSE historical backfill')
     mode = parser.add_mutually_exclusive_group()
@@ -615,12 +698,13 @@ def main(argv=None, *, now=None, get=transport):
     if args.replay and (args.date is not None or args.sse_only or args.save_batch):
         parser.error('--replay supplies its own date, scope and evidence; omit --date, --sse-only and --save-batch')
     budget = Budget()
+    collection_budget = budget.before_reserve(ARCHIVE_RESERVE_SECONDS) if args.apply else budget
     report: dict[str, Any] = {'write': 'not_attempted' if args.apply else 'dry_run'}
     try:
         if args.replay:
-            batch, failures = replay_batch(args.replay, budget)
+            batch, failures = replay_batch(args.replay, collection_budget)
         else:
-            batch, failures = collect(datetime.now(CN) if now is None else now, budget, get,
+            batch, failures = collect(datetime.now(CN) if now is None else now, collection_budget, get,
                                       requested=args.date, sse_only=args.sse_only)
         scope = member_scope(batch.captured_at[:10])
         report.update(captured_at=batch.captured_at, expected_date=batch.expected_date,
@@ -639,14 +723,19 @@ def main(argv=None, *, now=None, get=transport):
         if args.save_batch and batch.rows:
             save_batch(batch, failures, args.save_batch)
         if args.apply and batch.rows:
-            query = load_d1(budget, get, account=args.account_id)
-            report['write'] = 'unverified'
+            def insert_sent():
+                report['write'] = 'unverified'
+
+            query = load_d1(budget, get, account=args.account_id, on_insert=insert_sent)
             archive(batch, query)
+            budget.remaining()
             report['write'] = 'verified'
         report['result'] = 'FAIL' if failures else 'OK'
     except (CollectionError, OSError) as exc:
         report['result'] = 'FAIL'
         report['error'] = str(exc) if isinstance(exc, CollectionError) else 'local file operation failed'
+        if report['write'] == 'unverified':
+            report['error'] += '; write outcome unverified; replay the same frozen batch'
     print(json.dumps(report, ensure_ascii=False, sort_keys=True), flush=True)
     return 0 if report['result'] == 'OK' else 1
 

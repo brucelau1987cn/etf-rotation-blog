@@ -25,7 +25,11 @@ timeout -k 3s 175s python3.11 -m scripts.collect_etf_exchange_shares --save-batc
 python3.11 -m scripts.collect_etf_exchange_shares --replay "$scratch/batch.json"
 ```
 
-获批并由单独流程应用迁移后，给采集或重放命令显式加 `--apply` 才会访问 D1。建议总是先用 `--save-batch` 固定原包；也可在同一命令同时指定 `--apply --save-batch`，程序先冻结再尝试提交。外层 `timeout -k 3s 175s` 覆盖系统 DNS、持续慢响应和本地阻塞；脚本内所有 HTTP 调用共享 165 秒 monotonic 截止时间，每次 I/O 超时上限 12 秒。深市最多 80 页，通常 40 页。关闭代理继承、拒绝重定向，对最终响应 URL 核对端点和全部查询参数。
+获批并由单独流程应用迁移后，给采集或重放命令显式加 `--apply` 才会访问 D1。长选项须写全；`--app` 等缩写在访问公开源和加载 D1 配置前即被拒绝。建议先用 `--save-batch` 固定原包；同时指定 `--apply --save-batch` 时先冻结再尝试提交。
+
+脚本从同一 monotonic 起点计算 165 秒总截止；`--apply` 下采集或重放的子截止是第 103 秒，余下 62 秒供冻结、配置、INSERT 和分页回读共用，写入阶段不会重置总时钟。预留按沪市独立批次的一次 INSERT、三页回读、一页空尾校验（共最多 60 秒 HTTP）及本地开销估算；提前结束采集可为双源批次留出更多余量。CLI 的单次 HTTP 操作按剩余时间限时，最多 12 秒；外层 `timeout -k 3s 175s` 仍为阻塞的系统调用及本地操作兜底。深市最多 80 页，通常 40 页。
+
+HTTP 禁用继承代理和重定向，核对最终 URL 及全部查询参数；在解析 JSON 或登记证据前，按唯一合法的 `Content-Length` 核对实际字节数。合法 chunked 由 HTTP 库解帧，无长度且无传输编码的响应读至 EOF，两者同受体积上限约束；重复长度、冲突 framing 和不支持的传输编码均失败。
 
 `--apply` 从 `wrangler.toml` 的 `DB` / `etf-compass-auth` 取数据库 ID；账户 ID 优先读 `--account-id`、`CLOUDFLARE_ACCOUNT_ID`，最后读受保护的 `/root/.hermes/credentials/cloudflare-pages.env`。`/root/.hermes/credentials/cloudflare-global.env` 仅读 `CLOUDFLARE_EMAIL`、`CLOUDFLARE_API_KEY`，用于 `api.cloudflare.com` 的 D1 REST 请求。凭据文件只读，不执行 shell 内容；公开请求没有凭据，状态报告也不包含认证或远端错误正文。
 
@@ -33,12 +37,12 @@ python3.11 -m scripts.collect_etf_exchange_shares --replay "$scratch/batch.json"
 
 - 两所独立校验全表分页、日期、唯一代码、精确覆盖。`万份` 经 `Decimal * 10000` 转为可精确往返 REST JSON 的整数份。缺行、日期不符、解析失败不补零。源故障时允许另一源全量入库，进程总体仍 `FAIL`（退出 1）；两源失败或日历失败时无写入。查看 JSON 中 `expected_date`、各源 `actual_date` / `report_date`、分母、状态和写入结果。
 - 归档 ID 是批次时间、目标及范围模式、排序后的观测与完整原包清单计算出的 SHA-256。每行保存其响应页编号和 SHA；每批排序首行的 `evidence_json` 放一次完整清单（含日历和所有成功源页 URL、页号、SHA，包括未命中目标范围的页）。本地冻结文件另存原始响应字节。重放校验 SHA，按原时间和同版范围重新走解析与覆盖检查，再核对批 ID；保留失败源，不联网补采。使用同一代码版本重放，避免正式池规则变更导致校验拒绝。冻结文件限私有目录、0600、新路径；这是一份本地完整性证据，不是交易所签名。
-- 所有成功源验证完后使用一条参数化 `INSERT … SELECT … FROM json_each(?)`；特定主键冲突 `DO NOTHING`。限制请求体低于 100 KB；以批 ID 分页严格回读所有字段，包括类型、清单、基数及空尾页。`write=unverified` 表示提交或回读结果未知；修复原因后重放同一冻结批，避免把新的采集版本当作重试。新采集时间产生新版本。`etf_exchange_share_latest` 每个 `(source, code, actual_date)` 选一条，状态优先、采集时间其次；同一日的较晚 `provisional` 不覆盖已过窗口的版本。基础表保留所有版本。
+- 所有成功源验证完后使用一条参数化 `INSERT … SELECT … FROM json_each(?)`；特定主键冲突 `DO NOTHING`。限制请求体低于 100 KB；以批 ID 分页严格回读所有字段，包括类型、清单、基数及空尾页。尚未开始发送 INSERT POST 请求体时是 `write=not_attempted`，包括配置、请求过大、连接及发送前截止失败。请求体一旦开始发送，结果未知时是 `write=unverified`；修复原因后重放同一冻结批。仅完整回读后标 `write=verified`。深市超时且沪市独立验证成功时，仍可归档沪市，总体保持 `FAIL`。新采集时间产生新版本。`etf_exchange_share_latest` 每个 `(source, code, actual_date)` 选一条，状态优先、采集时间其次；同一日的较晚 `provisional` 不覆盖已过窗口的版本。基础表保留所有版本。
 
 ## 离线验证
 
 ```bash
-unshare -n python3.11 -m unittest discover -s tests -p 'test_etf_exchange_shares.py' -v
+unshare -n python3.11 -m pytest -q tests/test_etf_exchange_shares.py
 ```
 
-HTTP 注入合成响应，D1 SQL 用内存 SQLite 验证。真实原包仅在授权 scratch 目录内作离线解析；Git 不含真实原包、凭据或生产数据。
+HTTP 使用合成响应；截断回归在真实 urllib/HTTPResponse 路径下从模拟 socket 注入完整 JSON 和多报 16 字节的响应头。D1 SQL 用内存 SQLite 验证。冻结格式仍为 v1；真实原包仅在授权 scratch 目录内作离线解析，Git 不含真实原包、凭据或生产数据。

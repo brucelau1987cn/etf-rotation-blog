@@ -5,6 +5,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from contextlib import redirect_stdout
 from dataclasses import replace
@@ -79,6 +80,25 @@ class Feed:
         return self.url_mutate(req.full_url), obj if isinstance(obj, bytes) else json.dumps(obj).encode()
 
 
+class WireSocket:
+    """Inject raw response bytes below urllib and HTTPResponse's framing logic."""
+    def __init__(self, response, writes):
+        self.response, self.writes = response, writes
+
+    def sendall(self, data):
+        self.writes.append(data)
+
+    def makefile(self, *args):
+        return io.BytesIO(self.response)
+
+    def close(self):
+        pass
+
+
+def wire_response(headers, body):
+    return b'HTTP/1.1 200 OK\r\nConnection: close\r\n' + headers + b'\r\n' + body
+
+
 class CollectionTest(unittest.TestCase):
     def setUp(self):
         self.network = patch('socket.create_connection', side_effect=AssertionError('real networking forbidden'))
@@ -94,6 +114,23 @@ class CollectionTest(unittest.TestCase):
                                     cwd=ROOT, capture_output=True, text=True, timeout=5)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('--apply', result.stdout)
+
+    def test_all_long_option_prefixes_fail_before_public_reads_or_d1(self):
+        options = ['--help', '--date', '--sse-only', '--dry-run', '--apply', '--account-id', '--save-batch', '--replay']
+        prefixes = sorted({option[:i] for option in options for i in range(3, len(option))})
+        feed = Feed()
+        with patch.object(c, 'load_d1') as load, patch('sys.stderr', new_callable=io.StringIO):
+            for prefix in prefixes:
+                with self.subTest(prefix=prefix):
+                    value = next((value for option, value in {
+                        '--date': ['2026-12-01'], '--account-id': ['1' * 32],
+                        '--save-batch': ['never-created.json'], '--replay': ['never-read.json'],
+                    }.items() if option.startswith(prefix)), [])
+                    with self.assertRaises(SystemExit) as error:
+                        c.main([prefix, *value], now=NOW, get=feed)
+                    self.assertEqual(error.exception.code, 2)
+        self.assertEqual(feed.requests, [])
+        load.assert_not_called()
 
     def test_scope_uses_paused_policy_and_excludes_lofs(self):
         scope = c.member_scope(TODAY)
@@ -249,6 +286,95 @@ class CollectionTest(unittest.TestCase):
         self.assertIn('deadline', errors['SZSE'])
         self.assertEqual([timeout for _, timeout in feed.requests], [7, 5, 3, 1])
 
+    def test_last_szse_page_must_finish_validation_before_collection_cutoff(self):
+        clock = [0]
+        parse = c.strict_json
+
+        def timed_parse(raw):
+            result = parse(raw)
+            if isinstance(result, list) and result[0]['metadata']['pageno'] == 2:
+                clock[0] = 7
+            return result
+
+        with patch.object(c, 'strict_json', side_effect=timed_parse):
+            batch, errors = c.collect(NOW, c.Budget(7, monotonic=lambda: clock[0]), Feed())
+        self.assertIn('deadline', errors['SZSE'])
+        self.assertEqual({r.source for r in batch.rows}, {'SSE'})
+        self.assertFalse(batch.pages['SZSE'])
+
+    def test_urllib_operation_is_interrupted_at_elapsed_deadline(self):
+        def slow_open(*args, **kwargs):
+            time.sleep(1)
+            self.fail('a stalled urllib open must be interrupted before completion')
+
+        request = c.Request('http://127.0.0.1:1/')
+        with patch('urllib.request.OpenerDirector.open', side_effect=slow_open):
+            with self.assertRaisesRegex(c.CollectionError, 'deadline'):
+                c.fetch(request, c.Budget(0.05), c.transport)
+
+    def test_urllib_truncated_sse_with_valid_json_fails_before_parse_or_evidence(self):
+        feed = Feed()
+        writes, sse_bodies = [], []
+
+        def get(request, timeout):
+            url, raw = feed(request, timeout)
+            if urlsplit(url).hostname != 'query.sse.com.cn':
+                return url, raw
+            sse_bodies.append(raw)
+            wire = wire_response(f'Content-Length: {len(raw) + 16}\r\n'.encode(), raw)
+
+            def connect(connection):
+                connection.sock = WireSocket(wire, writes)
+
+            with patch('http.client.HTTPSConnection.connect', new=connect):
+                return c.transport(request, timeout)
+
+        with patch.object(c, 'strict_json', wraps=c.strict_json) as parse, \
+                patch.object(c, 'Page', wraps=c.Page) as make_page:
+            batch, errors = self.collect(get)
+        self.assertEqual(set(errors), {'SSE'})
+        self.assertIn('Content-Length', errors['SSE'])
+        self.assertEqual({r.source for r in batch.rows}, {'SZSE'})
+        self.assertEqual([p.source for p in batch.evidence], ['calendar', 'SZSE', 'SZSE'])
+        self.assertEqual(len(writes), 1)
+        self.assertEqual(len(sse_bodies), 1)
+        self.assertNotIn(sse_bodies[0], [call.args[0] for call in parse.call_args_list])
+        self.assertNotIn('SSE', [call.args[0] for call in make_page.call_args_list])
+
+    def test_urllib_framing_accepts_length_chunked_or_eof_and_rejects_ambiguity(self):
+        body = b'{"ok":true}'
+        length = f'Content-Length: {len(body)}\r\n'.encode()
+        chunked = b'Transfer-Encoding: ChUnKeD\r\n'
+        chunks = f'{len(body):x}\r\n'.encode() + body + b'\r\n0\r\n\r\n'
+        req = c.Request('https://example.invalid/')
+
+        def fetch(headers, payload):
+            def connect(connection):
+                connection.sock = WireSocket(wire_response(headers, payload), [])
+
+            with patch('http.client.HTTPSConnection.connect', new=connect):
+                return c.fetch(req, c.Budget(), c.transport)
+
+        for headers, payload in ((length, body), (b'', body), (chunked, chunks),
+                                 (b'Transfer-Encoding: chunked \t\r\n', chunks)):
+            with self.subTest(headers=headers):
+                self.assertEqual(fetch(headers, payload), body)
+        for headers, payload, error in (
+            (length * 2, body, 'Content-Length'),
+            (length + b'Content-Length: 99\r\n', body, 'Content-Length'),
+            (b'Content-Length: 11, 11\r\n', body, 'Content-Length'),
+            (b'Content-Length: +11\r\n', body, 'Content-Length'),
+            (b'Content-Length: -1\r\n', body, 'Content-Length'),
+            (b'Content-Length: 2000001\r\n', body, 'oversized'),
+            (b'Content-Length : 99\r\n', body, 'header'),
+            (chunked + length, chunks, 'framing'),
+            (chunked * 2, chunks, 'Transfer-Encoding'),
+            (b'Transfer-Encoding: gzip, chunked\r\n', chunks, 'Transfer-Encoding'),
+            (chunked, chunks[:-5], 'HTTP transport failed'),
+        ):
+            with self.subTest(headers=headers, payload=payload), self.assertRaisesRegex(c.CollectionError, error):
+                fetch(headers, payload)
+
 
 class ArchiveTest(unittest.TestCase):
     def setUp(self):
@@ -326,6 +452,138 @@ class ArchiveTest(unittest.TestCase):
         self.assertEqual(report['sources']['SZSE']['result'], 'FAIL')
         self.assertEqual(report['write'], 'verified')
         self.assertEqual(self.db.execute('SELECT count(*) FROM etf_exchange_share_observations').fetchone()[0], 59)
+
+    def test_main_reserves_shared_deadline_for_full_sse_archive_after_szse_timeout(self):
+        feed = Feed()
+        clock = [0]
+        # Both initial public reads finish. SZSE's second page arrives at
+        # the supplied timeout; it cannot enter the accepted evidence.
+        feed.sz.extend(sz_row(str(i)) for i in range(150000, 150100))
+        post = []
+
+        def transport(req, timeout):
+            if req.get_method() == 'GET':
+                result = feed(req, timeout)
+                if 'PAGENO=1' in req.full_url:
+                    clock[0] = 100
+                elif 'PAGENO=2' in req.full_url:
+                    clock[0] += timeout
+                return result
+            request = json.loads(req.data)
+            post.append((clock[0], timeout, request['sql']))
+            clock[0] += 11
+            rows = self.query(request['sql'], request['params'])
+            return req.full_url, c.canonical(dict(success=True, errors=[], result=[dict(success=True, results=rows)]))
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'batch.json'
+            result, report = self.apply_with_mock_d1(transport, clock, '--save-batch', str(path))
+            frozen, failures = c.replay_batch(path, c.Budget())
+        self.assertEqual(result, 1)
+        self.assertEqual(report['result'], 'FAIL')
+        self.assertEqual(report['sources']['SSE']['result'], 'OK')
+        self.assertIn('deadline', report['sources']['SZSE']['error'])
+        self.assertEqual(report['write'], 'verified')
+        self.assertEqual(set(failures), {'SZSE'})
+        self.assertEqual({p.source for p in frozen.evidence}, {'calendar', 'SSE'})
+        self.assertEqual(c.batch_id(frozen), report['batch_id'])
+        self.assertGreaterEqual(165 - post[0][0], 55)
+        self.assertLessEqual(165 - post[0][0], 65)
+        self.assertEqual([sql for _, _, sql in post], [c.INSERT] + [c.READBACK] * 4)
+        self.assertEqual([p[1] for sql, p in self.commands if sql == c.READBACK], [0, 24, 48, 59])
+        self.assertLess(clock[0], 165)
+
+    def apply_with_mock_d1(self, transport, clock, *args, before_config=None, d1_transport=None):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            global_env = root / 'global.env'
+            global_env.write_text('CLOUDFLARE_API_KEY=synthetic-key\nCLOUDFLARE_EMAIL=demo@example.invalid\n')
+            global_env.chmod(0o600)
+            loader = c.load_d1
+
+            def load(budget, get, **kwargs):
+                if before_config:
+                    before_config()
+                return loader(budget, d1_transport or get, **kwargs, global_env=global_env)
+
+            with redirect_stdout(io.StringIO()) as output, patch.object(c, 'load_d1', side_effect=load), \
+                    patch.object(c.time, 'monotonic', side_effect=lambda: clock[0]):
+                result = c.main(['--apply', '--account-id', '1' * 32, *args], now=NOW, get=transport)
+        return result, json.loads(output.getvalue())
+
+    def test_apply_deadline_expired_in_config_sends_no_insert(self):
+        clock = [0]
+        feed = Feed()
+        result, report = self.apply_with_mock_d1(feed, clock, before_config=lambda: clock.__setitem__(0, 165))
+        self.assertEqual(result, 1)
+        self.assertEqual(report['write'], 'not_attempted')
+        self.assertIn('deadline', report['error'])
+        self.assertEqual([req.get_method() for req, _ in feed.requests], ['GET'] * 4)
+
+    def test_apply_oversized_insert_sends_no_post(self):
+        feed = Feed()
+        with patch.object(c, 'MAX_D1_BYTES', 1):
+            result, report = self.apply_with_mock_d1(feed, [0])
+        self.assertEqual(result, 1)
+        self.assertEqual(report['write'], 'not_attempted')
+        self.assertIn('size limit', report['error'])
+        self.assertEqual([req.get_method() for req, _ in feed.requests], ['GET'] * 4)
+
+    def test_apply_connect_failure_before_real_urllib_send_is_not_attempted(self):
+        with patch('http.client.HTTPSConnection.connect', side_effect=OSError('offline connect failure')) as connect:
+            result, report = self.apply_with_mock_d1(Feed(), [0], d1_transport=c.transport)
+        connect.assert_called_once()
+        self.assertEqual(result, 1)
+        self.assertEqual(report['write'], 'not_attempted')
+        self.assertNotIn('replay the same frozen batch', report['error'])
+
+    def test_apply_deadline_rechecked_before_urllib_sends_insert_body(self):
+        clock, writes = [0], []
+
+        def connect(connection):
+            connection.sock = WireSocket(b'', writes)
+            clock[0] = 165
+
+        with patch('http.client.HTTPSConnection.connect', new=connect):
+            result, report = self.apply_with_mock_d1(Feed(), clock, d1_transport=c.transport)
+        self.assertEqual(result, 1)
+        self.assertEqual(report['write'], 'not_attempted')
+        self.assertIn('deadline', report['error'])
+        self.assertEqual(len(writes), 1)  # Headers only; no SQL body sent.
+
+    def test_apply_lost_response_after_real_urllib_send_is_unverified(self):
+        writes = []
+
+        def connected(connection):
+            connection.sock = WireSocket(b'', writes)
+
+        with patch('http.client.HTTPSConnection.connect', new=connected):
+            result, report = self.apply_with_mock_d1(Feed(), [0], d1_transport=c.transport)
+        self.assertEqual(result, 1)
+        self.assertEqual(report['write'], 'unverified')
+        self.assertIn('replay the same frozen batch', report['error'])
+        self.assertEqual(len(writes), 2)
+        self.assertTrue(writes[0].startswith(b'POST '))
+        self.assertEqual(json.loads(writes[1])['sql'], c.INSERT)
+
+    def test_apply_readback_exhaustion_does_not_reset_hard_limit(self):
+        feed, clock, post = Feed(), [0], []
+
+        def transport(req, timeout):
+            if req.get_method() == 'GET':
+                return feed(req, timeout)
+            query = json.loads(req.data)
+            post.append((query['sql'], timeout))
+            rows = self.query(query['sql'], query['params'])
+            clock[0] = 160 if query['sql'] == c.INSERT else clock[0] + timeout
+            return req.full_url, c.canonical(dict(success=True, errors=[], result=[dict(success=True, results=rows)]))
+
+        result, report = self.apply_with_mock_d1(transport, clock)
+        self.assertEqual(result, 1)
+        self.assertEqual(report['write'], 'unverified')
+        self.assertIn('deadline', report['error'])
+        self.assertIn('replay the same frozen batch', report['error'])
+        self.assertEqual(post, [(c.INSERT, 12), (c.READBACK, 5)])
 
     def test_main_both_sources_fail_without_configuring_d1(self):
         feed = Feed(actual='2026-11-30')
