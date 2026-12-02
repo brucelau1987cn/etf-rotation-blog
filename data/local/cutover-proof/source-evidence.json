@@ -1,0 +1,106 @@
+{
+  "schema": "etf-pool-cutover-source-evidence-v1",
+  "captured_at": "2026-11-29T18:11:03Z",
+  "scope": "isolated read-only source evidence for the 2026-11-30 formal-pool cutover",
+  "requests_manifest": "data/local/cutover-proof/public-get/requests.json",
+  "private_archive": {
+    "path": "audit-private/sha256-33b0c74e69d14fda34ff2f828575829b916039ecc42a3e63b93de4afbb198574.tar",
+    "sha256": "33b0c74e69d14fda34ff2f828575829b916039ecc42a3e63b93de4afbb198574",
+    "bytes": 122880,
+    "path_base": "directory containing source-evidence.json",
+    "authorization": "Local read-only audit only. Raw bodies stay out of Git and site assets; provider redistribution permission is unverified.",
+    "public_get": {
+      "qt.txt": {
+        "access": "Public HTTPS GET; four explicit exchange-prefixed ETFs. Original request/final URLs, UTC timestamp and status are in requests.json. Request headers and any authentication state were not archived.",
+        "privacy": "GBK market quote records only; no account, cookie, credential or personal identifier found in the body."
+      },
+      "159949-distributions.html": {
+        "access": "Public HTTPS GET; one fund profile. Original request/final URLs, UTC timestamp and status are in requests.json. Request headers and any authentication state were not archived.",
+        "privacy": "Public corporate support contact and third-party script/frame references; no populated user form, session credential or personal identifier found. Inspect as inert bytes; do not render or load dependencies."
+      }
+    }
+  },
+  "quote": {
+    "url": "https://qt.gtimg.cn/q=sh588200,sz159949,sh510300,sz159869",
+    "file": "public-get/qt.txt",
+    "file_base": "private_archive tar member",
+    "sha256": "f1cda6837931d454e15f3c81fddc39f0c0a43fb329155dffe95d9431d623b510",
+    "identity_fields": ["market-prefixed symbol", "name", "code", "price", "previous_close", "quote_timestamp"],
+    "observed": {
+      "SH588200": {"name": "科创芯片ETF嘉实", "code": "588200", "quote_timestamp": "20261127161455"},
+      "SZ159949": {"name": "创业板50ETF华安", "code": "159949", "quote_timestamp": "20261127161430"}
+    }
+  },
+  "qfq": [
+    {
+      "code": "588200",
+      "market": "XSHG",
+      "url": "https://ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh588200,day,2026-07-17,2026-07-24,8,qfq",
+      "file": "data/local/cutover-proof/public-get/tencent.json",
+      "sha256": "196e32cf8762c13b208d9383b1531dd2bb13521d8422918f570c899e484d6866",
+      "response_identity": "data.sh588200",
+      "adjusted_field": "qfqday",
+      "row_fields": ["date", "open", "close", "high", "low", "volume"],
+      "split_constraint": "2026-07-20 close 1.180, 2026-07-21 close 1.349, issuer ratio 1:3"
+    },
+    {
+      "code": "159949",
+      "market": "XSHE",
+      "url": "https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=0.159949&klt=101&fqt=1&beg=20260717&end=20261127&lmt=90&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56&ut=7eea3edcaed734bea9cbfc24409ed989",
+      "file": "data/local/cutover-proof/public-get/159949-em-1.json",
+      "sha256": "9a36e91ce12c88008211bf7c9aa11e34c973d222d9b0bba1edca3dd223547bd7",
+      "response_identity": {"code": "159949", "market": 0, "name": "创业板50ETF华安"},
+      "adjusted_field": "fqt=1",
+      "row_fields": ["date", "open", "close", "high", "low", "volume"],
+      "known_event_range": "2026-07-17 through 2026-11-27",
+      "boundary": "fqt=0 and fqt=1 numerical equality is not treated as proof of adjustment semantics"
+    }
+  ],
+  "corporate_action_documents": [
+    {
+      "code": "588200",
+      "issuer": "嘉实基金管理有限公司",
+      "exchange": "上海证券交易所",
+      "event": "2026-07-20 record-date 1:3 split, 2026-07-21 ex-date",
+      "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-10-27/588200_20261027_6C1I.pdf",
+      "file": "data/local/cutover-proof/public-get/588200-sse.pdf",
+      "sha256": "2ea51e1c879db2cb0d5c05215641927f7d60565a27302802bfa128cf1e692bf0"
+    },
+    {
+      "code": "159949",
+      "issuer": "华安基金管理有限公司",
+      "exchange": "深圳证券交易所",
+      "event": "2026-06-30 report states no split/convert adjustment in the period and no profit distribution",
+      "url": "https://www.huaan.com.cn/upload2010/2026/08/31/002311235_73468d70-343b-39b0-946e-e39194745ef8.pdf",
+      "file": "data/local/cutover-proof/public-get/159949-issuer-h1.pdf",
+      "sha256": "27d2796975e50c0fae7698af53008650fcdc3b94a7ec1ab1898a729b2745cfdc"
+    }
+  ],
+  "baostock_adjustflag": {
+    "required": "2",
+    "file_base": "private_archive tar member",
+    "588200_file": "baostock/sh.588200-bao.json",
+    "588200_sha256": "4ade6ff1d9d33d7dc5d4626c667a115ed7e2593e3c9a26d5332e7d81d99d607c",
+    "588200_bytes": 34307,
+    "159949_file": "baostock/sz.159949-bao.json",
+    "159949_sha256": "f0c9af08fd7da927cfb77b5a8138eb84f84ecb84c8fddd7aa9de6e87e92a02ac",
+    "159949_bytes": 34218,
+    "request": {
+      "method": "query_history_k_data_plus",
+      "codes_in_order": ["sz.159949", "sh.588200"],
+      "fields": ["date", "code", "open", "high", "low", "close", "volume", "amount", "adjustflag"],
+      "start_date": "2025-08-04",
+      "end_date": "2026-11-27",
+      "frequency": "d",
+      "adjustflag": "2",
+      "query_error_code": {"sz.159949": "0", "sh.588200": "0"},
+      "capture_log_started_at": "2026-11-29T14:56:24.575989+00:00",
+      "capture_log_finished_at": "2026-11-29T14:56:26.668480+00:00",
+      "access": "Public read-only BaoStock SDK; original trace used default bs.login() with no provider key or explicit credentials, two history queries, then logout."
+    },
+    "provenance": "Exact original JSON captures from the prior etf-pool-chip-growth-evidence directory. The original command serialized SDK fields and rows; request arguments and per-query status are from its execution trace. Per-query timestamps, SDK version and transport frames were not archived.",
+    "privacy": "Both JSON objects contain only fields and rows of public ETF OHLC, volume, amount and adjustment flags; no account, session or credential fields.",
+    "boundary": "All 320 rows per capture have adjustflag=3 despite requesting 2. These are SDK-result captures for rejection only; the importer admits only explicit adjustflag=2."
+  },
+  "as_of_boundary": "Trade-date cutoffs and same-session revision checks are enforced. A capture time is required for live quotes. Historical qfq data without provider publication timestamps does not support a point-in-time claim."
+}

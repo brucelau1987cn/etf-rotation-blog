@@ -90,6 +90,13 @@ def file_hashes(root: Path, paths: Iterable[str]) -> dict[str, str]:
     return {relative: sha256_file(root / relative) for relative in paths}
 
 
+def require_publishable_kronos(manifest: dict) -> None:
+    if manifest.get("kronos_status") == "soft_fail":
+        evidence = manifest.get("kronos_artifact")
+        state = evidence.get("state") if isinstance(evidence, dict) else "unclassified"
+        raise RuntimeError(f"Kronos soft-fail ({state}): final publication requires a current sidecar; rerun prepare")
+
+
 @contextmanager
 def nightly_lock():
     LOCK.parent.mkdir(parents=True, exist_ok=True)

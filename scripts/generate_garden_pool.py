@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Generate the 91-ETF formal compass pool from the canonical 121-ETF research universe.
+"""Generate the dated formal compass pool from the canonical ETF universe.
 
-The canonical universe lives in data/etf-universe.json: 91 formal + 30 research-only.
+The canonical universe lives in data/etf-universe.json.
 
 Output:
 - public/data/etf-garden-pool.json
@@ -17,20 +17,33 @@ import json
 import math
 import os
 import re
+import sqlite3
 import subprocess
 import sys
+import tempfile
 import time
+import urllib.request
 from pathlib import Path
 from typing import Any
 
-from etf_bar_cache import connect as cache_connect, get_bars as cache_get_bars, upsert_bars as cache_upsert_bars, upsert_instruments
+if __package__:
+    from . import check_a_share_cron_gate as calendar
+    from .etf_bar_cache import DEFAULT_DB, read_only as cache_read_only, connect as cache_connect, get_bars as cache_get_bars, upsert_bars as cache_upsert_bars, upsert_instruments
+    from .formal_etf_pool import ALL_NEW_MEMBERS, MINIMUM_COVERAGE, MINIMUM_MODEL_BARS, NEW_RESEARCH_IDENTITIES, VERIFIED_QFQ_SOURCES, active_new_members, expected_pool_size, formal_rows_at, iso_day, positive_price, require_pool_rows, require_price_evidence
+    from .update_a_share_bar_cache import fetch_verified_history, valid_ohlc
+else:
+    import check_a_share_cron_gate as calendar
+    from etf_bar_cache import DEFAULT_DB, read_only as cache_read_only, connect as cache_connect, get_bars as cache_get_bars, upsert_bars as cache_upsert_bars, upsert_instruments
+    from formal_etf_pool import ALL_NEW_MEMBERS, MINIMUM_COVERAGE, MINIMUM_MODEL_BARS, NEW_RESEARCH_IDENTITIES, VERIFIED_QFQ_SOURCES, active_new_members, expected_pool_size, formal_rows_at, iso_day, positive_price, require_pool_rows, require_price_evidence
+    from update_a_share_bar_cache import fetch_verified_history, valid_ohlc
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC_DATA = ROOT / "public" / "data"
 OUT_JSON = PUBLIC_DATA / "etf-garden-pool.json"
+SCRATCH_ROOT = Path.home() / ".hermes/cache/scratch"
 STOCK_API_PACKAGE = "stock-api@2.7.3"
 
-# 71只基础池；加载规范研究宇宙后会扩展为91只正式池。
+# 71只基础池；加载规范研究宇宙后扩展为正式池。
 GARDEN_POOL: list[dict[str, str]] = [
     # 第一张 28
     {"name": "上证50ETF华夏", "code": "510050", "market": "XSHG", "type": "宽基"},
@@ -136,7 +149,7 @@ DEFENSIVE_ASSETS = [
     {"name": "红利低波ETF华泰柏瑞", "code": "512890", "role": "权益防守"},
 ]
 
-# 正式池中的债券/防守观察代码；货币基金不在91正式池内。
+# 正式池中的债券/防守观察代码；货币基金不在正式池内。
 GARDEN_CASH = {"511260", "511110"}
 
 
@@ -370,17 +383,38 @@ def local_today() -> str:
 
     An explicit `A_SHARE_EVALUATION_DATE` pins it for a historical replay of a
     missed trade date (weekend/holiday backfill); the default stays the local
-    calendar day. Only the metadata changes — every price series still comes
-    from the qfq cache, whose own `latest_trade_date` is authoritative.
+    calendar day. The plan date selects pool membership; price series retain
+    their own separate `latest_trade_date`.
     """
     override = (os.environ.get("A_SHARE_EVALUATION_DATE") or "").strip()
     if override:
-        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", override):
+        if not iso_day(override):
             raise SystemExit(
                 f"A_SHARE_EVALUATION_DATE must be YYYY-MM-DD, got {override!r}"
             )
         return override
     return now_cn().date().isoformat()
+
+
+def replay_paths() -> tuple[Path, Path]:
+    raw = os.environ.get("A_SHARE_REPLAY_DIR")
+    if not raw:
+        raise ValueError("A_SHARE_REPLAY_DIR is required for historical replay")
+    replay_dir = Path(raw).resolve()
+    scratch = SCRATCH_ROOT.resolve()
+    if scratch not in replay_dir.parents or any(part in {"public", ".git"} for part in replay_dir.relative_to(scratch).parts):
+        raise ValueError("A_SHARE_REPLAY_DIR must be an isolated directory under the Hermes scratch root")
+    output = replay_dir / "etf-garden-pool.json"
+    database = replay_dir / "etf-compass.db"
+    if (output.resolve() == OUT_JSON.resolve() or database.resolve() == DEFAULT_DB.resolve()
+            or any(p.is_symlink() for p in (output, database))):
+        raise ValueError("A_SHARE_REPLAY_DIR has an unsafe output or cache path")
+    if not database.is_file() or database.stat().st_nlink != 1:
+        raise ValueError("A_SHARE_REPLAY_DIR requires an independent etf-compass.db copy")
+    if any(Path(str(database) + suffix).exists() or Path(str(database) + suffix).is_symlink()
+           for suffix in ("-wal", "-shm", "-journal")):
+        raise ValueError("replay needs a checkpointed independent SQLite file without sidecars")
+    return output, database
 
 
 def _stock_api_klines(item: dict[str, str], count: int, adjust: str, source: str, attempts: int = 1) -> list[dict[str, Any]]:
@@ -425,8 +459,9 @@ def fetch_klines(item: dict[str, str], count: int = 90) -> list[dict[str, Any]]:
     return _stock_api_klines(item, count, "none", "tencent", attempts=1)
 
 
-def cached_klines(db: Any, item: dict[str, str], count: int = 90) -> list[dict[str, Any]]:
-    rows = cache_get_bars(db, item["market"], item["code"], "qfq", count)
+def cached_klines(db: Any, item: dict[str, str], count: int = 90, *, as_of: str | None = None, exact_end: bool = False) -> list[dict[str, Any]]:
+    rows = cache_get_bars(db, item["market"], item["code"], "qfq", count, as_of=as_of, exact_end=exact_end,
+                          minimum=MINIMUM_MODEL_BARS if exact_end else 1)
     return [{
         "date": row["trade_date"], "open": safe_float(row.get("open")),
         "high": safe_float(row.get("high")), "low": safe_float(row.get("low")),
@@ -443,38 +478,74 @@ def store_remote_klines(db: Any, item: dict[str, str], rows: list[dict[str, Any]
         "open": row.get("open"), "high": row.get("high"), "low": row.get("low"),
         "close": row["close"], "volume": row.get("volume"),
         "adjustment": row.get("adjustment") or "none",
-        "source": "stock-api" if row.get("adjustment") == "qfq" else "tencent",
+        "source": row["source"] if row.get("source") in VERIFIED_QFQ_SOURCES else
+                  ("stock-api" if row.get("adjustment") == "qfq" else "tencent"),
         "is_final": True,
     } for row in rows])
 
 
 def fetch_quotes(items: list[dict[str, str]]) -> dict[str, dict[str, Any]]:
-    codes = [f"{market_prefix(x['market'])}{x['code']}" for x in items]
-    cmd = ["npx", "-y", STOCK_API_PACKAGE, "get-stocks", *codes]
-    try:
-        proc = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True, timeout=120)
-    except Exception:
-        return {}
-    if proc.returncode != 0:
-        return {}
-    try:
-        out = json.loads(proc.stdout)
-    except Exception:
-        return {}
-    rows = out if isinstance(out, list) else out.get("data") or []
-    qmap: dict[str, dict[str, Any]] = {}
-    for r in rows:
-        code_raw = str(r.get("code", ""))
-        if not code_raw:
+    """Tencent ETF wire fields are shared across SH/SZ; keep both clocks."""
+    wanted = {market_prefix(item["market"]).lower() + item["code"] for item in items}
+    result = {}
+    symbols = sorted(wanted)
+    for start in range(0, len(symbols), 40):
+        batch = set(symbols[start:start + 40])
+        url = "https://qt.gtimg.cn/q=" + ",".join(sorted(batch))
+        try:
+            request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(request, timeout=15) as response:
+                if response.geturl() != url:
+                    continue
+                raw = response.read().decode("gbk")
+                collected = now_cn()
+        except (OSError, ValueError):
             continue
-        suffix = code_raw[-6:]
-        if suffix:
-            qmap[suffix] = r
-    return qmap
+        seen = set()
+        for symbol, content in re.findall(r'v_((?:sh|sz)[0-9]{6})="([^"\r\n]*)";', raw):
+            if symbol not in batch:
+                continue
+            code = symbol[2:]
+            if symbol in seen:
+                result.pop(code, None)
+                continue
+            seen.add(symbol)
+            fields = content.split("~")
+            if len(fields) < 35 or fields[2] != code or not fields[1]:
+                continue
+            try:
+                market_time = dt.datetime.strptime(fields[30], "%Y%m%d%H%M%S").replace(tzinfo=collected.tzinfo)
+                price, previous, high, low = (float(fields[i]) for i in (3, 4, 33, 34))
+                change = float(fields[32]) / 100
+            except ValueError:
+                continue
+            clock = collected.time()
+            reference = (collected.replace(hour=11, minute=30, second=0, microsecond=0)
+                         if dt.time(11, 30) <= clock < dt.time(13) else collected)
+            if (market_time.date() != collected.date() or not dt.time(9, 30) <= market_time.time() <= dt.time(15, 15)
+                    or market_time > collected or market_time < reference - dt.timedelta(minutes=10)
+                    or not all(map(positive_price, (price, previous, high, low))) or not low <= price <= high
+                    or not math.isfinite(change)):
+                continue
+            result[code] = {"code": symbol.upper(), "name": fields[1], "now": price, "yesterday": previous,
+                            "percent": change, "high": high, "low": low, "source": "tencent-qt",
+                            "quote_at": market_time.isoformat(), "quote_collected_at": collected.isoformat()}
+    return result
 
 
-def calc_row(item: dict[str, str], klines: list[dict[str, Any]], quote: dict[str, Any] | None) -> dict[str, Any]:
+def should_use_live_quote(evaluation_date: str, now: dt.datetime | None = None) -> bool:
+    """Keep live-session quote semantics after the open; replay has no live quote."""
+    if os.environ.get("A_SHARE_EVALUATION_DATE"):
+        return False
+    current = now or now_cn()
+    return current.date().isoformat() == evaluation_date and dt.time(9, 30) <= current.time() < dt.time(15, 15)
+
+
+def calc_row(item: dict[str, str], klines: list[dict[str, Any]], quote: dict[str, Any] | None, *,
+             evaluation_date: str | None = None, use_live_quote: bool | None = None) -> dict[str, Any]:
     required = PARAMS["ma_period"] + PARAMS["trend_window"] + 1
+    if evaluation_date:
+        klines = [row for row in klines if iso_day(row.get("date")) and row["date"] <= evaluation_date]
     if len(klines) < required:
         return {
             **item,
@@ -484,7 +555,8 @@ def calc_row(item: dict[str, str], klines: list[dict[str, Any]], quote: dict[str
         }
     closes = [k["close"] for k in klines]
     daily_close = closes[-1]
-    price = safe_float((quote or {}).get("now"))
+    active_quote = quote if use_live_quote is not False else None
+    price = safe_float((active_quote or {}).get("now"))
     if math.isfinite(price) and price > 0:
         closes[-1] = price
     else:
@@ -530,8 +602,8 @@ def calc_row(item: dict[str, str], klines: list[dict[str, Any]], quote: dict[str
     recent_volumes = [x for x in recent_volumes if math.isfinite(x) and x > 0]
     latest_volume = safe_float(klines[-1].get("volume"))
     volume_ratio = latest_volume / avg(recent_volumes) if recent_volumes and math.isfinite(latest_volume) and latest_volume > 0 else 1.0
-    quote_high = safe_float((quote or {}).get("high"))
-    quote_low = safe_float((quote or {}).get("low"))
+    quote_high = safe_float((active_quote or {}).get("high"))
+    quote_low = safe_float((active_quote or {}).get("low"))
     close_position = 0.5
     if math.isfinite(quote_high) and math.isfinite(quote_low) and quote_high > quote_low:
         close_position = (price - quote_low) / (quote_high - quote_low)
@@ -550,15 +622,17 @@ def calc_row(item: dict[str, str], klines: list[dict[str, Any]], quote: dict[str
         "stock_code": stock_code,
         "status": "core" if pass_abs else "watch",
         "date": klines[-1]["date"],
-        "evaluation_date": local_today(),
+        "evaluation_date": evaluation_date or local_today(),
         "price": round(price, 4),
         "daily_close": round(daily_close, 4),
-        "prev_close": safe_float((quote or {}).get("yesterday")),
-        "change_pct": round(safe_float((quote or {}).get("percent")) * 100, 2) if quote else None,
+        "prev_close": safe_float((active_quote or {}).get("yesterday")),
+        "change_pct": round(safe_float((active_quote or {}).get("percent")) * 100, 2) if active_quote else None,
         "high": quote_high,
         "low": quote_low,
-        "quote_name": (quote or {}).get("name"),
-        "quote_source": (quote or {}).get("source") or "stock-api",
+        "quote_name": (active_quote or {}).get("name"),
+        "quote_at": (active_quote or {}).get("quote_at"),
+        "quote_collected_at": (active_quote or {}).get("quote_collected_at"),
+        "quote_source": ((active_quote or {}).get("source") or "stock-api") if active_quote else "daily-close",
         "kline_source": klines[-1].get("source") or "stock-api",
         "return_basis": klines[-1].get("adjustment") or "unknown",
         "bars_count": len(klines),
@@ -599,40 +673,109 @@ def calc_row(item: dict[str, str], klines: list[dict[str, Any]], quote: dict[str
 
 def main() -> int:
     start = now_cn()
-    print(f"开始生成 ETF罗盘正式池数据，共 {len(GARDEN_POOL)} 只；完整研究池 {len(RESEARCH_POOL)} 只")
+    wall_day = start.date().isoformat()
+    replay = "A_SHARE_EVALUATION_DATE" in os.environ
+    evaluation_date = os.environ.get("A_SHARE_EVALUATION_DATE", wall_day)
+    final_required = replay or start.time() >= dt.time(15, 15)
+    output_path = OUT_JSON
+    replay_db = None
+    try:
+        if replay:
+            if not iso_day(os.environ["A_SHARE_EVALUATION_DATE"]) or evaluation_date > wall_day:
+                raise ValueError("invalid or future A_SHARE_EVALUATION_DATE")
+            if evaluation_date == wall_day and start.time() < dt.time(15, 15):
+                raise ValueError("the requested close has not completed")
+            output_path, replay_db = replay_paths()
+        elif "A_SHARE_REPLAY_DIR" in os.environ:
+            raise ValueError("A_SHARE_REPLAY_DIR requires A_SHARE_EVALUATION_DATE")
+        if replay:
+            # Offline: only supplied calendar evidence, no live state reads.
+            calendar_path = output_path.parent / "calendar.json"
+            if calendar_path.is_symlink():
+                raise ValueError("unsafe replay calendar path")
+            calendar_data = json.loads(calendar_path.read_text(encoding="utf-8"))
+            opened = calendar_data.get(evaluation_date) if isinstance(calendar_data, dict) else None
+        else:
+            opened, _ = calendar.is_trading_day(evaluation_date)
+        if opened is not True:
+            raise ValueError(f"exchange calendar absent or closed for {evaluation_date}")
+        cutoff = evaluation_date if final_required else calendar.previous_completed_trade_day(evaluation_date)
+        if cutoff is None:
+            raise ValueError("exchange calendar unavailable for previous completed session")
+    except (OSError, ValueError) as exc:
+        print(f"STAGING BLOCKER: {exc}", file=sys.stderr)
+        return 2
+    use_live_quote = should_use_live_quote(evaluation_date, start)
+    formal_pool = formal_rows_at(GARDEN_POOL, evaluation_date)
+    active_additions = active_new_members(evaluation_date)
+    research_count = len(RESEARCH_POOL) - len(NEW_RESEARCH_IDENTITIES - active_additions.keys())
+    try:
+        require_pool_rows(formal_pool, len(formal_pool), expected_pool_size(evaluation_date), config=True)
+    except ValueError as exc:
+        print(f"STAGING BLOCKER: {exc}", file=sys.stderr)
+        return 2
+    pool_label = f"ETF罗盘{len(formal_pool)}只正式池"
+    print(f"开始生成 {pool_label}数据；完整研究池 {research_count} 只")
 
+    required = PARAMS["ma_period"] + PARAMS["trend_window"] + 1
     kline_map: dict[str, list[dict[str, Any]]] = {}
-    with cache_connect() as db:
-        upsert_instruments(db, GARDEN_POOL)
-        for item in GARDEN_POOL:
-            cached = cached_klines(db, item)
-            if len(cached) >= PARAMS["ma_period"] + PARAMS["trend_window"] + 1:
-                kline_map[item["code"]] = cached
-    cache_hit_count = len(kline_map)
-    misses = [item for item in GARDEN_POOL if item["code"] not in kline_map]
-    if misses:
+    errors: dict[str, str] = {}
+
+    def eligible(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        by_day = {row["date"]: row for row in rows
+                  if iso_day(row.get("date")) and row["date"] <= cutoff and valid_ohlc(row)}
+        return [by_day[day] for day in sorted(by_day)[-90:]]
+
+    try:
+        with (cache_read_only(replay_db, immutable=True) if replay_db else cache_connect()) as db:
+            if not replay:
+                upsert_instruments(db, formal_pool)
+            for item in formal_pool:
+                try:
+                    cached = eligible(cached_klines(db, item, as_of=cutoff, exact_end=item["code"] in ALL_NEW_MEMBERS))
+                except ValueError as exc:
+                    errors[item["code"]] = str(exc)
+                    continue
+                if len(cached) >= required and cached[-1]["date"] == cutoff:
+                    kline_map[item["code"]] = cached
+    except (OSError, sqlite3.Error) as exc:
+        print(f"STAGING BLOCKER: cache unavailable: {exc}", file=sys.stderr)
+        return 2
+    misses = [item for item in formal_pool if item["code"] not in kline_map]
+    cache_hit_count = len(formal_pool) - len(misses)
+
+    def fetch(item: dict[str, str]) -> list[dict[str, Any]]:
+        if item["code"] not in ALL_NEW_MEMBERS:
+            return eligible(fetch_klines(item))
+        rows, _ = fetch_verified_history(item, required, end=cutoff, request_count=91)
+        return eligible([{**row, "date": row["trade_date"]} for row in rows if row["is_final"]])
+
+    if misses and not replay:
         with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
-            futs = {ex.submit(fetch_klines, item): item for item in misses}
+            futs = {ex.submit(fetch, item): item for item in misses}
             for f in concurrent.futures.as_completed(futs):
                 item = futs[f]; code = item["code"]
                 try:
                     kline_map[code] = f.result()
                 except Exception as exc:
                     print(f"  K线失败 {code}: {exc}")
+                    errors[code] = str(exc)
                     kline_map[code] = []
         with cache_connect() as db:
             for item in misses:
                 store_remote_klines(db, item, kline_map.get(item["code"], []))
-    failed = [item["code"] for item in GARDEN_POOL if not kline_map.get(item["code"])]
+    failed = [item["code"] for item in formal_pool if not kline_map.get(item["code"])]
     if failed:
         print(f"⚠️ 多源失败 {len(failed)} 只：{failed[:10]}{'...' if len(failed)>10 else ''}")
 
-    print(f"K线准备完成：本地缓存 {cache_hit_count}，远程补充 {len(misses)}；尝试批量拉行情（{len(GARDEN_POOL)} 只）")
-    quotes = fetch_quotes(GARDEN_POOL)
+    remote_count = 0 if replay else len(misses)
+    print(f"K线准备完成：本地缓存 {cache_hit_count}，远程补充 {remote_count}")
+    quotes = fetch_quotes(formal_pool) if use_live_quote else {}
 
     rows: list[dict[str, Any]] = []
-    for item in GARDEN_POOL:
-        row = calc_row(item, kline_map.get(item["code"], []), quotes.get(item["code"]))
+    for item in formal_pool:
+        row = calc_row(item, kline_map.get(item["code"], []), quotes.get(item["code"]),
+                       evaluation_date=evaluation_date, use_live_quote=use_live_quote)
         row["asset_layer"] = item.get("asset_layer", "rotation")
         row["universe_tier"] = item.get("tier", "formal")
         row["category"] = item.get("category", item.get("type", "行业"))
@@ -690,30 +833,44 @@ def main() -> int:
         if len(recommendations) >= PARAMS["holding_count"]:
             break
 
-    latest_trade_date = max((x.get("date", "") for x in rows if x.get("date")), default="2026-06-05")
+    latest_trade_date = cutoff
+    rows_with_close = [row for row in rows if row.get("date") == cutoff and positive_price(row.get("daily_close"))]
+    valid_count = len(rows_with_close)
+    legacy_valid_count = sum(row["code"] not in ALL_NEW_MEMBERS for row in rows_with_close)
+    try:
+        require_pool_rows(rows, len(rows), expected_pool_size(evaluation_date))
+        require_price_evidence({"latest_trade_date": cutoff, "all_rows": rows}, evaluation_date)
+        if legacy_valid_count < MINIMUM_COVERAGE:
+            raise ValueError(f"formal pool {cutoff} legacy valid coverage {legacy_valid_count}, requires {MINIMUM_COVERAGE}")
+    except ValueError as exc:
+        print(f"STAGING BLOCKER: {exc}; source failures={errors}", file=sys.stderr)
+        return 2
     generated_at = now_cn().strftime("%Y-%m-%d %H:%M:%S UTC+08:00")
 
     payload = {
         "generated_at": generated_at,
-        "run_date": local_today(),
-        "evaluation_date": local_today(),
+        "run_date": evaluation_date,
+        "evaluation_date": evaluation_date,
         "latest_trade_date": latest_trade_date,
+        "session_phase": "close-replay" if replay else "close" if final_required else "intraday" if use_live_quote else "premarket",
+        "history_as_of": "trade-date cutoff; same-session revisions not point-in-time",
         "source_page": "etf-garden-pool-local",
-        "pool_source": "ETF罗盘91只正式池（121只完整研究宇宙；本地SQLite点时缓存，iWenCai qfq主补全）",
-        "quote_source": "stock-api package v2.7.3",
+        "pool_source": f"{pool_label}（{research_count}只完整研究宇宙；本地SQLite交易日缓存，iWenCai qfq主补全）",
+        "quote_source": "tencent-qt with daily-close fallback" if use_live_quote else "daily-close",
         "kline_source": "local SQLite cache (iWenCai qfq → stock-api → Tencent)",
         "params": PARAMS,
         "summary": {
-            "universe_source": "ETF罗盘91只正式池 / 121只完整研究池",
-            "universe_count": len(GARDEN_POOL),
-            "research_universe_count": len(RESEARCH_POOL),
-            "rotation_count": len([x for x in GARDEN_POOL if x.get("asset_layer") == "rotation"]),
+            "universe_source": f"{pool_label} / {research_count}只完整研究池",
+            "universe_count": len(formal_pool),
+            "research_universe_count": research_count,
+            "rotation_count": len([x for x in formal_pool if x.get("asset_layer") == "rotation"]),
             "defense_count": len(defense),
-            "valid_count": len([x for x in rows if "price" in x]),
+            "valid_count": valid_count,
+            "legacy_valid_count": legacy_valid_count,
             "qfq_count": len([x for x in rows if x.get("return_basis") == "qfq"]),
             "raw_fallback_count": len([x for x in rows if x.get("return_basis") == "none"]),
             "cache_hit_count": cache_hit_count,
-            "remote_fetch_count": len(misses),
+            "remote_fetch_count": remote_count,
             "core_count": len(core),
             "watch_count": len(watch),
             "excluded_count": len(excluded),
@@ -734,12 +891,21 @@ def main() -> int:
         "all_rows": rows,
     }
 
-    OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
-    OUT_JSON.write_text(json.dumps(sanitize_for_json(payload), ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    encoded = json.dumps(sanitize_for_json(payload), ensure_ascii=False, indent=2, allow_nan=False)
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=output_path.parent, delete=False) as handle:
+        temporary = Path(handle.name)
+        try:
+            handle.write(encoded)
+            handle.close()
+            os.chmod(temporary, 0o644)
+            os.replace(temporary, output_path)
+        finally:
+            temporary.unlink(missing_ok=True)
     elapsed = (now_cn() - start).total_seconds()
     print(
-        f"✅ 完成：{len(GARDEN_POOL)}只正式池中有效 {payload['summary']['valid_count']}，动量通过 {len(core)}，"
-        f"推荐 {len(recommendations)}，耗时 {elapsed:.0f}s，输出 {OUT_JSON.relative_to(ROOT)}"
+        f"✅ 完成：{len(formal_pool)}只正式池中有效 {payload['summary']['valid_count']}，动量通过 {len(core)}，"
+        f"推荐 {len(recommendations)}，耗时 {elapsed:.0f}s，输出 {output_path}"
     )
     return 0
 

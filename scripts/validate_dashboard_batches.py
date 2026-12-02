@@ -6,10 +6,21 @@ import argparse
 import json
 import math
 import re
+import sys
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+
+if __package__:
+    from . import formal_etf_pool
+    from .kronos_pool_contract import decode_kronos_json, validate_kronos_snapshot
+else:
+    import formal_etf_pool
+    repo_root = str(Path(__file__).resolve().parents[1])
+    if repo_root not in sys.path:
+        sys.path.insert(0, repo_root)
+    from scripts.kronos_pool_contract import decode_kronos_json, validate_kronos_snapshot
 
 try:
     from a_share_execution_contract import ALL_TRADE_STATES, EXECUTION_ELIGIBLE_STATES
@@ -147,7 +158,13 @@ def validate_candidate_selection(
     garden_date = date_prefix(garden.get("date"))
     if garden_date is None or garden_date < "2026-07-28":
         return
-    pool_date = date_prefix(a_pool.get("evaluation_date"))
+    try:
+        pool_date = formal_etf_pool.snapshot_date(a_pool)
+    except ValueError as exc:
+        errors.append(f"etf-garden-pool candidate selection: {exc}")
+        pool_date = None
+    if pool_date is None:
+        errors.append("etf-garden-pool candidate selection requires a pool evaluation date")
     selection = garden.get("candidate_selection")
     if not isinstance(selection, dict):
         errors.append("garden-recommendations candidate_selection is required for batches on/after 2026-07-28")
@@ -158,12 +175,15 @@ def validate_candidate_selection(
 
     raw_pool_rows = a_pool.get("all_rows")
     pool_rows: list[Any] = raw_pool_rows if isinstance(raw_pool_rows, list) else []
-    pool_universe_count = (a_pool.get("summary") or {}).get("universe_count")
-    if len(pool_rows) != 91 or pool_universe_count != 91:
-        errors.append(
-            f"etf-garden-pool candidate selection requires exactly 91 formal rows: "
-            f"rows={len(pool_rows)}, summary={pool_universe_count!r}"
-        )
+    summary = a_pool.get("summary")
+    pool_universe_count = summary.get("universe_count") if isinstance(summary, dict) else None
+    if pool_date is not None:
+        try:
+            formal_etf_pool.require_pool_rows(raw_pool_rows, pool_universe_count, formal_etf_pool.expected_pool_size(pool_date))
+            if formal_etf_pool.active_new_members(pool_date) or "latest_trade_date" in a_pool:
+                formal_etf_pool.require_price_evidence(a_pool, pool_date)
+        except ValueError as exc:
+            errors.append(f"etf-garden-pool candidate selection: {exc}")
     pool_map = {str(row.get("code")): row for row in pool_rows if isinstance(row, dict) and row.get("code")}
     raw_plants = garden.get("plant")
     plants: list[Any] = raw_plants if isinstance(raw_plants, list) else []
@@ -298,7 +318,11 @@ def validate_harvest_selection(
     if not isinstance(selection, dict):
         errors.append("garden-recommendations harvest_selection is required")
         return
-    pool_date = str(pool.get("evaluation_date") or pool.get("latest_trade_date") or "")
+    try:
+        pool_date = formal_etf_pool.snapshot_date(pool)
+    except ValueError as exc:
+        errors.append(f"etf-garden-pool harvest selection: {exc}")
+        return
     rows = pool.get("all_rows")
     row_map = {
         str(row.get("code") or ""): row for row in rows or [] if isinstance(row, dict)
@@ -430,39 +454,11 @@ def validate_runtime_schema(
     public_path_errors = validate_public_payload(kronos)
     if public_path_errors:
         errors.extend(f"path-shadow public schema: {message}" for message in public_path_errors)
-    if kronos.get("mode") != "shadow_research_only" or kronos.get("production_weights_changed") is not False:
-        errors.append("Kronos snapshot must remain shadow_research_only with unchanged production weights")
-    if kronos.get("formal_signal_logic_changed") is not False or kronos.get("production_role") != "display_and_audit_only":
-        errors.append("Kronos snapshot must remain display-and-audit only")
-    basis = kronos.get("data_basis") or {}
-    if basis.get("adjustment") != "qfq" or basis.get("is_final") is not True or basis.get("universe") != "formal_rotation":
-        errors.append("Kronos snapshot requires final qfq formal_rotation data")
-    definition = kronos.get("forecast_definition") or {}
-    if definition.get("horizon_sessions") != 5 or len(definition.get("future_sessions") or []) != 5:
-        errors.append("Kronos snapshot requires five future sessions")
-    kronos_items = kronos.get("items") or []
-    kronos_coverage = kronos.get("coverage") or {}
-    expected = int(kronos_coverage.get("expected_symbols") or 0)
-    predicted = int(kronos_coverage.get("predicted_symbols") or 0)
-    rotation_codes = {
-        str(item.get("code")) for item in (rows or [])
-        if isinstance(item, dict) and item.get("asset_layer", "rotation") == "rotation"
-    }
-    kronos_symbols = [str(item.get("symbol") or "") for item in kronos_items if isinstance(item, dict)]
-    if expected != predicted or predicted != len(kronos_items) or set(kronos_symbols) != rotation_codes:
-        errors.append(f"Kronos coverage/symbol set mismatch: expected={expected}, predicted={predicted}, items={len(kronos_items)}, rotation={len(rotation_codes)}")
-    if len(kronos_symbols) != len(set(kronos_symbols)):
-        errors.append("Kronos snapshot contains duplicate symbols")
-    for index, item in enumerate(kronos_items):
-        label = f"Kronos items[{index}]"
-        if item.get("as_of") != kronos.get("latest_trade_date"):
-            errors.append(f"{label} as_of differs from Kronos latest_trade_date")
-        if len(item.get("steps") or []) != 5:
-            errors.append(f"{label} requires five prediction steps")
-        for step in item.get("steps") or []:
-            if any(number(step.get(field)) is None for field in ("open", "high", "low", "close")):
-                errors.append(f"{label} contains non-finite OHLC")
-                break
+
+    # The formal plan and the last finalized qfq session may straddle cutover.
+    kronos_contract_errors = validate_kronos_snapshot(kronos, kronos.get("latest_trade_date"))
+    errors.extend(f"Kronos contract: {message}" for message in kronos_contract_errors)
+
     invalid_kronos = non_finite_paths(kronos, "kronos")
     if invalid_kronos:
         errors.append(f"Kronos snapshot contains non-finite values: {', '.join(invalid_kronos[:5])}")
@@ -677,7 +673,11 @@ def validate(data_dir: Path = DATA) -> CheckResult:
         a_pool = load_json(data_dir / "etf-garden-pool.json")
         a_mid = load_json(data_dir / "a-share-mid-macro.json")
         shadow = load_json(data_dir / "model-lab/a-share-shadow.json")
-        kronos = load_json(data_dir / "model-lab/a-share-path-shadow.json")
+        kronos_path = data_dir / "model-lab/a-share-path-shadow.json"
+        try:
+            kronos = decode_kronos_json(kronos_path.read_bytes())
+        except (OSError, ValueError, RecursionError) as exc:
+            raise ValueError(f"Kronos sidecar missing or invalid: {display_path(kronos_path)}: {exc}") from exc
         research_audit = load_json(data_dir / "model-lab/a-share-research-audit.json")
         backtest = load_json(data_dir / "etf-garden-backtest.json")
         us = load_json(data_dir / "us-etf-garden.json")
@@ -696,7 +696,13 @@ def validate(data_dir: Path = DATA) -> CheckResult:
     a_date = require_date(errors, "A recommendations date", garden.get("date"))
     a_applies = require_date(errors, "A recommendations applies_to", garden.get("applies_to"))
     a_level = require_date(errors, "A recommendation level_data_as_of", garden.get("level_data_as_of"))
-    pool_eval = require_date(errors, "A pool evaluation_date", a_pool.get("evaluation_date"))
+    try:
+        pool_eval = formal_etf_pool.snapshot_date(a_pool)
+    except ValueError as exc:
+        errors.append(f"A {exc}")
+        pool_eval = None
+    if pool_eval is None:
+        errors.append("A pool evaluation_date and latest_trade_date missing or invalid")
     pool_latest = require_date(errors, "A pool latest_trade_date", a_pool.get("latest_trade_date"))
     audit_as_of = require_date(errors, "A research audit as_of", audit_dataset.get("as_of"))
     if audit_as_of and pool_latest and audit_as_of != pool_latest:

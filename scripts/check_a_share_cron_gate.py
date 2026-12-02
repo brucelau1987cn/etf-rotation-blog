@@ -14,10 +14,17 @@ import time as time_module
 import urllib.parse
 import urllib.request
 from dataclasses import asdict, dataclass
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
+
+if __package__:
+    from scripts.etf_bar_cache import get_bars, read_only
+    from scripts.formal_etf_pool import ALL_NEW_MEMBERS, LEGACY_MEMBERS, MINIMUM_MODEL_BARS, MINIMUM_COVERAGE, active_new_members, expected_pool_size, iso_day, positive_price, require_pool_rows, require_price_evidence, snapshot_date
+else:
+    from etf_bar_cache import get_bars, read_only
+    from formal_etf_pool import ALL_NEW_MEMBERS, LEGACY_MEMBERS, MINIMUM_MODEL_BARS, MINIMUM_COVERAGE, active_new_members, expected_pool_size, iso_day, positive_price, require_pool_rows, require_price_evidence, snapshot_date
 
 try:
     from a_share_nightly_contract import SNAPSHOT_FILES, nightly_content_files
@@ -34,8 +41,7 @@ DB = ROOT / "data/local/etf-compass.db"
 NIGHTLY_STATUS = Path("/root/.hermes/state/a-share-nightly-trigger-status.json")
 NIGHTLY_CHAIN_READY = CHAIN_READY
 CN = ZoneInfo("Asia/Shanghai")
-EXPECTED_FORMAL = 91
-MINIMUM_COVERAGE = 82
+
 PUBLIC_CALENDAR_URL = "https://etf.peekabo.cc/api/public/v1/market-calendar"
 CF_BAOSTOCK_ENV = Path("/root/.hermes/credentials/baostock-edge.env")
 # The exchange calendar decides whether a whole night of output exists, so the
@@ -75,6 +81,12 @@ class GateInput:
     qfq_date: str | None
     qfq_coverage: int
     nightly_precheck_ready: bool = True
+    pool_snapshot_date: str | None = None
+    pool_error: str | None = None
+    legacy_valid_count: int | None = None
+    pool_qfq_date: str | None = None
+    required_qfq_date: str | None = None
+    new_member_qfq_dates: dict[str, str | None] | None = None
 
 
 def stage_rank(value: str | None) -> int:
@@ -101,15 +113,55 @@ def evaluate_gate(data: GateInput) -> tuple[str, str]:
         return "idempotent", "exchange calendar is closed"
     if data.trading_day is None:
         return "blocked", "exchange calendar unavailable"
-    if data.article_stage_rank >= target and not (data.stage == "22:00" and data.pending_publish):
+    already_complete = data.article_stage_rank >= target and not (data.stage == "22:00" and data.pending_publish)
+    today = data.now.date().isoformat()
+    additions = active_new_members(today)
+    expected_today = expected_pool_size(today)
+    # Article completion suppresses a rerun, but cannot attest the dated
+    # pool/cache evidence for the expanded pool or the close gate.
+    check_completed_data = bool(additions) or (
+        data.stage == "22:00" and (data.required_qfq_date is not None or data.pool_error is not None)
+    )
+    if already_complete and not check_completed_data:
         return "idempotent", "article stage already complete"
     start, end = WINDOWS[data.stage]
     current = data.now.timetz().replace(tzinfo=None)
-    if not (start <= current <= end):
+    if not already_complete and not (start <= current <= end):
         return "blocked", f"outside {data.stage} execution window"
-    if data.pool_count != EXPECTED_FORMAL or data.valid_count < MINIMUM_COVERAGE:
-        return "blocked", f"formal pool coverage {data.valid_count}/{data.pool_count}"
-    today = data.now.date().isoformat()
+    if data.pool_error:
+        return "blocked", data.pool_error
+    if data.pool_snapshot_date is None and (bool(additions) or data.required_qfq_date is not None):
+        return "blocked", "formal pool evaluation date is missing"
+    expected = expected_pool_size(data.pool_snapshot_date)
+    legacy_valid = data.valid_count if data.legacy_valid_count is None else data.legacy_valid_count
+    if data.pool_count != expected or legacy_valid < MINIMUM_COVERAGE:
+        return "blocked", f"formal pool legacy coverage {legacy_valid}/{len(LEGACY_MEMBERS)}, expected {expected} total"
+    # On the first morning the gate runs before pool regeneration. Subsequent
+    # mornings may use yesterday's snapshot of the already-active version.
+    cutover_input = (target == STAGE_ORDER["08:30"] and expected < expected_today
+                     and data.pool_snapshot_date == data.required_qfq_date
+                     and expected_pool_size(data.required_qfq_date) < expected_today)
+    if expected != expected_today and not cutover_input:
+        return "blocked", f"pool date {data.pool_snapshot_date} has {expected} rows; {today} requires {expected_today}"
+    if data.pool_snapshot_date and data.pool_snapshot_date > today:
+        return "blocked", f"pool date {data.pool_snapshot_date} is later than {today}"
+    if bool(additions) or data.required_qfq_date is not None:
+        required_qfq = data.required_qfq_date
+        if required_qfq is None:
+            return "blocked", "exchange calendar unavailable for previous completed session"
+        if data.qfq_date != required_qfq or data.qfq_coverage < MINIMUM_COVERAGE:
+            return "blocked", f"final qfq {required_qfq} legacy coverage {data.qfq_coverage}"
+        missing = sorted(code for code in additions
+                         if (data.new_member_qfq_dates or {}).get(code) != required_qfq)
+        if missing:
+            return "blocked", f"new-member qfq {required_qfq} missing or stale: {','.join(missing)}"
+        allowed_pool_dates = {today, required_qfq} if target == STAGE_ORDER["08:30"] else {today}
+        if data.pool_snapshot_date not in allowed_pool_dates:
+            return "blocked", f"formal pool plan {data.pool_snapshot_date} invalid for {data.stage} on {today}"
+        if data.pool_qfq_date != required_qfq:
+            return "blocked", f"formal pool close {data.pool_qfq_date} differs from {required_qfq}"
+    if already_complete:
+        return "idempotent", "article stage already complete"
     if data.stage in {"11:30", "14:30", "22:00"} and data.quote_date != today:
         return "blocked", f"quote date {data.quote_date} differs from {today}"
     if data.stage == "22:00" and not data.nightly_precheck_ready:
@@ -131,8 +183,9 @@ def quote_timestamp() -> str | None:
     try:
         request = urllib.request.Request("https://qt.gtimg.cn/q=sh510300", headers={"User-Agent": "Mozilla/5.0"})
         raw = urllib.request.urlopen(request, timeout=15).read().decode("gbk", errors="replace")
-        parts = raw.split("~")
-        value = parts[30] if len(parts) > 30 else ""
+        match = re.fullmatch(r'v_sh510300="([^"\r\n]+)";\s*', raw)
+        parts = match[1].split("~") if match else []
+        value = parts[30] if len(parts) > 30 and parts[2] == "510300" else ""
         return value if re.fullmatch(r"\d{14}", value) else None
     except (OSError, TimeoutError):
         return None
@@ -189,7 +242,7 @@ def public_calendar_trading_day(day: str) -> bool | None:
                 session = sessions[0]
                 if isinstance(session, dict) and session.get("trade_date") == day:
                     value = session.get("is_open")
-                    if value in (0, 1, False, True):
+                    if type(value) in (int, bool) and value in (0, 1):
                         return bool(value)
         except (OSError, TimeoutError, ValueError, json.JSONDecodeError):
             pass
@@ -297,14 +350,49 @@ def resolve_trading_day(
 ) -> tuple[bool | None, str]:
     if calendar_value is not None:
         return calendar_value, calendar_source
-    today = now.date().isoformat()
-    if stage == "22:00" and quote_date == today and qfq_date == today and qfq_coverage >= MINIMUM_COVERAGE:
-        return True, "quote_and_final_qfq"
-    if stage in {"11:30", "14:30"} and quote_date == today:
-        return True, "quote_timestamp"
-    if now.weekday() >= 5:
-        return False, "weekend"
     return None, "unavailable"
+
+
+def qfq_member_state(target_date: str) -> dict[str, str | None]:
+    result: dict[str, str | None] = dict.fromkeys(ALL_NEW_MEMBERS)
+    try:
+        with read_only(DB) as db:
+            for code, (market, _, _) in ALL_NEW_MEMBERS.items():
+                try:
+                    rows = get_bars(db, market, code, as_of=target_date, exact_end=True,
+                                    minimum=MINIMUM_MODEL_BARS)
+                    if rows:
+                        result[code] = rows[-1]["trade_date"]
+                except ValueError:
+                    continue
+    except (OSError, sqlite3.Error):
+        pass
+    return result
+
+
+def previous_completed_trade_day(day: str) -> str | None:
+    """Use the exchange calendar for the immediately preceding session."""
+    try:
+        current = datetime.fromisoformat(day).date()
+    except ValueError:
+        return None
+    for offset in range(1, 15):
+        candidate = (current - timedelta(days=offset)).isoformat()
+        value, _ = is_trading_day(candidate)
+        if value is None:
+            return None
+        if value is True:
+            return candidate
+    return None
+
+
+def completed_session(day: str, *, include_today: bool) -> tuple[str | None, str]:
+    opened, source = is_trading_day(day)
+    if opened is True and include_today:
+        return day, source
+    if opened is None:
+        return None, source
+    return previous_completed_trade_day(day), source
 
 
 def pending_public_changes(day: str) -> bool:
@@ -321,20 +409,19 @@ def pending_public_changes(day: str) -> bool:
     return result.returncode != 0 or bool(result.stdout.strip())
 
 
-def qfq_state() -> tuple[str | None, int]:
+def qfq_state(target_date: str) -> tuple[str | None, int]:
+    """Legacy coverage by frozen member and exchange on the exact session."""
     try:
-        with sqlite3.connect(DB) as db:
-            latest = db.execute(
-                "SELECT max(trade_date) FROM daily_bars WHERE adjustment='qfq' AND is_final=1 "
-                "AND open>0 AND high>0 AND low>0 AND close>0 AND high>=max(open,close) AND low<=min(open,close)"
-            ).fetchone()[0]
-            coverage = db.execute(
-                "SELECT count(distinct symbol) FROM daily_bars WHERE adjustment='qfq' AND is_final=1 AND trade_date=? "
-                "AND open>0 AND high>0 AND low>0 AND close>0 AND high>=max(open,close) AND low<=min(open,close)",
-                (latest,),
-            ).fetchone()[0]
-        return latest, int(coverage)
-    except (OSError, sqlite3.Error, TypeError, ValueError):
+        with read_only(DB) as db:
+            rows = db.execute(
+                "SELECT DISTINCT symbol,market FROM daily_bars WHERE trade_date=? "
+                "AND adjustment='qfq' AND is_final=1 AND open>0 AND high>0 AND low>0 AND close>0 "
+                "AND high>=max(open,close) AND low<=min(open,close) AND high<=1.7976931348623157e308",
+                (target_date,),
+            )
+            coverage = sum(LEGACY_MEMBERS.get(code, (None,))[0] == market for code, market in rows)
+        return target_date if coverage else None, coverage
+    except (OSError, sqlite3.Error):
         return None, 0
 
 
@@ -364,30 +451,73 @@ def main() -> int:
     args = parser.parse_args()
     now = datetime.fromisoformat(args.now).astimezone(CN) if args.now else datetime.now(CN)
     day = now.date().isoformat()
-    payload: dict[str, Any] = json.loads(POOL.read_text(encoding="utf-8"))
-    summary = payload.get("summary") or {}
-    qfq_date, qfq_coverage = qfq_state()
+    payload: dict[str, Any] = {}
+    pool_date = pool_error = None
+    pool_count = valid_count = 0
+    legacy_valid_count = None
+    try:
+        payload = json.loads(POOL.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            payload = {}
+            raise ValueError("formal pool must be a JSON object")
+        summary = payload.get("summary") or {}
+        pool_date = snapshot_date(payload)
+        raw_pool_count = summary.get("universe_count")
+        raw_valid_count = summary.get("valid_count")
+        if isinstance(raw_pool_count, bool) or not isinstance(raw_pool_count, int):
+            raise ValueError(f"formal pool universe_count must be an integer, got {raw_pool_count!r}")
+        if isinstance(raw_valid_count, bool) or not isinstance(raw_valid_count, int):
+            raise ValueError(f"formal pool valid_count must be an integer, got {raw_valid_count!r}")
+        pool_count = raw_pool_count
+        valid_count = raw_valid_count
+        if pool_date is None:
+            raise ValueError("formal pool evaluation date is missing")
+        require_pool_rows(payload.get("all_rows"), pool_count, expected_pool_size(pool_date))
+        if pool_date:
+            require_price_evidence(payload, pool_date)
+            legacy_valid_count = sum(row["code"] in LEGACY_MEMBERS and row.get("date") == payload["latest_trade_date"]
+                                     and positive_price(row.get("price")) and positive_price(row.get("daily_close"))
+                                     for row in payload["all_rows"])
+    except (OSError, AttributeError, TypeError, ValueError, OverflowError) as exc:
+        pool_error = str(exc)
+    calendar_value, calendar_source = is_trading_day(day)
+    trading_day = calendar_value
+    required_qfq_date = None
+    if trading_day is True and not pool_error:
+        if args.stage == "22:00":
+            required_qfq_date = day
+        elif pool_date is not None or bool(active_new_members(day)):
+            required_qfq_date = previous_completed_trade_day(day)
+            if required_qfq_date is None:
+                pool_error = "exchange calendar unavailable for previous completed session"
+    qfq_date, qfq_coverage = (None, 0)
+    member_dates = None
+    if required_qfq_date:
+        qfq_date, qfq_coverage = qfq_state(required_qfq_date)
+        if active_new_members(day):
+            observed = qfq_member_state(required_qfq_date)
+            member_dates = {code: observed.get(code) for code in active_new_members(day)}
     timestamp = args.quote_timestamp or quote_timestamp()
-    quote_date = f"{timestamp[:4]}-{timestamp[4:6]}-{timestamp[6:8]}" if timestamp else None
+    quote_date = iso_day(f"{timestamp[:4]}-{timestamp[4:6]}-{timestamp[6:8]}") if timestamp and re.fullmatch(r"[0-9]{14}", timestamp) else None
     article_stage = args.article_stage if args.article_stage is not None else read_article_stage(day)
-    calendar_value, primary_calendar_source = is_trading_day(day)
-    trading_day, calendar_source = resolve_trading_day(
-        calendar_value, stage=args.stage, now=now, quote_date=quote_date,
-        qfq_date=qfq_date, qfq_coverage=qfq_coverage,
-        calendar_source=primary_calendar_source,
-    )
     gate = GateInput(
         stage=args.stage,
         now=now,
         trading_day=trading_day,
         pending_publish=pending_public_changes(day),
         article_stage_rank=stage_rank(article_stage),
-        pool_count=int(summary.get("universe_count") or 0),
-        valid_count=int(summary.get("valid_count") or 0),
+        pool_count=pool_count,
+        valid_count=valid_count,
         quote_date=quote_date,
         qfq_date=qfq_date,
         qfq_coverage=qfq_coverage,
         nightly_precheck_ready=nightly_precheck_ready(day),
+        pool_snapshot_date=pool_date,
+        pool_error=pool_error,
+        legacy_valid_count=legacy_valid_count,
+        pool_qfq_date=payload.get("latest_trade_date"),
+        required_qfq_date=required_qfq_date,
+        new_member_qfq_dates=member_dates,
     )
     decision, reason = evaluate_gate(gate)
     result = {
@@ -396,7 +526,10 @@ def main() -> int:
         "article_stage": article_stage,
         "quote_timestamp": timestamp,
         "calendar_source": calendar_source,
-        **{k: (v.isoformat() if isinstance(v, datetime) else v) for k, v in asdict(gate).items()},
+        "expected_plan_pool_count": expected_pool_size(day),
+        "expected_plan_rotation_count": expected_pool_size(day) - 2,
+        "expected_qfq_rotation_count": expected_pool_size(required_qfq_date) - 2 if required_qfq_date else None,
+        **{k: (v.isoformat() if isinstance(v, datetime) else v) for k, v in asdict(gate).items() if k != "pool_error"},
     }
     print(json.dumps(result, ensure_ascii=False))
     return 2 if decision == "blocked" else 0

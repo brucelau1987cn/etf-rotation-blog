@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import contextlib
-import importlib.util
 import io
 import json
 import math
@@ -16,24 +15,30 @@ import subprocess
 import sys
 import time
 import urllib.request
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time as session_time, timedelta
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 WRAPPER = Path.home() / ".hermes" / "scripts" / "iwencai-market-query"
 RAW_ROOT = ROOT / "data" / "local" / "raw" / "iwencai"
 if __package__:
+    from . import check_a_share_cron_gate as calendar
     from .cf_baostock_client import CFBaoStockClient, CFBaoStockError, MAX_KLINE_SYMBOLS
-    from .etf_bar_cache import DEFAULT_DB, audit, connect, upsert_bars, upsert_instruments, utc_now
+    from .etf_bar_cache import DEFAULT_DB, audit, connect, get_bars, upsert_bars, upsert_instruments, utc_now, verified_window
+    from .formal_etf_pool import ALL_NEW_MEMBERS, LATEST_POOL_SIZE, MINIMUM_MODEL_BARS, KRONOS_MINIMUM_HISTORY, KRONOS_LOOKBACK, SECOND_ADDITIONS, formal_rows_at, iso_day, require_pool_rows
 else:
+    import check_a_share_cron_gate as calendar
     from cf_baostock_client import CFBaoStockClient, CFBaoStockError, MAX_KLINE_SYMBOLS
-    from etf_bar_cache import DEFAULT_DB, audit, connect, upsert_bars, upsert_instruments, utc_now
+    from etf_bar_cache import DEFAULT_DB, audit, connect, get_bars, upsert_bars, upsert_instruments, utc_now, verified_window
+    from formal_etf_pool import ALL_NEW_MEMBERS, LATEST_POOL_SIZE, MINIMUM_MODEL_BARS, KRONOS_MINIMUM_HISTORY, KRONOS_LOOKBACK, SECOND_ADDITIONS, formal_rows_at, iso_day, require_pool_rows
 
 FIELD_RE = re.compile(r"^(?:基金@)?(开盘价|最高价|最低价|收盘价|成交量|成交额)(?:(?:_|:)前复权)?\[(\d{8})\]$")
 FIELD_MAP = {"开盘价": "open", "最高价": "high", "最低价": "low", "收盘价": "close", "成交量": "volume", "成交额": "amount"}
 CN = ZoneInfo("Asia/Shanghai")
+FINAL_CLOSE_TIME = session_time(15, 15)
 STOCK_API_PACKAGE = "stock-api@2.7.3"
 CF_BAR_FIELDS = "date,open,high,low,close,volume,amount,tradestatus"
 CF_BAOSTOCK_ENV = Path("/root/.hermes/credentials/baostock-edge.env")
@@ -94,17 +99,12 @@ def valid_ohlc(bar: dict[str, Any]) -> bool:
 
 
 def load_universe() -> list[dict[str, str]]:
-    path = ROOT / "scripts" / "generate_garden_pool.py"
-    spec = importlib.util.spec_from_file_location("garden_pool", path)
-    if spec is None or spec.loader is None:
-        raise RuntimeError("cannot load A-share ETF universe")
-    module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
-    return module.GARDEN_POOL
+    payload = json.loads((ROOT / "data/etf-universe.json").read_text(encoding="utf-8"))
+    return [item for item in payload["items"] if item.get("tier") == "formal"]
 
 
 def query_batch(items: list[dict[str, str]], days: int, timeout: int = 60) -> dict[str, Any]:
-    codes = " ".join(x["code"] for x in items)
-    query = f"{codes}近{days}日每天的前复权开盘价最高价最低价收盘价成交量成交额"
+    query = iwencai_history_query(items, days)
     proc = subprocess.run(
         [str(WRAPPER), "--query", query, "--limit", str(max(10, len(items) + 2)), "--timeout", "45"],
         text=True, capture_output=True, timeout=timeout,
@@ -117,6 +117,11 @@ def query_batch(items: list[dict[str, str]], days: int, timeout: int = 60) -> di
     return payload
 
 
+def iwencai_history_query(items: list[dict[str, str]], days: int) -> str:
+    codes = " ".join(x["code"] for x in items)
+    return f"{codes}近{days}日每天的前复权开盘价最高价最低价收盘价成交量成交额"
+
+
 def parse_payload(payload: dict[str, Any], item_map: dict[str, dict[str, str]]) -> tuple[list[dict[str, Any]], set[str]]:
     now = datetime.now(CN)
     today = now.date().isoformat()
@@ -127,7 +132,7 @@ def parse_payload(payload: dict[str, Any], item_map: dict[str, dict[str, str]]) 
         raw_code = str(record.get("基金代码") or record.get("股票代码") or "")
         symbol = raw_code.split(".")[0]
         item = item_map.get(symbol)
-        if not item:
+        if not item or symbol in ALL_NEW_MEMBERS:
             continue
         symbols.add(symbol)
         market = item["market"]
@@ -160,6 +165,10 @@ def parse_stock_api_rows(payload: Any, item: dict[str, str], now: datetime | Non
     parsed: list[dict[str, Any]] = []
     for row in rows:
         observed = str(row.get("date") or "")[:10]
+        if item["code"] in ALL_NEW_MEMBERS and (not iso_day(row.get("date")) or observed > today):
+            continue
+        if item["code"] in ALL_NEW_MEMBERS and any(type(row.get(k)) is bool for k in ("open", "high", "low", "close")):
+            continue
         try:
             close = float(row.get("close"))
         except (TypeError, ValueError):
@@ -183,10 +192,72 @@ def parse_stock_api_rows(payload: Any, item: dict[str, str], now: datetime | Non
     return parsed
 
 
+def parse_explicit_iwencai_qfq(payload: dict[str, Any], item: dict[str, str]) -> list[dict[str, Any]]:
+    """Admit only identity-bound bars whose four prices are explicitly qfq."""
+    records = payload.get("datas")
+    if (item.get("code") not in ALL_NEW_MEMBERS or ALL_NEW_MEMBERS[item["code"]][0] != item.get("market")
+            or payload.get("success") is not True or payload.get("has_more") is not False
+            or not isinstance(records, list) or len(records) != 1
+            or not isinstance(records[0], dict) or records[0].get("基金代码") != cf_symbol(item)):
+        raise ValueError("iWenCai qfq response identity or coverage differs from request")
+    raw = records[0]
+    prefix = "收盘价_前复权["
+    price_keys = ("开盘价", "最高价", "最低价", "收盘价")
+    rows = []
+    for key in raw:
+        if not re.fullmatch(r"收盘价_前复权\[[0-9]{8}\]", key):
+            continue
+        ymd = key[len(prefix):-1]
+        day = iso_day(f"{ymd[:4]}-{ymd[4:6]}-{ymd[6:]}")
+        values = [raw.get(f"{label}_前复权[{ymd}]") for label in price_keys]
+        if day is None or any(type(value) not in (int, float, str) for value in values):
+            raise ValueError("iWenCai qfq bar lacks valid explicitly adjusted prices")
+        row = dict(zip(("open", "high", "low", "close"), values), date=day)
+        for key, label in (("volume", "成交量"), ("amount", "成交额")):
+            value = raw.get(f"{label}[{ymd}]")
+            if type(value) in (int, float, str):
+                row[key] = value
+        rows.append(row)
+    parsed = parse_stock_api_rows(rows, item, source="iwencai-explicit-qfq")
+    if not parsed or len(parsed) != len(rows):
+        raise ValueError("iWenCai qfq response lacks valid explicit bars")
+    return sorted(parsed, key=lambda row: row["trade_date"])
+
+
+def parse_iwencai_qfq_batch(payload: dict[str, Any], items: list[dict[str, str]], count: int,
+                            *, selected_code: str | None = None) -> dict[str, list[dict[str, Any]]]:
+    requested = {cf_symbol(item): item for item in items}
+    records = payload.get("datas")
+    if (payload.get("query") != iwencai_history_query(items, count)
+            or payload.get("success") is not True or payload.get("has_more") is not False
+            or not isinstance(records, list) or len(records) != len(requested)
+            or any(not isinstance(row, dict) for row in records)):
+        raise ValueError("iWenCai qfq batch has incomplete or mismatched request evidence")
+    returned = {row.get("基金代码"): row for row in records if isinstance(row.get("基金代码"), str)}
+    if returned.keys() != requested.keys():
+        raise ValueError("iWenCai qfq batch member identities differ from request")
+    # Batch identity is checked for every row, but only the requested output
+    # member is consumed. A companion may have a different adjustment defect.
+    selected = {symbol: item for symbol, item in requested.items()
+                if selected_code is None or item["code"] == selected_code}
+    if not selected:
+        raise ValueError("iWenCai qfq selected member is outside the request")
+    return {item["code"]: parse_explicit_iwencai_qfq({**payload, "datas": [returned[symbol]]}, item)
+            for symbol, item in selected.items()}
+
+
+def fetch_intake_iwencai(item: dict[str, str], count: int) -> list[dict[str, Any]]:
+    # These ordered cohorts were observed to return explicit OHLC fields.
+    codes = ("159663", "159723", "515170", "563230") if item["code"] in SECOND_ADDITIONS else ("159949", "588200")
+    items = [{"code": code, "market": ALL_NEW_MEMBERS[code][0]} for code in codes]
+    return parse_iwencai_qfq_batch(query_batch(items, count), items, count, selected_code=item["code"])[item["code"]]
+
+
 def fetch_tencent_history(item: dict[str, str], count: int) -> list[dict[str, Any]]:
     symbol = ("sh" if item["market"] == "XSHG" else "sz") + item["code"]
     last_error: Exception | None = None
     parsed_empty = False
+    strict = item["code"] in ALL_NEW_MEMBERS
     # `web.ifzq.gtimg.cn` 间歇性返 HTTP 501（WAF），`ifzq.gtimg.cn` 同一时刻正常。
     for host in ("ifzq.gtimg.cn", "web.ifzq.gtimg.cn"):
         url = f"https://{host}/appstock/app/fqkline/get?param={symbol},day,,,{count},qfq"
@@ -194,7 +265,12 @@ def fetch_tencent_history(item: dict[str, str], count: int) -> list[dict[str, An
             try:
                 request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
                 with urllib.request.urlopen(request, timeout=30) as response:
-                    payload = json.loads(response.read().decode("utf-8"))
+                    body = response.read()
+                    if strict and response.geturl() != url:
+                        raise RuntimeError(f"{symbol}: Tencent qfqday response URL differs from request")
+                payload = json.loads(body.decode("utf-8"))
+                if strict and (not isinstance(payload, dict) or type(payload.get("code")) is not int or payload["code"] != 0):
+                    raise RuntimeError(f"{symbol}: Tencent qfqday response status invalid")
                 data = payload.get("data") or {}
                 if not data or data == "":
                     if attempt < 2:
@@ -203,20 +279,57 @@ def fetch_tencent_history(item: dict[str, str], count: int) -> list[dict[str, An
                     parsed_empty = True
                     break
                 node = data.get(symbol) or {}
-                raw_rows = node.get("qfqday") or node.get("day") or []
+                if strict and set(data) != {symbol}:
+                    raise RuntimeError(f"{symbol}: Tencent qfqday response identity differs from request")
+                raw_rows = node.get("qfqday")
+                if strict and (not isinstance(raw_rows, list) or not raw_rows):
+                    last_error = RuntimeError(f"{symbol}: Tencent returned no qfqday evidence")
+                    break
+                raw_rows = raw_rows or node.get("day") or []
                 normalized = [{"date": row[0], "open": row[1], "close": row[2], "high": row[3], "low": row[4], "volume": row[5]}
                               for row in raw_rows if isinstance(row, list) and len(row) >= 6]
-                return parse_stock_api_rows(normalized, item, source="tencent")
+                return parse_stock_api_rows(normalized, item, source="tencent-qfqday" if strict else "tencent")
             except Exception as exc:  # noqa: BLE001 - host fallback below
                 last_error = exc
                 if attempt < 2:
                     time.sleep(1 * (attempt + 1))
-    if parsed_empty:
+    if parsed_empty and item["code"] not in ALL_NEW_MEMBERS:
         # 业务级空响应 = 该标的当前无 K 线，不是传输故障；保持调用方原有的空列表语义。
         return []
     if last_error:
         raise last_error
     return []
+
+
+def fetch_eastmoney_history(item: dict[str, str], count: int, *, end: str | None = None) -> list[dict[str, Any]]:
+    """Verified Eastmoney fqt=1 route, admitted only for 159949.SZ."""
+    if (item["code"], item["market"]) != ("159949", "XSHE"):
+        raise ValueError("Eastmoney qfq fallback is scoped to 159949.SZ")
+    end = end or datetime.now(CN).date().isoformat()
+    start = (date.fromisoformat(end) - timedelta(days=max(count * 2, count + 24))).isoformat()
+    query = urlencode(dict(secid="0.159949", klt=101, fqt=1, beg=start.replace("-", ""),
+                           end=end.replace("-", ""), lmt=count, fields1="f1,f2,f3,f4,f5,f6",
+                           fields2="f51,f52,f53,f54,f55,f56", ut="7eea3edcaed734bea9cbfc24409ed989"))
+    url = f"https://push2his.eastmoney.com/api/qt/stock/kline/get?{query}"
+    request = urllib.request.Request(url, headers={"Referer": "https://quote.eastmoney.com/",
+                                                   "User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(request, timeout=15) as response:
+        if response.geturl() != url:
+            raise RuntimeError("Eastmoney qfq response URL differs from request")
+        payload = json.loads(response.read())
+    node = payload.get("data") or {}
+    raw = node.get("klines")
+    if payload.get("rc") != 0 or node.get("code") != "159949" or node.get("market") != 0 or not isinstance(raw, list):
+        raise RuntimeError("Eastmoney qfq response lacks 159949.SZ history")
+    rows = []
+    previous = ""
+    for line in raw:
+        day, open_, close, high, low, volume = line.split(",")
+        if not iso_day(day) or not start <= day <= end or day <= previous:
+            raise RuntimeError("Eastmoney qfq response has invalid history dates")
+        previous = day
+        rows.append(dict(date=day, open=open_, close=close, high=high, low=low, volume=volume))
+    return parse_stock_api_rows(rows[-count:], item, source="eastmoney-qfq")
 
 
 def fetch_baostock_history(item: dict[str, Any], count: int) -> list[dict[str, Any]]:
@@ -232,7 +345,7 @@ def fetch_baostock_history(item: dict[str, Any], count: int) -> list[dict[str, A
             _apply_local_baostock_socket_timeout(bs)
             rs = bs.query_history_k_data_plus(
                 market_code,
-                "date,code,open,high,low,close,volume,amount",
+                "date,code,open,high,low,close,volume,amount,adjustflag",
                 start_date=(datetime.now(CN) - timedelta(days=count * 2)).strftime("%Y-%m-%d"),
                 end_date="2099-12-31", frequency="d", adjustflag="2",
             )
@@ -241,12 +354,15 @@ def fetch_baostock_history(item: dict[str, Any], count: int) -> list[dict[str, A
                 rows.append(rs.get_row_data())
             if getattr(rs, "error_code", "1") != "0":
                 return []
+            if any(len(row) != 9 or row[1] != market_code or row[8] != "2" for row in rows):
+                raise RuntimeError(f"{market_code}: BaoStock response lacks adjustflag=2 evidence")
             normalized = [
                 {"date": row[0], "open": row[2], "high": row[3], "low": row[4],
                  "close": row[5], "volume": row[6], "amount": row[7]}
                 for row in rows if row[0] and row[5] != ""
             ]
-            return parse_stock_api_rows(normalized, item, source="local-baostock")
+            source = "local-baostock-flag2" if item["code"] in ALL_NEW_MEMBERS else "local-baostock"
+            return parse_stock_api_rows(normalized, item, source=source)
         finally:
             bs.logout()
 
@@ -360,7 +476,11 @@ def _map_cf_rows(
     current_is_final = now.hour > 15 or (now.hour == 15 and now.minute >= 15)
     for symbol, rows in rows_by_symbol.items():
         item = items_by_symbol[symbol]
+        strict = item["code"] in ALL_NEW_MEMBERS
         for row in rows:
+            flag = row.get("adjustflag")
+            if (strict or "adjustflag" in row) and str(flag) != "2":
+                raise CFBaoStockError(f"{symbol}: CF BaoStock response lacks adjustflag=2 evidence")
             observed = str(row.get("date") or "")
             try:
                 datetime.strptime(observed, "%Y-%m-%d")
@@ -387,7 +507,8 @@ def _map_cf_rows(
                 raise CFBaoStockError(f"CF BaoStock invalid row for {item['code']}")
             parsed[item["code"]].append({
                 "market": item["market"], "symbol": item["code"], "trade_date": observed,
-                **numeric, "tradestatus": status, "adjustment": "qfq", "source": "cf-baostock",
+                **numeric, "tradestatus": status, "adjustment": "qfq",
+                "source": "cf-baostock-flag2" if strict else "cf-baostock",
                 "is_final": observed < today or (observed == today and current_is_final),
             })
     return parsed
@@ -403,6 +524,8 @@ def fetch_cf_baostock_batch(
     gateway = client or CFBaoStockClient.from_env()
     symbols = [cf_symbol(item) for item in items]
     fields = [str(field) for field in CF_BAR_FIELDS.split(",")]
+    if any(item["code"] in ALL_NEW_MEMBERS for item in items):
+        fields.append("adjustflag")
     start, end = _cf_date_range_for(count, current, db=db, items=items)
     rows_by_symbol = gateway.klines(symbols, start, end, fields=fields)
     return _map_cf_rows(rows_by_symbol, items, current)
@@ -423,8 +546,10 @@ def fetch_cf_baostock_backfill(
     succeeded: set[str] = set()
     errors: list[str] = []
     failed_batches: list[list[dict[str, Any]]] = []
-    for start in range(0, len(items), MAX_KLINE_SYMBOLS):
-        batch = items[start:start + MAX_KLINE_SYMBOLS]
+    legacy = [item for item in items if item["code"] not in ALL_NEW_MEMBERS]
+    batches = [legacy[start:start + MAX_KLINE_SYMBOLS] for start in range(0, len(legacy), MAX_KLINE_SYMBOLS)]
+    batches.extend([item] for item in items if item["code"] in ALL_NEW_MEMBERS)
+    for index, batch in enumerate(batches, 1):
         try:
             result = fetch_cf_baostock_batch(batch, count, client=gateway, db=db)
             for item in batch:
@@ -433,7 +558,7 @@ def fetch_cf_baostock_backfill(
                     bars.extend(rows)
                     succeeded.add(item["code"])
         except Exception as exc:
-            errors.append(f"batch {start // MAX_KLINE_SYMBOLS + 1}: {type(exc).__name__}: {exc}")
+            errors.append(f"batch {index}: {type(exc).__name__}: {exc}")
             failed_batches.append(batch)
     for batch in failed_batches:
         for item in batch:
@@ -452,8 +577,9 @@ def fetch_baostock_backfill(
     workers: int = 4, db: sqlite3.Connection | None = None,
 ) -> tuple[list[dict[str, Any]], set[str], list[str]]:
     """Backfill through CF first, then repair every unresolved symbol locally."""
+    legacy = [item for item in items if item["code"] not in ALL_NEW_MEMBERS]
     try:
-        bars, succeeded, errors = fetch_cf_baostock_backfill(items, count, client=client, db=db)
+        bars, succeeded, errors = fetch_cf_baostock_backfill(legacy, count, client=client, db=db) if legacy else ([], set(), [])
         bars = list(bars)
         succeeded = set(succeeded)
         errors = list(errors)
@@ -463,7 +589,12 @@ def fetch_baostock_backfill(
 
     unresolved = [item for item in items if item["code"] not in succeeded]
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, workers)) as executor:
-        futures = {executor.submit(fetch_baostock_history, item, count): item for item in unresolved}
+        def repair(item):
+            if item["code"] in ALL_NEW_MEMBERS:
+                return fetch_verified_history(item, MINIMUM_MODEL_BARS, request_count=max(count, MINIMUM_MODEL_BARS), client=client)[0]
+            return fetch_baostock_history(item, count)
+
+        futures = {executor.submit(repair, item): item for item in unresolved}
         for future in concurrent.futures.as_completed(futures):
             item = futures[future]
             try:
@@ -478,7 +609,9 @@ def fetch_baostock_backfill(
     return bars, succeeded, errors
 
 
-def fetch_primary_history(item: dict[str, str], count: int) -> tuple[list[dict[str, Any]], str]:
+def fetch_primary_history(item: dict[str, str], count: int, *, end: str | None = None) -> tuple[list[dict[str, Any]], str]:
+    if item["code"] in ALL_NEW_MEMBERS:
+        return fetch_verified_history(item, MINIMUM_MODEL_BARS, end=end, request_count=max(count + 1, MINIMUM_MODEL_BARS + 1))
     try:
         rows = fetch_tencent_history(item, count)
         if rows:
@@ -495,6 +628,33 @@ def fetch_primary_history(item: dict[str, str], count: int) -> tuple[list[dict[s
     return rows, "local-baostock"
 
 
+def fetch_verified_history(item: dict[str, str], count: int, *, end: str | None = None,
+                           request_count: int | None = None, client: CFBaoStockClient | None = None) -> tuple[list[dict[str, Any]], str]:
+    """New-member source chain. Require an adequate single-provider series."""
+    errors = []
+    window = request_count or count
+    providers = [("Tencent qfqday", lambda: fetch_tencent_history(item, window))]
+    if item["code"] in ALL_NEW_MEMBERS:
+        # Captured iWenCai cohorts have different proven lookbacks. The strict
+        # selector still requires the requested model minimum and exact end.
+        iwencai_window = min(window, 120 if item["code"] in SECOND_ADDITIONS else 260)
+        providers.append(("iWenCai explicit qfq", lambda: fetch_intake_iwencai(item, iwencai_window)))
+    if item["code"] == "159949":
+        providers.append(("Eastmoney fqt=1", lambda: fetch_eastmoney_history(item, window, end=end)))
+    providers.extend([("CF BaoStock", lambda: fetch_cf_baostock_history(item, window, client=client)),
+                      ("local BaoStock", lambda: fetch_baostock_history(item, window))])
+    for name, fetch in providers:
+        try:
+            rows = verified_window(fetch(), item["market"], item["code"], cutoff=end,
+                                   exact_end=end is not None, limit=window, minimum=count)
+            if rows:
+                return rows, rows[-1]["source"]
+            errors.append(f"{name}: need {count} eligible bars ending {end or 'latest'}")
+        except Exception as exc:
+            errors.append(f"{name}: {exc}")
+    raise RuntimeError(f"{item['code']} verified qfq unavailable: {'; '.join(errors)}")
+
+
 def summarize_source_coverage(bars: list[dict[str, Any]]) -> dict[str, int]:
     counts: dict[str, int] = {}
     seen: set[str] = set()
@@ -508,6 +668,8 @@ def summarize_source_coverage(bars: list[dict[str, Any]]) -> dict[str, int]:
 
 
 def fetch_stock_api_history(item: dict[str, str], count: int) -> list[dict[str, Any]]:
+    if item["code"] in ALL_NEW_MEMBERS:
+        return fetch_verified_history(item, count)[0]
     market_code = ("SH" if item["market"] == "XSHG" else "SZ") + item["code"]
     command = ["npx", "-y", STOCK_API_PACKAGE, "get-klines", market_code,
                "--period", "day", "--count", str(count), "--adjust", "qfq", "--source", "tencent"]
@@ -541,16 +703,26 @@ def symbols_needing_backfill(
     counts = {row[0]: int(row[1]) for row in db.execute(
         "SELECT symbol,count(distinct trade_date) FROM daily_bars WHERE adjustment='qfq' AND is_final=1 GROUP BY symbol"
     )}
-    short = [item for item in universe if counts.get(item["code"], 0) < minimum]
+    strict_short = []
+    for item in universe:
+        if item["code"] not in ALL_NEW_MEMBERS:
+            continue
+        try:
+            enough = bool(get_bars(db, item["market"], item["code"], limit=minimum, as_of=today, minimum=minimum))
+        except ValueError:
+            enough = False
+        if not enough:
+            strict_short.append(item)
+    short = [item for item in universe if item["code"] not in ALL_NEW_MEMBERS and counts.get(item["code"], 0) < minimum]
     if not short or not today:
-        return short
+        return short + strict_short
     try:
         reference = datetime.fromisoformat(str(today)).date()
     except ValueError:
-        return short
+        return short + strict_short
     calendar = trading_calendar(db)
     if not calendar:
-        return short
+        return short + strict_short
     # The calendar is the union of the trading days the cache knows about. It
     # can only judge completeness while it is fresh: a stale calendar would
     # make every symbol look "complete" against a window that stopped weeks
@@ -607,7 +779,7 @@ def symbols_needing_backfill(
                 # existed.
                 continue
         eligible.append(item)
-    return eligible
+    return eligible + strict_short
 
 
 def trading_calendar(db: sqlite3.Connection) -> list[date]:
@@ -639,32 +811,54 @@ def main() -> int:
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--db", type=Path, default=DEFAULT_DB)
     parser.add_argument("--symbols", help="comma-separated subset for repair runs")
-    parser.add_argument("--backfill-days", type=int, default=0, help="stock-api qfq history count for short-history symbols")
+    parser.add_argument("--backfill-days", type=int, default=0, help="qfq history count for short-history symbols")
     parser.add_argument("--backfill-workers", type=int, default=4)
     parser.add_argument("--minimum-history", type=int, default=260)
     parser.add_argument("--source", choices=["tencent", "iwencai"], default="tencent",
                         help="qfq data source (default: tencent)")
     parser.add_argument("--workers", type=int, default=4, help="parallel workers for tencent source")
+    parser.add_argument("--kronos-window", action="store_true", help="refresh expanded members using the Kronos history contract")
     args = parser.parse_args()
-    # The nightly stage runs with a bare environment, so the CF BaoStock edge
-    # gateway credentials must be loaded here or every backfill falls through
-    # to the local BaoStock client (whose socket has no timeout).
-    cf_credentials_ready = load_cf_credentials()
-    full_universe = load_universe()
+    def blocked(reason: str) -> int:
+        print(json.dumps({"status": "blocked", "errors": [reason]}, ensure_ascii=False))
+        return 2
+
+    if args.kronos_window and args.source != "tencent":
+        return blocked("--kronos-window requires the Tencent-first source chain")
+    if "A_SHARE_EVALUATION_DATE" in os.environ:
+        return blocked("A_SHARE_EVALUATION_DATE is unsupported by the rolling importer; use isolated generator replay")
+    current = datetime.now(CN)
+    today = current.date().isoformat()
     wanted = {x.strip() for x in (args.symbols or "").split(",") if x.strip()}
-    universe = [x for x in full_universe if not wanted or x["code"] in wanted]
-    item_map = {x["code"]: x for x in universe}
-    run_id = f"{args.source}-" + datetime.now(CN).strftime("%Y%m%d-%H%M%S")
+    try:
+        configured = load_universe()
+        require_pool_rows(configured, len(configured), LATEST_POOL_SIZE, config=True)
+    except (ValueError, TypeError, KeyError, OSError) as exc:
+        return blocked(str(exc))
+    full_universe = formal_rows_at(configured, today)
+    if wanted - {item["code"] for item in full_universe}:
+        return blocked(f"symbols outside dated formal pool: {sorted(wanted - {item['code'] for item in full_universe})}")
+    universe = [item for item in full_universe if not wanted or item["code"] in wanted]
+    item_map = {item["code"]: item for item in universe}
+    target, _ = calendar.completed_session(today, include_today=current.time() >= FINAL_CLOSE_TIME)
+    if target is None:
+        return blocked("exchange calendar unavailable for completed session")
+    cf_credentials_ready = load_cf_credentials()
+    run_id = f"{args.source}-" + current.strftime("%Y%m%d-%H%M%S-%f")
     started = utc_now()
     t0 = time.monotonic()
     all_bars: list[dict[str, Any]] = []
     succeeded: set[str] = set()
-    source_coverage: dict[str, int] = {}
     errors: list[str] = []
+
+    def fetch_current(item):
+        if args.kronos_window and item["code"] in ALL_NEW_MEMBERS:
+            return fetch_verified_history(item, KRONOS_MINIMUM_HISTORY, end=target, request_count=KRONOS_LOOKBACK + 1)
+        return fetch_primary_history(item, args.days, end=target)
 
     if args.source == "tencent":
         with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.workers)) as executor:
-            futures = {executor.submit(fetch_primary_history, item, args.days): item for item in universe}
+            futures = {executor.submit(fetch_current, item): item for item in universe}
             for future in concurrent.futures.as_completed(futures):
                 item = futures[future]
                 try:
@@ -674,17 +868,26 @@ def main() -> int:
                         continue
                     all_bars.extend(rows)
                     succeeded.add(item["code"])
-                    source_coverage[src] = source_coverage.get(src, 0) + 1
                 except Exception as exc:
                     errors.append(f"{item['code']}: {type(exc).__name__}: {exc}")
     else:
+        # The iWenCai wire format is admitted for legacy members only.
+        for item in universe:
+            if item["code"] not in ALL_NEW_MEMBERS:
+                continue
+            try:
+                rows, _ = fetch_primary_history(item, args.days, end=target)
+                all_bars.extend(rows)
+            except Exception as exc:
+                errors.append(f"{item['code']}: {exc}")
+        universe_legacy = [item for item in universe if item["code"] not in ALL_NEW_MEMBERS]
         RAW_ROOT.mkdir(parents=True, exist_ok=True)
         cutoff = time.time() - 90 * 86400
         for old in RAW_ROOT.glob("*.json"):
             if old.stat().st_mtime < cutoff:
                 old.unlink()
-        for start in range(0, len(universe), args.batch_size):
-            batch = universe[start:start + args.batch_size]
+        for start in range(0, len(universe_legacy), args.batch_size):
+            batch = universe_legacy[start:start + args.batch_size]
             try:
                 payload = query_batch(batch, args.days)
                 bars, symbols = parse_payload(payload, item_map)
@@ -693,7 +896,7 @@ def main() -> int:
                 raw_path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
             except Exception as exc:
                 errors.append(f"batch {start // args.batch_size + 1}: {type(exc).__name__}: {exc}")
-        missing = [x for x in universe if x["code"] not in succeeded]
+        missing = [x for x in universe_legacy if x["code"] not in succeeded]
         for start in range(0, len(missing), 4):
             batch = missing[start:start + 4]
             try:
@@ -702,7 +905,7 @@ def main() -> int:
                 all_bars.extend(bars); succeeded.update(symbols)
             except Exception as exc:
                 errors.append(f"repair {start // 4 + 1}: {type(exc).__name__}: {exc}")
-        remaining = [x for x in universe if x["code"] not in succeeded]
+        remaining = [x for x in universe_legacy if x["code"] not in succeeded]
         for index, item in enumerate(remaining, 1):
             try:
                 payload = query_batch([item], args.days)
@@ -717,52 +920,76 @@ def main() -> int:
     backfill_symbols: list[str] = []
     if args.backfill_days > 0 and args.source == "tencent":
         with connect(args.db) as db:
-            short_history = symbols_needing_backfill(
-                db, universe, args.minimum_history,
-                today=datetime.now(CN).date().isoformat(),
-            )
+            # The strict primary chain already tried the intake symbols over the full model window.
+            backfill_universe = [item for item in universe if not args.kronos_window or item["code"] not in ALL_NEW_MEMBERS]
+            short_history = symbols_needing_backfill(db, backfill_universe, args.minimum_history, today=today)
+            short_codes = {item["code"] for item in short_history}
+            short_history.extend(item for item in universe if item["code"] in ALL_NEW_MEMBERS
+                                 and not args.kronos_window and item["code"] in failed_symbols and item["code"] not in short_codes)
             backfill_bars, backfill_succeeded, backfill_errors = fetch_baostock_backfill(
                 short_history, args.backfill_days, workers=args.backfill_workers, db=db,
             )
         backfill_symbols = sorted(backfill_succeeded)
         all_bars.extend(backfill_bars)
 
+    # Count independent current-run evidence at the calendar's completed session.
+    # Keeping partial history is useful for repair; it never grants coverage.
+    requested_new = {code: ALL_NEW_MEMBERS[code] for code in item_map if code in ALL_NEW_MEMBERS}
+    legacy_codes = set(item_map) - ALL_NEW_MEMBERS.keys()
+    required = math.ceil(len(legacy_codes) * 0.90)
+    new_members = {}
+    accepted = [row for row in all_bars if row.get("symbol") in legacy_codes
+                and row.get("market") == item_map[row["symbol"]]["market"]
+                and row.get("adjustment") == "qfq" and iso_day(row.get("trade_date"))
+                and row["trade_date"] <= target and valid_ohlc(row)]
+    legacy_successful = {row["symbol"] for row in accepted if row["trade_date"] == target and row["is_final"]}
+    legacy_succeeded = len(legacy_successful)
+    new_minimum = KRONOS_MINIMUM_HISTORY if args.kronos_window else MINIMUM_MODEL_BARS
+    for code, (market, _, _) in requested_new.items():
+        error = None
+        try:
+            window = verified_window((row for row in all_bars if row.get("symbol") == code), market, code,
+                                     cutoff=target, exact_end=True, minimum=new_minimum,
+                                     limit=max(args.days, args.backfill_days, KRONOS_LOOKBACK if args.kronos_window else new_minimum))
+        except ValueError as exc:
+            window, error = [], str(exc)
+        if window:
+            accepted.extend(window)
+        else:
+            error = error or f"{code}: verified qfq requires {new_minimum} bars ending {target}"
+            errors.append(error)
+        new_members[code] = {"ok": bool(window), "bars": len(window), "source": window[-1]["source"] if window else None,
+                             "date": target if window else None, "error": error}
+    successful = legacy_successful | {c for c, state in new_members.items() if state["ok"]}
+    failed_symbols = sorted(set(item_map) - successful)
+    ok = legacy_succeeded >= required and all(state["ok"] for state in new_members.values())
+    if legacy_succeeded < required:
+        errors.append(f"legacy coverage {legacy_succeeded}/{len(legacy_codes)} requires {required}")
     elapsed = int((time.monotonic() - t0) * 1000)
     with connect(args.db) as db:
         upsert_instruments(db, full_universe)
-        written = upsert_bars(db, all_bars)
-        detail = {"bars_written": written, "errors": errors, "failed_symbols": failed_symbols,
-                  "backfill_symbols": sorted(backfill_symbols), "backfill_errors": backfill_errors}
-        if args.source == "tencent":
-            detail["source_counts"] = dict(source_coverage)
-        for src, cnt in source_coverage.items():
-            audit(db, run_id=run_id, source=src, started_at=started,
-                  requested=len(universe), succeeded=cnt, failed=0,
-                  adjustment="qfq", latency_ms=elapsed,
-                  status="ok", detail=detail)
-        if args.source == "iwencai":
-            audit(db, run_id=run_id, source="iwencai", started_at=started,
-                  requested=len(universe), succeeded=len(succeeded), failed=len(universe) - len(succeeded),
-                  adjustment="qfq", latency_ms=elapsed,
-                  status="ok" if len(succeeded) == len(universe) else "partial",
-                  detail=detail)
+        written = upsert_bars(db, accepted)
+        result = {"run_id": run_id, "status": "ok" if ok else "blocked", "required_qfq_date": target,
+                  "requested": len(universe), "succeeded": len(successful), "failed": len(failed_symbols),
+                  "failed_symbols": failed_symbols, "legacy_succeeded": legacy_succeeded, "legacy_required": required,
+                  "bars_written": written, "new_members": new_members,
+                  "new_member_blockers": [state["error"] for state in new_members.values() if not state["ok"]],
+                  "backfill_symbols": len(backfill_symbols), "backfill_errors": backfill_errors,
+                  "source_counts": summarize_source_coverage(accepted), "cf_credentials_ready": cf_credentials_ready,
+                  "latency_ms": elapsed, "errors": errors}
+        audit(db, run_id=run_id, source=f"import:{args.source}", started_at=started,
+              requested=len(universe), succeeded=len(successful), failed=len(failed_symbols), adjustment="qfq",
+              latency_ms=elapsed, status=result["status"], detail=result)
     backup_dir = args.db.parent / "backups"; backup_dir.mkdir(parents=True, exist_ok=True)
     backup_path = backup_dir / f"etf-compass-{datetime.now(CN).date().isoformat()}.db"
-    with sqlite3.connect(args.db) as source, sqlite3.connect(backup_path) as target:
-        source.backup(target)
+    with sqlite3.connect(args.db) as source, sqlite3.connect(backup_path) as backup:
+        source.backup(backup)
     backup_cutoff = time.time() - 30 * 86400
     for old in backup_dir.glob("etf-compass-*.db"):
         if old.stat().st_mtime < backup_cutoff:
             old.unlink()
-    result = {"run_id": run_id, "requested": len(universe), "succeeded": len(succeeded),
-              "failed": len(universe) - len(succeeded), "failed_symbols": failed_symbols,
-              "bars_written": len(all_bars),
-              "backfill_symbols": len(backfill_symbols), "backfill_errors": backfill_errors,
-              "cf_credentials_ready": cf_credentials_ready,
-              "latency_ms": elapsed, "errors": errors}
     print(json.dumps(result, ensure_ascii=False))
-    required = math.ceil(len(universe) * 0.90)
-    return 0 if len(succeeded) >= required else 2
+    return 0 if ok else 2
 
 
 if __name__ == "__main__":

@@ -157,7 +157,7 @@ function render() {
     return `<div class="rec-card"><div class="rec-top"><h3>${i + 1}. ${r.code} ${r.name}</h3><div class="rec-code">趋势 ${r.strength_level || '—'} / ${fmt(r.signal_score)}｜交易风险 ${r.risk_level || '中'} / ${fmt(r.trading_risk_score, 0)}</div></div><p class="rec-metrics"><span><strong>5日：</strong><span class="${cls(r.ret5)}">${fmt(r.ret5)}%</span>　<strong>20日：</strong><span class="${cls(r.ret20)}">${fmt(r.ret20)}%</span></span><span><strong>状态：</strong>${tradeState}　<strong>位置：</strong>${fmt(Number(r.close_position) * 100, 0)}%</span></p><div class="agent-box"><strong>看点：</strong>${bull || '相对强势观察'}；<strong>风险：</strong>${bear || '暂无'}</div><div class="rec-tags"><span class="tag ${tradeState === '禁止追高' || tradeState === '退出' ? 'fail' : (tradeState === '可持有' ? 'pass' : 'watch')}">${tradeState}</span><span class="tag ${r.risk_level === '高' ? 'fail' : 'watch'}">${r.risk_level || '中'}风险</span><span class="tag">${r.theme || themeOf(r)}</span></div></div>`;
   }).join('') || '<p class="muted">当前无ETF满足趋势强度与交易风险双重准入，按空仓/防御策略处理。</p>';
   $('today-notes').innerHTML = [
-    `<li><strong>ETF罗盘 91 池：</strong>覆盖宽基/海外/行业/商品/LOF 五大类，评估日期 ${payload?.evaluation_date || '—'}。</li>`,
+    `<li><strong>ETF罗盘正式池（${rawRows.length}只）：</strong>覆盖宽基/海外/行业/商品/LOF 五大类，评估日期 ${payload?.evaluation_date || '—'}。</li>`,
     recommendations.length ? `<li><strong>操作结论：</strong>${state}市场，${actionHint(state)}。</li><li><strong>Top观察：</strong>${recommendations.map(r => `${r.code} ${r.name}(${r.action || '观察'})`).join(' / ')}。</li>` : '<li><strong>空仓策略：</strong>绝对动量为空时优先十年国债ETF 511260、公司债ETF 511110与黄金ETF 518880。</li>',
     weak.length ? `<li><strong>弱势尾部：</strong>${weak.map(r => `${r.name} <span class="${cls(r.ret20)}">${fmt(r.ret20)}%</span>`).join('，')}。</li>` : '',
     `<li><strong>市场状态：</strong>${payload?.market_regime?.state || '—'}，权益仓 ${payload?.market_regime?.equity_allocation || '—'}，防御仓 ${payload?.market_regime?.defense_allocation || '—'}。</li>`,
@@ -223,7 +223,7 @@ async function load() {
   $('refresh-btn').disabled = true;
   $('refresh-btn').setAttribute('aria-busy', 'true');
   $('refresh-btn').textContent = '刷新中…';
-  $('status-line').textContent = '正在读取 ETF罗盘 91 池基准快照…';
+  $('status-line').textContent = '正在读取 ETF罗盘正式池基准快照…';
   try {
     payload = await fetch(DATA_URL).then(r => {
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -246,8 +246,8 @@ async function load() {
     }
   } catch (err) {
     $('status-line').innerHTML = `<span class="error">加载失败：${err.message}</span>`;
-    $('etf-body').innerHTML = `<tr><td colspan="10">91池加载失败，请稍后刷新。</td></tr>`;
-    $('mobile-pool').innerHTML = '<p>91池加载失败，请点击“刷新数据”重试。</p>';
+    $('etf-body').innerHTML = `<tr><td colspan="10">正式池加载失败，请稍后刷新。</td></tr>`;
+    $('mobile-pool').innerHTML = '<p>正式池加载失败，请点击“刷新数据”重试。</p>';
     $('page-info').textContent = '数据不可用';
   } finally {
     $('refresh-btn').disabled = false;

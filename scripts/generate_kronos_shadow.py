@@ -28,6 +28,12 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+from scripts.kronos_pool_contract import (
+    HORIZON, LOOKBACK, MINIMUM_HISTORY, VALID_FINAL_QFQ, decode_kronos_json, expected_rotation_size, future_session_errors,
+    rotation_members, validate_kronos_snapshot,
+)
+from scripts.etf_bar_cache import get_bars, read_only
+from scripts.formal_etf_pool import ALL_NEW_MEMBERS, LEGACY_MEMBERS
 from scripts.path_shadow_public_schema import project_public_payload, validate_public_payload
 try:
     from scripts.cf_baostock_client import CFBaoStockClient
@@ -45,10 +51,6 @@ TOKENIZER_ID = "NeoQuasar/Kronos-Tokenizer-2k"
 TOKENIZER_REVISION = "26966d0035065a0cae0ebad7af8ece35bc1fb51c"
 KRONOS_CODE_REVISION = "67b630e67f6a18c9e9be918d9b4337c960db1e9a"
 SEED = 20260716
-HORIZON = 5
-LOOKBACK = 256
-MINIMUM_HISTORY = 96
-EXPECTED_SYMBOLS = 89
 
 
 def finite(value: Any, digits: int = 6) -> float | None:
@@ -73,14 +75,13 @@ def atomic_write_text(path: Path, content: str) -> None:
             os.unlink(temporary)
 
 
-def rotation_universe() -> list[dict[str, str]]:
-    from scripts.generate_garden_pool import GARDEN_POOL
-
-    return [
-        {"symbol": str(item["code"]), "name": str(item["name"])}
-        for item in GARDEN_POOL
-        if item.get("asset_layer", "rotation") == "rotation"
-    ]
+def latest_qfq_session(db_path: Path) -> str:
+    # Match the nightly gate's as-of date independently of rotation coverage.
+    # Deriving it from eligible model frames could hide an incomplete cutover.
+    with contextlib.closing(sqlite3.connect(db_path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        trade_date = db.execute(f"SELECT max(trade_date) FROM daily_bars WHERE {VALID_FINAL_QFQ}").fetchone()[0]
+    expected_rotation_size(trade_date)  # reject absent or malformed qfq dates
+    return trade_date
 
 
 def load_frames(
@@ -88,30 +89,42 @@ def load_frames(
     universe: list[dict[str, str]],
     lookback: int = LOOKBACK,
     minimum_history: int = MINIMUM_HISTORY,
+    *,
+    trade_date: str,
 ) -> tuple[dict[str, pd.DataFrame], dict[str, str]]:
     symbols = [item["symbol"] for item in universe]
     names = {item["symbol"]: item["name"] for item in universe}
-    placeholders = ",".join("?" for _ in symbols)
-    with sqlite3.connect(db_path) as db:
-        db.row_factory = sqlite3.Row
+    legacy = [symbol for symbol in symbols if symbol not in ALL_NEW_MEMBERS]
+    placeholders = ",".join("(?,?)" for _ in legacy) or "(NULL,NULL)"
+    expected = [(symbol, LEGACY_MEMBERS.get(symbol, ("A",))[0]) for symbol in legacy]
+    with read_only(db_path) as db:
         rows = db.execute(
-            f"""SELECT symbol,trade_date,open,high,low,close FROM (
+            f"""WITH expected(symbol,market) AS (VALUES {placeholders})
+            SELECT symbol,trade_date,open,high,low,close FROM (
               SELECT *, ROW_NUMBER() OVER (
                 PARTITION BY symbol,trade_date
                 ORDER BY CASE source WHEN 'iwencai' THEN 1 WHEN 'stock-api' THEN 2 WHEN 'tencent' THEN 3 ELSE 9 END,
                          fetched_at DESC
               ) rn
               FROM daily_bars
-              WHERE market IN ('A','XSHG','XSHE') AND adjustment='qfq' AND is_final=1
-                AND open>0 AND high>0 AND low>0 AND close>0
-                AND high>=max(open,close) AND low<=min(open,close)
-                AND symbol IN ({placeholders})
+              WHERE market IN ('A','XSHG','XSHE') AND {VALID_FINAL_QFQ}
+                AND ((symbol,market) IN (SELECT symbol,market FROM expected)
+                     OR (market='A' AND symbol IN (SELECT symbol FROM expected)))
             ) WHERE rn=1 ORDER BY symbol,trade_date""",
-            symbols,
+            [part for pair in expected for part in pair],
         ).fetchall()
-    grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for row in rows:
-        grouped[str(row["symbol"])].append(dict(row))
+        grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        for row in rows:
+            grouped[row["symbol"]].append(dict(row))
+        for symbol in symbols:
+            if symbol in ALL_NEW_MEMBERS:
+                try:
+                    grouped[symbol] = get_bars(
+                        db, ALL_NEW_MEMBERS[symbol][0], symbol,
+                        as_of=trade_date, exact_end=True, minimum=minimum_history, limit=lookback,
+                    )
+                except ValueError as exc:
+                    raise RuntimeError(f"{symbol}: invalid Kronos qfq history: {exc}") from exc
     frames: dict[str, pd.DataFrame] = {}
     for symbol in symbols:
         data = grouped.get(symbol, [])
@@ -341,42 +354,14 @@ def append_history(path: Path, payload: dict[str, Any], keep: int = 500) -> None
     atomic_write_text(path, content)
 
 
-def validate_payload(payload: dict[str, Any], expected_symbols: int = EXPECTED_SYMBOLS) -> list[str]:
-    errors: list[str] = []
-    if payload.get("mode") != "shadow_research_only":
-        errors.append("mode must be shadow_research_only")
-    if payload.get("production_weights_changed") is not False or payload.get("formal_signal_logic_changed") is not False:
-        errors.append("formal production flags must remain false")
-    if payload.get("production_role") != "display_and_audit_only":
-        errors.append("production_role must be display_and_audit_only")
-    definition = payload.get("forecast_definition") or {}
-    if definition.get("horizon_sessions") != HORIZON:
-        errors.append("horizon_sessions must be 5")
-    if len(definition.get("future_sessions") or []) != HORIZON:
-        errors.append("future_sessions must contain 5 sessions")
-    basis = payload.get("data_basis") or {}
-    if basis.get("adjustment") != "qfq" or basis.get("is_final") is not True or basis.get("universe") != "formal_rotation":
-        errors.append("data basis must remain final qfq formal_rotation")
-    coverage = payload.get("coverage") or {}
-    items = payload.get("items") or []
-    if coverage.get("expected_symbols") != expected_symbols or coverage.get("predicted_symbols") != expected_symbols or len(items) != expected_symbols:
-        errors.append("forecast coverage mismatch")
-    symbols = [item.get("symbol") for item in items]
-    if len(set(symbols)) != len(symbols):
-        errors.append("duplicate symbols")
-    for item in items:
-        if item.get("as_of") != payload.get("latest_trade_date"):
-            errors.append(f"stale item {item.get('symbol')}")
-        if len(item.get("steps") or []) != HORIZON:
-            errors.append(f"invalid horizon {item.get('symbol')}")
+def validate_payload(payload: dict[str, Any], *, expected_codes: set[str] | None = None) -> list[str]:
+    errors = validate_kronos_snapshot(payload, payload.get("latest_trade_date"), expected_codes=expected_codes)
+    if errors:
+        return errors
+    for item in payload["items"]:
         five_day = item.get("five_day") or {}
         if any(not isinstance(five_day.get(field), (int, float)) or not math.isfinite(five_day[field]) for field in ("predicted_close", "predicted_return_pct", "path_high_pct", "path_low_pct")):
             errors.append(f"invalid five_day summary {item.get('symbol')}")
-        for step in item.get("steps") or []:
-            for field in ("open", "high", "low", "close"):
-                value = step.get(field)
-                if not isinstance(value, (int, float)) or not math.isfinite(value):
-                    errors.append(f"non-finite {item.get('symbol')}.{field}")
     return errors
 
 
@@ -389,24 +374,41 @@ def generate(
     allow_download: bool = False,
     lookback: int = LOOKBACK,
     minimum_history: int = MINIMUM_HISTORY,
-    expected_symbols: int = EXPECTED_SYMBOLS,
+    expected_symbols: int | None = None,
     universe: list[dict[str, str]] | None = None,
     future_sessions: list[pd.Timestamp] | None = None,
     reuse_cache: bool = True,
     batch_size: int = 8,
+    expected_qfq_date: str | None = None,
 ) -> dict[str, Any]:
-    universe = universe or rotation_universe()
-    if len(universe) != expected_symbols:
-        raise RuntimeError(f"formal rotation universe is {len(universe)}, expected {expected_symbols}")
-    frames, names = load_frames(db_path, universe, lookback, minimum_history)
-    missing = sorted(set(item["symbol"] for item in universe) - set(frames))
+    if not MINIMUM_HISTORY <= minimum_history <= lookback <= LOOKBACK:
+        raise ValueError(f"Kronos requires {MINIMUM_HISTORY} <= minimum_history <= lookback <= {LOOKBACK}")
+    trade_date = latest_qfq_session(db_path)
+    if expected_qfq_date is not None and trade_date != expected_qfq_date:
+        raise RuntimeError(f"expected final qfq {expected_qfq_date}, got {trade_date}")
+    # The explicit universe is an offline Python injection; the CLI always
+    # resolves the frozen formal membership for the qfq session.
+    if universe is None:
+        universe = rotation_members(trade_date)
+    expected_codes = {item["symbol"] for item in universe}
+    if not universe or len(expected_codes) != len(universe):
+        raise RuntimeError("formal rotation universe requires nonempty unique symbols")
+    if expected_symbols is not None and expected_symbols != len(expected_codes):
+        raise RuntimeError(f"formal rotation universe is {len(expected_codes)}, expected {expected_symbols}")
+    expected_symbols = len(expected_codes)
+    frames, names = load_frames(db_path, universe, lookback, minimum_history, trade_date=trade_date)
+    missing = sorted(expected_codes - set(frames))
     if missing:
         raise RuntimeError(f"insufficient or invalid history for {len(missing)} symbols: {missing}")
-    latest_trade_date = max(frame.index[-1].date() for frame in frames.values())
+    latest_trade_date = date.fromisoformat(trade_date)
     stale = sorted(symbol for symbol, frame in frames.items() if frame.index[-1].date() != latest_trade_date)
     if stale:
         raise RuntimeError(f"stale symbol histories: {stale}")
-    future_sessions = future_sessions or next_cn_sessions(latest_trade_date, HORIZON)
+    future_sessions = next_cn_sessions(latest_trade_date, HORIZON) if future_sessions is None else future_sessions
+    future_dates = [session.date().isoformat() for session in future_sessions]
+    session_errors = future_session_errors(future_dates, latest_trade_date.isoformat())
+    if session_errors:
+        raise RuntimeError("invalid Kronos future sessions: " + "; ".join(session_errors))
     parameters = {
         "model_id": MODEL_ID,
         "model_revision": MODEL_REVISION,
@@ -425,16 +427,21 @@ def generate(
     }
     fingerprint = input_fingerprint(frames, future_sessions, parameters)
     if reuse_cache and out_path.exists():
-        existing = json.loads(out_path.read_text(encoding="utf-8"))
-        projected = project_public_payload(existing)
+        try:
+            existing = decode_kronos_json(out_path.read_bytes())
+        except (OSError, ValueError, RecursionError):
+            existing = None
         if (
-            projected.get("input_fingerprint") == fingerprint
-            and not validate_payload(projected, expected_symbols)
-            and not validate_public_payload(projected)
+            isinstance(existing, dict)
+            and existing.get("input_fingerprint") == fingerprint
+            and not validate_kronos_snapshot(existing, trade_date, expected_codes=expected_codes)
+            and existing["forecast_definition"]["future_sessions"] == future_dates
         ):
-            if projected != existing:
-                atomic_write_text(out_path, json.dumps(projected, ensure_ascii=False, separators=(",", ":")) + "\n")
-            return projected
+            projected = project_public_payload(existing)
+            if not validate_payload(projected, expected_codes=expected_codes) and not validate_public_payload(projected):
+                if projected != existing:
+                    atomic_write_text(out_path, json.dumps(projected, ensure_ascii=False, separators=(",", ":")) + "\n")
+                return projected
     runtime = runtime or KronosRuntime(runtime_dir, allow_download=allow_download, batch_size=batch_size)
     predictions = runtime.predict(frames, future_sessions)
     if set(predictions) != set(frames):
@@ -464,7 +471,7 @@ def generate(
         "forecast_definition": {
             "target": "future_ohlc_path",
             "horizon_sessions": HORIZON,
-            "future_sessions": [item.date().isoformat() for item in future_sessions],
+            "future_sessions": future_dates,
             "interpretation": "deterministic research path; display only",
         },
         "model": {
@@ -501,7 +508,7 @@ def generate(
         "items": items,
     }
     payload = project_public_payload(payload)
-    errors = validate_payload(payload, expected_symbols) + validate_public_payload(payload)
+    errors = validate_payload(payload, expected_codes=expected_codes) + validate_public_payload(payload)
     if errors:
         raise RuntimeError("invalid public path payload: " + "; ".join(errors[:10]))
     append_history(history_path, payload)
@@ -517,13 +524,14 @@ def main() -> int:
     parser.add_argument("--runtime", type=Path, default=DEFAULT_RUNTIME)
     parser.add_argument("--download", action="store_true")
     parser.add_argument("--no-cache", action="store_true")
+    parser.add_argument("--expected-qfq-date")
     parser.add_argument("--batch-size", type=int, default=8)
     args = parser.parse_args()
     try:
         payload = generate(
             db_path=args.db, out_path=args.out, history_path=args.history,
             runtime_dir=args.runtime, allow_download=args.download,
-            reuse_cache=not args.no_cache, batch_size=args.batch_size,
+            reuse_cache=not args.no_cache, batch_size=args.batch_size, expected_qfq_date=args.expected_qfq_date,
         )
     except Exception as exc:
         print(json.dumps({"status": "error", "error": str(exc)}, ensure_ascii=False))

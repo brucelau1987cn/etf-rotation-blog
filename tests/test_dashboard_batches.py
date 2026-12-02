@@ -2,7 +2,10 @@ import copy
 import json
 from pathlib import Path
 
+import pytest
+
 from scripts.generate_research_audit import build_payload
+from scripts.formal_etf_pool import LEGACY_MEMBERS
 from scripts.generate_us_etf_garden import UNIVERSE, flower_signals
 import scripts.validate_dashboard_batches as validator
 from scripts.validate_dashboard_batches import validate
@@ -118,6 +121,13 @@ FIXTURES = {
 
 def write_fixtures(root: Path, mutate=None):
     payloads = copy.deepcopy(FIXTURES)
+    sidecar = payloads["model-lab/a-share-path-shadow.json"]
+    template = sidecar["items"][0]
+    sidecar["items"] = [
+        copy.deepcopy({**template, "symbol": code}) for code, (_, layer) in LEGACY_MEMBERS.items() if layer == "rotation"
+    ]
+    sidecar["coverage"].update(expected_symbols=89, predicted_symbols=89, raw_ohlc_valid_symbols=89)
+    sidecar["data_basis"]["expected_symbols"] = 89
     if mutate:
         mutate(payloads)
     for name, payload in payloads.items():
@@ -163,7 +173,8 @@ def test_a_share_intraday_allows_previous_final_baseline(tmp_path):
         payloads["etf-garden-pool.json"]["all_rows"][0]["date"] = "2026-07-13"
         payloads["model-lab/a-share-shadow.json"]["latest_trade_date"] = "2026-07-13"
         payloads["model-lab/a-share-path-shadow.json"]["latest_trade_date"] = "2026-07-13"
-        payloads["model-lab/a-share-path-shadow.json"]["items"][0]["as_of"] = "2026-07-13"
+        for item in payloads["model-lab/a-share-path-shadow.json"]["items"]:
+            item["as_of"] = "2026-07-13"
         payloads["model-lab/a-share-research-audit.json"] = build_payload(
             payloads["etf-garden-backtest.json"], payloads["etf-garden-pool.json"],
             Path("/definitely/missing-turnover.json"), "2026-07-14T14:30:00+08:00",
@@ -283,6 +294,27 @@ def test_invalid_kronos_snapshot_is_blocked(tmp_path):
     assert any("Kronos" in error for error in result.errors)
 
 
+@pytest.mark.parametrize("defect", ["missing", "bad-json", "bad-utf8", "step-date", "step-session"])
+def test_final_batch_rejects_bad_kronos_sidecar(tmp_path, defect):
+    write_fixtures(tmp_path)
+    sidecar = tmp_path / "model-lab/a-share-path-shadow.json"
+    if defect == "missing":
+        sidecar.unlink()
+    elif defect in ("bad-json", "bad-utf8"):
+        sidecar.write_bytes(b"{" if defect == "bad-json" else b"\xff")
+    else:
+        payload = json.loads(sidecar.read_bytes())
+        steps = payload["items"][0]["steps"]
+        if defect == "step-date":
+            steps[3]["date"] = "2026-07-19"
+        else:
+            steps[0]["session"] = True
+        sidecar.write_text(json.dumps(payload))
+    result = validate(tmp_path)
+    assert result.status == "error"
+    assert any("Kronos" in error for error in result.errors)
+
+
 def test_invalid_research_audit_is_blocked(tmp_path):
     def mutate(payloads):
         audit = payloads["model-lab/a-share-research-audit.json"]
@@ -354,7 +386,7 @@ def test_candidate_selection_metadata_is_required_for_new_batches():
 
 def test_unchanged_candidate_set_emits_audit_warning():
     item = {
-        "code": "510300",
+        "code": "510310",
         "status": "候场",
         "selected_from_pool_date": "2026-07-28",
         "last_qualified_date": "2026-07-28",
@@ -368,13 +400,13 @@ def test_unchanged_candidate_set_emits_audit_warning():
         "plant": [item],
         "candidate_selection": {
             "evaluation_date": "2026-07-28",
-            "selected_codes": ["510300"],
+            "selected_codes": ["510310"],
             "unchanged_from_previous": True,
             "rule_version": "a-candidate-v1",
         },
     }
-    pool_rows = [{"code": "510300", "theme": "宽基"}]
-    pool_rows.extend({"code": f"X{i:05d}", "theme": "行业"} for i in range(90))
+    items = json.loads((Path(__file__).resolve().parents[1] / "data/etf-universe.json").read_text())["items"]
+    pool_rows = [r for r in items if r["tier"] == "formal" and r["code"] not in {"588200", "159949", "159663", "159723", "515170", "563230"}]
     pool = {
         "evaluation_date": "2026-07-28",
         "summary": {"universe_count": 91},

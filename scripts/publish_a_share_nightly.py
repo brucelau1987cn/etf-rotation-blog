@@ -9,23 +9,24 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import time
 import urllib.request
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
 try:
     from a_share_nightly_contract import (
-        CATALOG_INPUT_FILES, GENERATED_PUBLIC_FILES, PUBLIC_VERIFY_FILES, SNAPSHOT_FILES,
-        STATE, file_hashes, nightly_content_files, nightly_lock, site_publish_lock,
+        CATALOG_INPUT_FILES, GENERATED_PUBLIC_FILES, PATH_SHADOW_FILE, PUBLIC_VERIFY_FILES, SNAPSHOT_FILES,
+        STATE, file_hashes, nightly_content_files, nightly_lock, require_publishable_kronos, site_publish_lock,
     )
 except ModuleNotFoundError:
     from scripts.a_share_nightly_contract import (
-        CATALOG_INPUT_FILES, GENERATED_PUBLIC_FILES, PUBLIC_VERIFY_FILES, SNAPSHOT_FILES,
-        STATE, file_hashes, nightly_content_files, nightly_lock, site_publish_lock,
+        CATALOG_INPUT_FILES, GENERATED_PUBLIC_FILES, PATH_SHADOW_FILE, PUBLIC_VERIFY_FILES, SNAPSHOT_FILES,
+        STATE, file_hashes, nightly_content_files, nightly_lock, require_publishable_kronos, site_publish_lock,
     )
 
 try:
@@ -44,6 +45,15 @@ except ModuleNotFoundError:
     )
 
 ROOT = Path(__file__).resolve().parents[1]
+if __package__:
+    from .kronos_pool_contract import decode_kronos_json, validate_kronos_snapshot
+    from .path_shadow_public_schema import validate_public_payload
+else:
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from scripts.kronos_pool_contract import decode_kronos_json, validate_kronos_snapshot
+    from scripts.path_shadow_public_schema import validate_public_payload
+
 CN = ZoneInfo("Asia/Shanghai")
 ALLOWED_STATIC = set(SNAPSHOT_FILES) | set(GENERATED_PUBLIC_FILES)
 
@@ -109,11 +119,49 @@ SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 PUBLISHABLE_STATUSES = {"prepared", "content_ready", "candidate_validated", "committed", "deploy_failed", "published"}
 
 
+def validate_kronos_evidence(manifest: dict, trade_date: str, digest: Any) -> list[str]:
+    status = manifest.get("kronos_status")
+    if "kronos_artifact" not in manifest:
+        # Compatible with existing v2 receipts; the ordinary hash checks still apply.
+        return [] if status in (None, "ok", "soft_fail") else ["invalid manifest Kronos status"]
+    evidence = manifest["kronos_artifact"]
+    if not isinstance(evidence, dict) or set(evidence) != {"state", "trade_date"}:
+        return ["invalid manifest Kronos artifact evidence"]
+    state, model_date = evidence["state"], evidence["trade_date"]
+    has_hash = isinstance(digest, str) and SHA256_RE.fullmatch(digest) is not None
+    if state in ("current", "lkg") and isinstance(model_date, str) and has_hash:
+        try:
+            dates_valid = (date.fromisoformat(model_date).isoformat() == model_date
+                           and date.fromisoformat(trade_date).isoformat() == trade_date)
+        except ValueError:
+            dates_valid = False
+        if dates_valid and ((state == "current" and status == "ok" and model_date == trade_date)
+                            or (state == "lkg" and status == "soft_fail" and model_date < trade_date)):
+            return []
+    if status == "soft_fail" and model_date is None:
+        if (state == "invalid" and has_hash) or (state in ("missing", "unreadable") and digest is None):
+            return []
+    return ["inconsistent manifest Kronos status, date or SHA-256 evidence"]
+
+
+def verify_kronos_bytes(state: dict[str, Any], raw: bytes) -> None:
+    if hashlib.sha256(raw).hexdigest() != state["snapshot_hashes"][PATH_SHADOW_FILE]:
+        raise RuntimeError("Kronos sidecar changed after prepare; rerun prepare")
+    try:
+        payload = decode_kronos_json(raw)
+        errors = validate_kronos_snapshot(payload, state["trade_date"]) + validate_public_payload(payload)
+    except (ValueError, RecursionError) as exc:
+        raise RuntimeError(f"Kronos sidecar invalid before publish, rerun prepare: {exc}") from exc
+    if errors:
+        raise RuntimeError("Kronos validation failed before publish, rerun prepare: " + "; ".join(errors[:5]))
+
+
 def validate_manifest(payload: Any) -> list[str]:
     errors: list[str] = []
     if not isinstance(payload, dict):
         return ["manifest must be an object"]
     status = payload.get("status")
+
     trade_date = payload.get("trade_date")
     if payload.get("version") != 2:
         errors.append("manifest version must be 2")
@@ -139,8 +187,15 @@ def validate_manifest(payload: Any) -> list[str]:
     hashes = payload.get("snapshot_hashes")
     if not isinstance(hashes, dict) or set(hashes) != expected_snapshots:
         errors.append("manifest snapshot_hashes must cover the exact snapshot contract")
-    elif any(not SHA256_RE.fullmatch(str(value)) for value in hashes.values()):
-        errors.append("manifest snapshot_hashes must contain SHA-256 values")
+    else:
+        errors.extend(validate_kronos_evidence(payload, trade_date, hashes[PATH_SHADOW_FILE]))
+        for path, value in hashes.items():
+            if path == PATH_SHADOW_FILE and value is None and "kronos_artifact" in payload:
+                # Only the typed absence states pass validate_kronos_evidence.
+                continue
+            if not isinstance(value, str) or not SHA256_RE.fullmatch(value):
+                errors.append("manifest snapshot_hashes must contain SHA-256 values")
+                break
     if payload.get("expected_stage") != "22:00夜间最终版":
         errors.append("manifest expected_stage is invalid")
     if status in {"candidate_validated", "committed", "deploy_failed", "published"}:
@@ -235,6 +290,15 @@ def verify_candidate_identity(state: dict[str, Any]) -> None:
         raise RuntimeError("candidate commit identity differs from the validated manifest")
     if candidate_file_hashes(commit) != state.get("public_hashes"):
         raise RuntimeError("candidate public file hashes differ from the validated manifest")
+    verify_candidate_kronos(state, commit)
+
+
+def verify_candidate_kronos(state: dict[str, Any], commit: str) -> None:
+    raw = subprocess.run(
+        ["git", "--no-replace-objects", "show", f"{commit}:{PATH_SHADOW_FILE}"], cwd=ROOT,
+        capture_output=True, check=True, timeout=30,
+    ).stdout
+    verify_kronos_bytes(state, raw)
 
 
 def verify_snapshot_hashes(state: dict[str, Any]) -> None:
@@ -430,6 +494,7 @@ def refresh_nightly_recommendations(env: dict[str, str]) -> None:
 
 def publish(state_path: Path = STATE, dry_run: bool = False, now: datetime | None = None) -> dict[str, Any]:
     state = load_state(state_path)
+    require_publishable_kronos(state)
     trade_date = state["trade_date"]
     current = (now or datetime.now(CN)).astimezone(CN)
     prepared_date = str(state.get("prepared_at") or "")[:10]
@@ -442,6 +507,12 @@ def publish(state_path: Path = STATE, dry_run: bool = False, now: datetime | Non
     if status == "published":
         return {"status": "idempotent", "trade_date": trade_date, "changed": []}
     recovery_statuses = {"candidate_validated", "committed", "deploy_failed"}
+    if status in {"prepared", "content_ready"} and "kronos_artifact" in state:
+        try:
+            raw = (ROOT / PATH_SHADOW_FILE).read_bytes()
+        except OSError as exc:
+            raise RuntimeError(f"Kronos sidecar unavailable; rerun prepare: {exc}") from exc
+        verify_kronos_bytes(state, raw)
     if status in recovery_statuses:
         verify_candidate_identity(state)
         if dry_run:
@@ -567,6 +638,7 @@ def publish(state_path: Path = STATE, dry_run: bool = False, now: datetime | Non
     if current_tree != candidate_tree:
         raise RuntimeError("nightly owned files changed during candidate validation")
     public_hashes = candidate_file_hashes(candidate)
+    verify_candidate_kronos(state, candidate)
     audit_payload = json.loads(
         (ROOT / "public/data/model-lab/a-share-research-audit.json").read_text(encoding="utf-8")
     )

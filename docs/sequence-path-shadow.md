@@ -22,7 +22,7 @@ Private append-only history remains under `data/local/` and is excluded from Git
 
 ## Frozen inference policy
 
-- 89 formal rotation ETFs
+- 89 formal rotation ETFs through the last published legacy edition (2026-12-01) and until the approved effective session; 95 from that finalized qfq session onward. The 91-rotation version is for isolated rehearsal.
 - qfq and final daily bars only
 - latest 256 bars; minimum 96 for newer ETFs
 - OHLC input
@@ -41,9 +41,20 @@ The nightly pipeline requires:
 - `production_role=display_and_audit_only`
 - final qfq formal-rotation basis
 - current trade date
-- 89/89 symbol coverage
-- five future sessions and five finite OHLC steps per symbol
+- full coverage for the finalized qfq session’s rotation universe (89/89 or 95/95 in production; 91/91 in rehearsal)
+- five strictly increasing ISO `YYYY-MM-DD` sessions after the model date, with matching dates and integer session numbers `1..5` in every item and finite OHLC values
 - exact symbol-set match with the formal rotation universe
 - strict recursive public schema with unknown and sensitive keys rejected
 
-The dashboard build and 21:50 preparation gate both validate the artifact. The publisher verifies the exact candidate commit tree and the deployed public-file hashes.
+Prepare records `kronos_status` and `kronos_artifact` in the v2 manifest. The sidecar hash identifies the exact bytes checked, including invalid bytes for diagnosis. A missing or unreadable sidecar has a null hash; the other five frozen snapshots still require SHA-256 values. A valid older snapshot is `lkg` with its original model date, and its bytes remain untouched.
+
+Nightly publication requires a current sidecar: `soft_fail` blocks handoff/publication even if content is marked ready. The current release contract has no no-sidecar publication mode. Regenerate a valid current snapshot and rerun prepare before publishing. The dashboard batch validator, also used by the ordinary stage publisher and CI, applies the same forecast checks alongside its existing pool and batch-date checks. The nightly publisher binds the validated model date and prepared hash to the candidate Git blob, including on recovery.
+
+
+The 21:20 chain dispatches `scripts/update_a_share_cache_nightly.py` with the
+system Python. The updater uses the dedicated Kronos Python, pins the inference
+session to the import receipt and read-only cache, then checks the written
+sidecar independently. The expanded-member import requires 96 eligible bars
+ending on that session. Inference consumes no more than 256 rows from one
+verified source per added member. The ordinary-stage dashboard gate uses the
+sidecar’s qfq date even when the dated premarket formal plan has already expanded.

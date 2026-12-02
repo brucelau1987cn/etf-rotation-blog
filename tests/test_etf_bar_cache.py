@@ -214,7 +214,7 @@ def test_local_baostock_history_uses_qfq_and_audited_source(monkeypatch):
         error_msg = ""
 
         def __init__(self):
-            self.rows = iter([["2026-09-14", "sh.510050", "2.8", "2.9", "2.7", "2.85", "100", "285"]])
+            self.rows = iter([["2026-09-14", "sh.510050", "2.8", "2.9", "2.7", "2.85", "100", "285", "2"]])
 
         def next(self):
             try:
@@ -567,7 +567,7 @@ def test_local_baostock_socket_has_a_finite_timeout(monkeypatch):
         error_msg = ""
 
         def __init__(self):
-            self.rows = iter([["2026-09-14", "sh.510050", "2.8", "2.9", "2.7", "2.85", "100", "285"]])
+            self.rows = iter([["2026-09-14", "sh.510050", "2.8", "2.9", "2.7", "2.85", "100", "285", "2"]])
 
         def next(self):
             try:

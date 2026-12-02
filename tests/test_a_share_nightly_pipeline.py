@@ -2,32 +2,45 @@ import hashlib
 import json
 import os
 import subprocess
-from datetime import datetime
+import sys
+from contextlib import nullcontext
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pytest
+from etf_pool_test_policy import etf_pool_rehearsal
 
 import scripts.prepare_a_share_nightly as prepare
 import scripts.publish_a_share_nightly as publish
+from scripts.check_a_share_nightly_publish_gate import check_publish_gate
+from scripts.path_shadow_public_schema import project_public_payload
 
 CN = ZoneInfo("Asia/Shanghai")
 
 
-def kronos_fixture(trade_date="2026-07-14", count=89):
-    future = ["2026-07-15", "2026-07-16", "2026-07-17", "2026-07-20", "2026-07-21"]
-    return {
+def kronos_fixture(trade_date="2026-07-14", count=89, *, symbols=None):
+    day = date.fromisoformat(trade_date)
+    candidates = [day + timedelta(days=i) for i in range(1, 10)]
+    future = [session.isoformat() for session in candidates if session.weekday() < 5][:5]
+    universe = Path(__file__).resolve().parents[1] / "data/etf-universe.json"
+    symbols = symbols if symbols is not None else [item["code"] for item in json.loads(universe.read_text())["items"]
+               if item["tier"] == "formal" and item["asset_layer"] == "rotation"
+               and item["code"] not in {"159663", "159723", "515170", "563230"}
+               and (trade_date >= "2026-11-30" or item["code"] not in {"159949", "588200"})]
+    return project_public_payload({
         "mode": "shadow_research_only", "production_weights_changed": False,
         "formal_signal_logic_changed": False, "production_role": "display_and_audit_only",
         "latest_trade_date": trade_date,
-        "data_basis": {"adjustment": "qfq", "is_final": True, "universe": "formal_rotation"},
+        "data_basis": {"adjustment": "qfq", "is_final": True, "universe": "formal_rotation", "expected_symbols": count},
         "forecast_definition": {"horizon_sessions": 5, "future_sessions": future},
-        "coverage": {"expected_symbols": count, "predicted_symbols": count},
+        "coverage": {"expected_symbols": count, "predicted_symbols": count, "minimum_history_bars": 256},
         "items": [{
-            "symbol": f"{510000 + index}", "as_of": trade_date,
-            "steps": [{"open": 4.0, "high": 4.1, "low": 3.9, "close": 4.02} for _ in future],
-        } for index in range(count)],
-    }
+            "symbol": symbol, "as_of": trade_date, "history_bars": 256,
+            "steps": [{"session": i, "date": day, "open": 4.0, "high": 4.1, "low": 3.9, "close": 4.02}
+                      for i, day in enumerate(future, 1)],
+        } for symbol in symbols[:count]],
+    })
 
 
 def research_audit_fixture(trade_date="2026-07-14", pool_rows=0):
@@ -95,6 +108,7 @@ def test_prepare_writes_manifest_for_valid_gate(tmp_path, monkeypatch):
     assert set(result["snapshot_hashes"]) == set(result["snapshot_files"])
     assert result["base_commit"] == "a" * 40
     assert result["macro_refresh"]["status"] == "ok"
+    assert result["kronos_status"] == "ok"
     assert "public/data/etf-garden-backtest.json" in publish.ALLOWED_STATIC
     assert "public/data/a-compass-dashboard.json" in publish.ALLOWED_STATIC
     assert "public/data/catalog.json" in publish.ALLOWED_STATIC
@@ -234,15 +248,24 @@ def test_prepare_nontrading_day_preserves_any_valid_v2_manifest(tmp_path, monkey
     assert json.loads(state.read_text()) == existing
 
 
-def test_prepare_soft_checks_invalid_kronos_snapshot(tmp_path, monkeypatch):
+@pytest.mark.parametrize("scenario,status,warning", [
+    ("fresh", "ok", None),
+    ("old-lkg", "soft_fail", "latest_trade_date"),
+    ("short", "soft_fail", "91/91"),
+    ("substituted", "soft_fail", "membership"),
+    ("duplicate", "soft_fail", "duplicate symbols"),
+    ("wrong-count-type", "soft_fail", "91/91"),
+])
+def test_prepare_kronos_cutover_is_a_soft_check(tmp_path, monkeypatch, scenario, status, warning, etf_pool_rehearsal):
+    day = "2026-11-30"
     monkeypatch.setattr(prepare, "ROOT", tmp_path)
-    monkeypatch.setattr(prepare, "generate_research_audit", lambda *_: (research_audit_fixture(), None))
+    monkeypatch.setattr(prepare, "generate_research_audit", lambda *_: (research_audit_fixture(day), None))
     monkeypatch.setattr(prepare, "validate_research_audit", lambda errors, audit, backtest, pool: audit.get("dataset", {}))
     monkeypatch.setattr(prepare, "generate_macro_snapshot", lambda: {"status": "ok"})
     monkeypatch.setattr(prepare, "git_head", lambda: "a" * 40)
     (tmp_path / "public/data/model-lab").mkdir(parents=True)
     (tmp_path / "public/data/etf-garden-pool.json").write_text(json.dumps({
-        "latest_trade_date": "2026-07-14", "summary": {"valid_count": 91}
+        "latest_trade_date": day, "summary": {"valid_count": 93}
     }))
     (tmp_path / "public/data/etf-garden-backtest.json").write_text(json.dumps({"records": []}))
     (tmp_path / "public/data/model-lab/a-share-shadow.json").write_text(json.dumps({
@@ -250,13 +273,134 @@ def test_prepare_soft_checks_invalid_kronos_snapshot(tmp_path, monkeypatch):
         "signal_enhancement": {"formal_signal_logic_changed": False, "production_role": "shadow_filter_and_audit_only", "coverage": {"symbols_at_least_260": 89}},
         "pattern_research": {"mode": "shadow_research_only", "production_change_allowed": False, "production_weights_changed": False, "formal_signal_logic_changed": False, "coverage": {"requested": 89, "evaluated": 89, "rps_evaluated": 89, "unavailable": 0}, "items": [{} for _ in range(89)]}
     }))
-    invalid = kronos_fixture(count=88)
-    (tmp_path / "public/data/model-lab/a-share-path-shadow.json").write_text(json.dumps(invalid))
-    write_macro_fixture(tmp_path)
-    monkeypatch.setattr(prepare, "run_json", lambda command: {"decision": "run", "qfq_date": "2026-07-14"})
-    result = prepare.prepare(now=datetime(2026, 7, 14, 21, 50, tzinfo=CN), state_path=tmp_path / "state.json")
+    snapshot = kronos_fixture(day, 89 if scenario == "short" else 91)
+    if scenario == "old-lkg":
+        snapshot = kronos_fixture("2026-11-27")
+    elif scenario == "substituted":
+        next(row for row in snapshot["items"] if row["symbol"] == "588200")["symbol"] = "588999"
+    elif scenario == "duplicate":
+        snapshot["items"][0]["symbol"] = snapshot["items"][1]["symbol"]
+    elif scenario == "wrong-count-type":
+        snapshot["coverage"]["expected_symbols"] = 91.0
+    shadow_path = tmp_path / "public/data/model-lab/a-share-path-shadow.json"
+    shadow_path.write_text(json.dumps(snapshot))
+    before = shadow_path.read_bytes()
+    write_macro_fixture(tmp_path, day)
+    monkeypatch.setattr(prepare, "run_json", lambda command: {"decision": "run", "qfq_date": day})
+    result = prepare.prepare(now=datetime(2026, 11, 30, 22, 0, tzinfo=CN), state_path=tmp_path / "state.json")
     assert result["status"] == "prepared"
-    assert any("89/89" in warning for warning in result["warnings"])
+    assert result["kronos_status"] == status
+    assert shadow_path.read_bytes() == before
+    assert publish.validate_manifest(result) == []
+    if warning:
+        assert any(warning in message for message in result["warnings"])
+    else:
+        assert result["warnings"] == []
+        assert result["kronos_artifact"] == {"state": "current", "trade_date": day}
+        monkeypatch.setattr(publish, "ROOT", tmp_path)
+        publish.verify_snapshot_hashes(result)
+        publish.verify_kronos_bytes(result, before)
+
+
+@pytest.mark.parametrize("defect,raw,warning", [
+    ("invalid", b"{", "invalid JSON"),
+    ("invalid", b"\xff", "invalid JSON"),
+    ("invalid", b'{"mode":NaN}', "invalid JSON"),
+    ("missing", None, "missing"),
+    ("lkg", None, "retained as LKG"),
+], ids=["bad-json", "bad-utf8", "nonstandard-json", "missing", "old-lkg"])
+def test_prepare_actual_entry_soft_fails_and_blocks_final_publish(tmp_path, monkeypatch, defect, raw, warning, etf_pool_rehearsal):
+    monkeypatch.setattr(prepare, "ROOT", tmp_path)
+    monkeypatch.setattr(prepare, "generate_research_audit", lambda *_: (research_audit_fixture("2026-11-30"), None))
+    monkeypatch.setattr(prepare, "validate_research_audit", lambda *args: None)
+    monkeypatch.setattr(prepare, "generate_macro_snapshot", lambda: {"status": "ok"})
+    monkeypatch.setattr(prepare, "git_head", lambda: "a" * 40)
+    (tmp_path / "public/data/model-lab").mkdir(parents=True)
+    (tmp_path / "public/data/etf-garden-pool.json").write_text(json.dumps({
+        "latest_trade_date": "2026-11-30", "summary": {"valid_count": 93}
+    }))
+    (tmp_path / "public/data/etf-garden-backtest.json").write_text(json.dumps({"records": []}))
+    (tmp_path / "public/data/model-lab/a-share-shadow.json").write_text(json.dumps({
+        "mode": "shadow_research_only", "production_weights_changed": False, "rotation_universe_count": 89,
+        "signal_enhancement": {"formal_signal_logic_changed": False, "production_role": "shadow_filter_and_audit_only", "coverage": {"symbols_at_least_260": 89}},
+        "pattern_research": {"mode": "shadow_research_only", "production_change_allowed": False, "production_weights_changed": False, "formal_signal_logic_changed": False, "coverage": {"requested": 89, "evaluated": 89, "rps_evaluated": 89, "unavailable": 0}, "items": [{} for _ in range(89)]}
+    }))
+    sidecar = tmp_path / "public/data/model-lab/a-share-path-shadow.json"
+    if defect == "lkg":
+        raw = json.dumps(kronos_fixture("2026-11-27")).encode()
+    if raw is not None:
+        sidecar.write_bytes(raw)
+    write_macro_fixture(tmp_path, "2026-11-30")
+    monkeypatch.setattr(prepare, "run_json", lambda command: {"decision": "run", "qfq_date": "2026-11-30"})
+
+    state = tmp_path / "state.json"
+    monkeypatch.setattr(prepare, "nightly_lock", nullcontext)
+    monkeypatch.setattr(prepare, "site_publish_lock", nullcontext)
+    monkeypatch.setattr(prepare, "ensure_current_main", lambda: None)
+    monkeypatch.setattr(sys, "argv", ["prepare_a_share_nightly.py", "--state", str(state),
+                                      "--now", "2026-11-30T22:00:00+08:00"])
+    assert prepare.main() == 0
+    result = json.loads(state.read_bytes())
+
+    assert result["status"] == "prepared"
+    assert result["kronos_status"] == "soft_fail"
+    assert any("kronos soft-check" in message and warning in message for message in result["warnings"])
+    assert (sidecar.read_bytes() if sidecar.exists() else None) == raw
+    assert result["snapshot_hashes"][prepare.PATH_SHADOW_FILE] == (hashlib.sha256(raw).hexdigest() if raw is not None else None)
+    assert result["kronos_artifact"] == {"state": defect, "trade_date": "2026-11-27" if defect == "lkg" else None}
+
+    result.update(status="content_ready", phase="content_ready")
+    state.write_text(json.dumps(result))
+    frozen = state.read_bytes()
+    assert publish.load_state(state) == result
+    now = datetime(2026, 11, 30, 22, 30, tzinfo=CN)
+    monkeypatch.setattr(publish, "sync_remote", lambda **_: pytest.fail("publish accessed remote"))
+    with pytest.raises(RuntimeError, match=f"Kronos.*{defect}.*rerun prepare"):
+        check_publish_gate(state, now)
+    with pytest.raises(RuntimeError, match=f"Kronos.*{defect}.*rerun prepare"):
+        publish.publish(state, now=now)
+    assert state.read_bytes() == frozen
+    assert (sidecar.read_bytes() if sidecar.exists() else None) == raw
+
+    # Soft-fail cannot weaken the five other snapshot hash requirements.
+    result["snapshot_hashes"][prepare.DEPLOYMENT_MARKER_FILE] = None
+    assert any("SHA-256" in error for error in publish.validate_manifest(result))
+
+
+@pytest.mark.parametrize("state,model_day,digest,status", [
+    ("lkg", "2026-07-14", "0" * 64, "soft_fail"),
+    ("lkg", "2026-07-13", "0" * 64, "ok"),
+    ("current", "2026-07-13", "0" * 64, "ok"),
+    ("current", "2026-07-14", None, "ok"),
+    ("missing", None, "0" * 64, "soft_fail"),
+    ("invalid", "2026-07-14", "0" * 64, "soft_fail"),
+])
+def test_manifest_kronos_evidence_rejects_inconsistent_states(state, model_day, digest, status):
+    manifest = prepared_state()
+    manifest["kronos_status"] = status
+    manifest["kronos_artifact"] = {"state": state, "trade_date": model_day}
+    manifest["snapshot_hashes"][prepare.PATH_SHADOW_FILE] = digest
+    assert any("Kronos" in error for error in publish.validate_manifest(manifest))
+
+
+@pytest.mark.parametrize("raw", [None, b"{", b'{"latest_trade_date":"2026-11-27"}'])
+def test_publish_rechecks_kronos_before_remote_access(tmp_path, monkeypatch, raw):
+    manifest = prepared_state()
+    manifest.update(status="content_ready", phase="content_ready", kronos_status="ok",
+                    kronos_artifact={"state": "current", "trade_date": manifest["trade_date"]})
+    sidecar = tmp_path / prepare.PATH_SHADOW_FILE
+    if raw is not None:
+        sidecar.parent.mkdir(parents=True)
+        sidecar.write_bytes(raw)
+        manifest["snapshot_hashes"][prepare.PATH_SHADOW_FILE] = hashlib.sha256(raw).hexdigest()
+    state = tmp_path / "state.json"
+    state.write_text(json.dumps(manifest))
+    frozen = state.read_bytes()
+    monkeypatch.setattr(publish, "ROOT", tmp_path)
+    monkeypatch.setattr(publish, "sync_remote", lambda **_: pytest.fail("publish accessed remote"))
+    with pytest.raises(RuntimeError, match="Kronos.*rerun prepare"):
+        publish.publish(state, now=datetime(2026, 7, 14, 22, 30, tzinfo=CN))
+    assert state.read_bytes() == frozen
 
 
 def test_macro_snapshot_validation_requires_all_dimensions_and_finite_values():
@@ -856,6 +1000,8 @@ def test_candidate_identity_rejects_tree_and_public_hash_tampering(tmp_path, mon
         path = tmp_path / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(f"{relative}:base\n")
+    sidecar = tmp_path / prepare.PATH_SHADOW_FILE
+    sidecar.write_text(json.dumps(kronos_fixture()))
     subprocess.run(["git", "add", "."], cwd=tmp_path, check=True)
     subprocess.run(["git", "commit", "-qm", "base"], cwd=tmp_path, check=True)
     base = subprocess.run(
@@ -868,11 +1014,20 @@ def test_candidate_identity_rejects_tree_and_public_hash_tampering(tmp_path, mon
     candidate, tree = publish.create_candidate_commit([changed], "candidate")
     state = {
         "commit": candidate,
-        "base_commit": base,
         "candidate_tree": tree,
+        "base_commit": base,
         "public_hashes": publish.candidate_file_hashes(candidate),
+        "trade_date": "2026-07-14",
+        "kronos_artifact": {"state": "current", "trade_date": "2026-07-14"},
+        "snapshot_hashes": {prepare.PATH_SHADOW_FILE: hashlib.sha256(sidecar.read_bytes()).hexdigest()},
     }
+    # Recovery verifies the candidate's frozen blob even if the worktree moved on.
+    sidecar.write_bytes(b"{")
     publish.verify_candidate_identity(state)
+    legacy_state = {key: value for key, value in state.items() if key != "kronos_artifact"}
+    publish.verify_candidate_identity(legacy_state)
+    with pytest.raises(RuntimeError, match="Kronos sidecar changed after prepare"):
+        publish.verify_candidate_identity({**legacy_state, "snapshot_hashes": {prepare.PATH_SHADOW_FILE: "0" * 64}})
     with pytest.raises(RuntimeError, match="identity differs"):
         publish.verify_candidate_identity({**state, "candidate_tree": "f" * 40})
     bad_hashes = dict(state["public_hashes"])

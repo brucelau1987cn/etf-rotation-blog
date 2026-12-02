@@ -24,7 +24,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-ROOT = Path("/root/projects/etf-rotation-blog")
+ROOT = Path(__file__).resolve().parents[1]
 HERMES_SCRIPTS = Path("/root/.hermes/scripts")
 BAOSTOCK_PYTHON = "/usr/bin/python3"
 STATE_DIR = Path("/root/.hermes/state")
@@ -54,7 +54,7 @@ STAGE_LABELS = {
 
 STAGES = {
     "precheck": [sys.executable, str(HERMES_SCRIPTS / "precheck_a_share_nightly.py")],
-    "cache": [sys.executable, str(HERMES_SCRIPTS / "update_a_share_cache_nightly.py")],
+    "cache": [BAOSTOCK_PYTHON, str(ROOT / "scripts/update_a_share_cache_nightly.py")],
     "fundamental-shadow": [
         BAOSTOCK_PYTHON, str(ROOT / "scripts/a_share_fundamental_shadow.py"),
         "--workers", "4", "--write",

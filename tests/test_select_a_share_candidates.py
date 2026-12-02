@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -169,8 +170,10 @@ def test_apply_selection_replaces_entire_plant_array():
         "plant": [{"code": "STALE1", "status": "候场"}],
         "harvest": [],
     }
-    rows = [row("LIVE01", score=72, rank=1, theme="中药")]
-    rows.extend(row(f"WEAK{i:02d}", score=30, rank=90, strength="D", momentum=False) for i in range(90))
+    items = json.loads((ROOT / "data/etf-universe.json").read_text())["items"]
+    rows = [dict(row(item["code"], score=30, rank=90, strength="D", momentum=False), **item)
+            for item in items if item["tier"] == "formal" and item["code"] not in {"588200", "159949", "159663", "159723", "515170", "563230"}]
+    rows[0] = {**rows[0], **row("510050", score=72, rank=1, theme="中药")}
     pool = {
         "evaluation_date": "2026-07-28",
         "summary": {"universe_count": 91},
@@ -179,8 +182,8 @@ def test_apply_selection_replaces_entire_plant_array():
 
     result = mod.apply_selection(recommendations, pool, limit=3)
 
-    assert [item["code"] for item in result["plant"]] == ["LIVE01"]
-    assert result["candidate_selection"]["selected_codes"] == ["LIVE01"]
+    assert [item["code"] for item in result["plant"]] == ["510050"]
+    assert result["candidate_selection"]["selected_codes"] == ["510050"]
     assert result["candidate_selection"]["rule_version"] == mod.RULE_VERSION
 
 

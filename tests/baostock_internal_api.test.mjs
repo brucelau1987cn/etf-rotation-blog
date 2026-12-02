@@ -137,6 +137,21 @@ test('qfq fetches a small normalized OHLCV batch with explicit options', async (
   assert.match(response.headers.get('cache-control'), /^private, max-age=300/);
 });
 
+test('qfq caller can request upstream adjustflag evidence', async () => {
+  const path = '/api/internal/v1/baostock/qfq?symbols=159949.SZ&start=2026-11-27&end=2026-11-27&fields=date,close,adjustflag';
+  for (const [flag, expected] of [['2', 200], ['3', 502]]) {
+    const response = await handleBaoStockInternal(context(path), {
+      fetchKlineImpl: async (symbol, options) => {
+        assert.equal(symbol, 'sz.159949');
+        assert.deepEqual(options.fields, ['date', 'close', 'adjustflag']);
+        return [{ date: '2026-11-27', close: '1.108', adjustflag: flag }];
+      },
+    });
+    assert.equal(response.status, expected);
+    if (expected === 200) assert.equal((await response.json()).results[0].records[0].adjustflag, '2');
+  }
+});
+
 test('qfq opens BaoStock sessions sequentially within a batch', async () => {
   let active = 0;
   let maxActive = 0;

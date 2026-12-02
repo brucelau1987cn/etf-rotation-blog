@@ -176,9 +176,14 @@ def test_gate_main_uses_chain_proof_with_mocked_files_and_providers(tmp_path, mo
     write(gate.NIGHTLY_CHAIN_READY, ready_receipt())
     write(gate.NIGHTLY_STATUS, {"requested_stage": "precheck", "ok": True})
     pool = tmp_path / "pool.json"
-    write(pool, {"summary": {"universe_count": 91, "valid_count": 91}})
+    from test_formal_etf_pool_cutover import pool_snapshot
+    payload = pool_snapshot(DAY, 91)
+    payload["latest_trade_date"] = DAY
+    for row in payload["all_rows"]:
+        row["date"] = DAY
+    write(pool, payload)
     monkeypatch.setattr(gate, "POOL", pool)
-    monkeypatch.setattr(gate, "qfq_state", lambda: (DAY, 91))
+    monkeypatch.setattr(gate, "qfq_state", lambda requested: (requested, 91))
     monkeypatch.setattr(gate, "quote_timestamp", lambda: "20261120150000")
     monkeypatch.setattr(gate, "read_article_stage", lambda day: "14:30尾盘操作版")
     monkeypatch.setattr(gate, "is_trading_day", lambda day: (True, "mock_calendar"))

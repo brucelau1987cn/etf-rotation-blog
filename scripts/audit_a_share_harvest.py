@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Requalify tracked A-share harvest items against the current formal 91-row pool."""
+"""Requalify tracked A-share harvest items against the current formal pool."""
 from __future__ import annotations
 
 import argparse
@@ -11,11 +11,16 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+if __package__:
+    from . import formal_etf_pool
+else:
+    import formal_etf_pool
+
 ROOT = Path(__file__).resolve().parents[1]
 RECOMMENDATIONS = ROOT / "public/data/garden-recommendations.json"
 POOL = ROOT / "public/data/etf-garden-pool.json"
 RULE_VERSION = "a-share-harvest-audit-v1"
-EXPECTED_POOL_SIZE = 91
+
 
 
 def finite(value: Any) -> float | None:
@@ -57,11 +62,16 @@ def apply_harvest_audit(recommendations: dict[str, Any], pool: dict[str, Any]) -
     rows = pool.get("all_rows")
     raw_summary = pool.get("summary")
     summary: dict[str, Any] = raw_summary if isinstance(raw_summary, dict) else {}
-    if not isinstance(rows, list) or len(rows) != EXPECTED_POOL_SIZE or summary.get("universe_count") != EXPECTED_POOL_SIZE:
-        raise RuntimeError("harvest audit requires the complete 91-row formal pool")
-    pool_date = str(pool.get("evaluation_date") or pool.get("latest_trade_date") or "")
+    try:
+        pool_date = formal_etf_pool.snapshot_date(pool)
+        formal_etf_pool.require_pool_rows(rows, summary.get("universe_count"), formal_etf_pool.expected_pool_size(pool_date))
+        if pool_date and (formal_etf_pool.active_new_members(pool_date) or "latest_trade_date" in pool):
+            formal_etf_pool.require_price_evidence(pool, pool_date)
+    except ValueError as exc:
+        raise RuntimeError(f"harvest audit: {exc}") from exc
     if not pool_date or str(recommendations.get("date") or "") != pool_date:
         raise RuntimeError("harvest audit requires recommendation and pool dates to match")
+    assert isinstance(rows, list)  # checked by require_pool_rows
     row_map = {str(row.get("code") or ""): row for row in rows if isinstance(row, dict)}
     source = recommendations.get("harvest")
     if not isinstance(source, list):

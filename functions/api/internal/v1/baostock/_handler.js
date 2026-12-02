@@ -3,7 +3,7 @@ import { baoStockSecCode, fetchCalendarFromBaoStock, fetchKlineFromBaoStock } fr
 const MAX_SYMBOLS = 5;
 const MAX_DATE_SPAN_DAYS = 366;
 const DEFAULT_FIELDS = ['date', 'code', 'open', 'high', 'low', 'close', 'volume', 'amount', 'turn', 'tradestatus'];
-const ALLOWED_FIELDS = new Set(DEFAULT_FIELDS);
+const ALLOWED_FIELDS = new Set([...DEFAULT_FIELDS, 'adjustflag']);
 const SYMBOL_RE = /^(?:(?:sh|sz)\.\d{6}|\d{6}(?:\.(?:sh|sz))?)$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -94,6 +94,9 @@ function normalizeKlineRecords(rows, fields, range) {
       throw new Error('invalid tradestatus');
     }
 
+    if (Object.hasOwn(row, 'adjustflag') && row.adjustflag !== '2' && row.adjustflag !== 2) {
+      throw new Error('invalid qfq adjustflag');
+    }
     const result = { ...row };
     for (const field of ['open', 'high', 'low', 'close', 'volume', 'amount', 'turn']) {
       if (!Object.hasOwn(result, field)) continue;

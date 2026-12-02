@@ -9,9 +9,9 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 try:
-    from a_share_nightly_contract import STATE
+    from a_share_nightly_contract import STATE, require_publishable_kronos
 except ModuleNotFoundError:
-    from scripts.a_share_nightly_contract import STATE
+    from scripts.a_share_nightly_contract import STATE, require_publishable_kronos
 
 
 CN = ZoneInfo("Asia/Shanghai")
@@ -40,6 +40,7 @@ def check_publish_gate(state_path: Path = STATE, now: datetime | None = None) ->
             "nightly publish gate requires current date; "
             f"trade_date={trade_date!r} prepared_date={prepared_date!r} current={today!r}"
         )
+    require_publishable_kronos(payload)
     return {"status": "ok", "trade_date": trade_date, "manifest_status": status}
 
 

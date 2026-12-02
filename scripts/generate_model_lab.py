@@ -19,6 +19,11 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
+if __package__:
+    from .formal_etf_pool import expected_pool_size, formal_rows_at, require_pool_rows
+else:
+    from formal_etf_pool import expected_pool_size, formal_rows_at, require_pool_rows
+
 DEFAULT_DB = ROOT / "data/local/etf-compass.db"
 DEFAULT_OUT = ROOT / "public/data/model-lab/a-share-shadow.json"
 DEFAULT_HISTORY = ROOT / "data/local/model-lab/a-share-shadow-history.jsonl"
@@ -596,10 +601,15 @@ def generate(db_path: Path, out_path: Path, history_path: Path, limit: int = 320
     universe_path = ROOT / "data/etf-universe.json"
     if universe_path.exists():
         universe = json.loads(universe_path.read_text(encoding="utf-8"))
-        rotation_codes = {x["code"] for x in universe["items"] if x["tier"] == "formal" and x["asset_layer"] == "rotation"}
-        defense_codes = {x["code"] for x in universe["items"] if x["tier"] == "formal" and x["asset_layer"] == "defense"}
         if db_path.resolve() == DEFAULT_DB.resolve():
-            formal_count = universe["counts"]["formal"]
+            day = max((metric["trade_date"] for metric in metrics.values()), default=None)
+            if day is None:
+                raise ValueError("model-lab has no finalized qfq session")
+            formal = formal_rows_at([row for row in universe["items"] if row["tier"] == "formal"], day)
+            formal_count = expected_pool_size(day)
+            require_pool_rows(formal, len(formal), formal_count, config=True)
+            rotation_codes = {row["code"] for row in formal if row["asset_layer"] == "rotation"}
+            defense_codes = {row["code"] for row in formal if row["asset_layer"] == "defense"}
             defense_monitor = [
                 {"symbol": symbol, "name": names.get(symbol, symbol), **metrics[symbol]}
                 for symbol in sorted(set(metrics) & defense_codes)

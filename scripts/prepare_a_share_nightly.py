@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import os
 import subprocess
+import sys
 import tempfile
 from datetime import datetime
 from pathlib import Path
@@ -29,6 +31,15 @@ except ModuleNotFoundError:  # imported as scripts.prepare_a_share_nightly in te
 
 ROOT = Path(__file__).resolve().parents[1]
 CN = ZoneInfo("Asia/Shanghai")
+
+if __package__:
+    from .kronos_pool_contract import decode_kronos_json, is_iso_date, validate_kronos_snapshot
+    from .path_shadow_public_schema import validate_public_payload
+else:
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from scripts.kronos_pool_contract import decode_kronos_json, is_iso_date, validate_kronos_snapshot
+    from scripts.path_shadow_public_schema import validate_public_payload
 
 
 def run_json(command: list[str]) -> dict:
@@ -54,6 +65,35 @@ def atomic_write(path: Path, payload: dict) -> None:
     finally:
         if os.path.exists(temporary):
             os.unlink(temporary)
+
+
+def check_kronos_sidecar(path: Path, trade_date: str | None) -> tuple[str, str | None, str | None, list[str]]:
+    """Return artifact state, validated model date, byte hash and diagnostics."""
+    try:
+        raw = path.read_bytes()
+    except FileNotFoundError:
+        return "missing", None, None, ["Kronos sidecar missing"]
+    except OSError as exc:
+        return "unreadable", None, None, [f"Kronos sidecar unreadable: {exc}"]
+    digest = hashlib.sha256(raw).hexdigest()
+    try:
+        payload = decode_kronos_json(raw)
+    except (ValueError, RecursionError) as exc:
+        return "invalid", None, digest, [f"Kronos sidecar invalid JSON: {exc}"]
+    model_date = payload.get("latest_trade_date")
+    historical = is_iso_date(model_date) and is_iso_date(trade_date) and model_date < trade_date
+    errors = validate_kronos_snapshot(payload, model_date if historical else trade_date)
+    try:
+        errors.extend(validate_public_payload(payload))
+    except RecursionError:
+        errors.append("Kronos public payload exceeds validation depth")
+    if errors:
+        return "invalid", None, digest, errors
+    if historical:
+        return "lkg", model_date, digest, [
+            f"Kronos latest_trade_date {model_date} differs from gate qfq_date {trade_date}; retained as LKG",
+        ]
+    return "current", model_date, digest, []
 
 
 def git_head() -> str:
@@ -160,38 +200,6 @@ def validate_macro_snapshot(payload: dict, trade_date: str | None) -> list[str]:
     return errors
 
 
-def validate_kronos_snapshot(payload: dict, trade_date: str | None) -> list[str]:
-    errors = []
-    if payload.get("mode") != "shadow_research_only" or payload.get("production_weights_changed") is not False:
-        errors.append("Kronos snapshot must remain shadow_research_only with unchanged production weights")
-    if payload.get("formal_signal_logic_changed") is not False or payload.get("production_role") != "display_and_audit_only":
-        errors.append("Kronos snapshot must remain display-and-audit only")
-    if payload.get("latest_trade_date") != trade_date:
-        errors.append("Kronos latest_trade_date differs from gate qfq_date")
-    basis = payload.get("data_basis") or {}
-    if basis.get("adjustment") != "qfq" or basis.get("is_final") is not True or basis.get("universe") != "formal_rotation":
-        errors.append("Kronos snapshot requires final qfq formal_rotation data")
-    definition = payload.get("forecast_definition") or {}
-    if definition.get("horizon_sessions") != 5 or len(definition.get("future_sessions") or []) != 5:
-        errors.append("Kronos snapshot requires five future sessions")
-    coverage = payload.get("coverage") or {}
-    items = payload.get("items") or []
-    if coverage.get("expected_symbols") != 89 or coverage.get("predicted_symbols") != 89 or len(items) != 89:
-        errors.append("Kronos snapshot requires 89/89 coverage")
-    symbols = [item.get("symbol") for item in items if isinstance(item, dict)]
-    if len(symbols) != len(set(symbols)):
-        errors.append("Kronos snapshot contains duplicate symbols")
-    for item in items:
-        if not isinstance(item, dict) or item.get("as_of") != trade_date or len(item.get("steps") or []) != 5:
-            errors.append("Kronos snapshot contains stale or malformed items")
-            break
-        values = [step.get(field) for step in item["steps"] for field in ("open", "high", "low", "close")]
-        if any(not isinstance(value, (int, float)) or not math.isfinite(value) for value in values):
-            errors.append("Kronos snapshot contains non-finite predictions")
-            break
-    return errors
-
-
 def prepare(now: datetime | None = None, state_path: Path = STATE) -> dict:
     current = now or datetime.now(CN)
     gate_command = ["python3", "scripts/check_a_share_cron_gate.py", "--stage", "22:00"]
@@ -226,8 +234,7 @@ def prepare(now: datetime | None = None, state_path: Path = STATE) -> dict:
     pool = json.loads((ROOT / "public/data/etf-garden-pool.json").read_text(encoding="utf-8"))
     backtest = json.loads((ROOT / "public/data/etf-garden-backtest.json").read_text(encoding="utf-8"))
     shadow = json.loads((ROOT / "public/data/model-lab/a-share-shadow.json").read_text(encoding="utf-8"))
-    kronos_path = ROOT / PATH_SHADOW_FILE
-    kronos = json.loads(kronos_path.read_text(encoding="utf-8")) if kronos_path.exists() else {}
+
     research_audit: dict = {}
     errors = []
     warnings: list[str] = []
@@ -281,8 +288,11 @@ def prepare(now: datetime | None = None, state_path: Path = STATE) -> dict:
         errors.append("pool latest_trade_date differs from gate qfq_date")
     if int((pool.get("summary") or {}).get("valid_count") or 0) < 82:
         errors.append("formal pool valid coverage below 82")
-    # Kronos is display/audit-only research sidecar: soft-check, never block main publish.
-    kronos_errors = validate_kronos_snapshot(kronos, gate.get("qfq_date"))
+    # Soft-check at prepare only. The final release requires a current sidecar.
+    kronos_state, kronos_date, kronos_hash, kronos_errors = check_kronos_sidecar(
+        ROOT / PATH_SHADOW_FILE, gate.get("qfq_date"),
+    )
+
     if kronos_errors:
         warnings.extend([f"kronos soft-check: {item}" for item in kronos_errors])
     macro_generation: dict = {}
@@ -344,7 +354,10 @@ def prepare(now: datetime | None = None, state_path: Path = STATE) -> dict:
         "expected_stage": "22:00夜间最终版",
         "content_files": list(nightly_content_files(trade_date)),
         "snapshot_files": list(SNAPSHOT_FILES),
-        "snapshot_hashes": file_hashes(ROOT, SNAPSHOT_FILES),
+        "snapshot_hashes": {
+            **file_hashes(ROOT, (path for path in SNAPSHOT_FILES if path != PATH_SHADOW_FILE)),
+            PATH_SHADOW_FILE: kronos_hash,
+        },
         "macro_refresh": {
             "status": macro_generation.get("status"),
             "headwind_level": macro_generation.get("headwind_level"),
@@ -353,6 +366,7 @@ def prepare(now: datetime | None = None, state_path: Path = STATE) -> dict:
         },
         "warnings": warnings,
         "kronos_status": "ok" if not kronos_errors else "soft_fail",
+        "kronos_artifact": {"state": kronos_state, "trade_date": kronos_date},
     }
     atomic_write(state_path, payload)
     return payload

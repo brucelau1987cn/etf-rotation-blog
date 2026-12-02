@@ -8,18 +8,27 @@ candidate proves current-day eligibility again.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 import tempfile
 from pathlib import Path
 from typing import Any
 
+if __package__:
+    from . import formal_etf_pool
+else:
+    spec = importlib.util.spec_from_file_location("_selector_formal_etf_pool", Path(__file__).with_name("formal_etf_pool.py"))
+    assert spec is not None and spec.loader is not None
+    formal_etf_pool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(formal_etf_pool)
+
 ROOT = Path(__file__).resolve().parents[1]
 RECOMMENDATIONS = ROOT / "public/data/garden-recommendations.json"
 POOL = ROOT / "public/data/etf-garden-pool.json"
 RULE_VERSION = "a-candidate-v1"
 DEFAULT_LIMIT = 3
-EXPECTED_FORMAL_POOL = 91
+
 CONTINUITY_BONUS = 1.5
 DEFENSIVE_THEME_TOKENS = ("银行", "红利", "低波", "现金流", "国债", "债券", "货币")
 
@@ -154,7 +163,7 @@ def select_candidates(
     pool: dict[str, Any], previous_items: list[dict[str, Any]], limit: int = DEFAULT_LIMIT,
     excluded_codes: set[str] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    evaluation_date = str(pool.get("evaluation_date") or pool.get("latest_trade_date") or "")
+    evaluation_date = formal_etf_pool.snapshot_date(pool)
     if not evaluation_date:
         raise ValueError("pool evaluation date is missing")
     rows = pool.get("all_rows")
@@ -209,16 +218,17 @@ def select_candidates(
 
 def apply_selection(recommendations: dict[str, Any], pool: dict[str, Any], limit: int = DEFAULT_LIMIT) -> dict[str, Any]:
     result = json.loads(json.dumps(recommendations, ensure_ascii=False))
-    evaluation_date = str(pool.get("evaluation_date") or pool.get("latest_trade_date") or "")
+    evaluation_date = formal_etf_pool.snapshot_date(pool)
+    if evaluation_date is None:
+        raise ValueError("pool evaluation_date is missing")
     if str(result.get("date") or "") != evaluation_date:
         raise ValueError(f"recommendation/pool date mismatch: {result.get('date')!r} != {evaluation_date!r}")
     rows = pool.get("all_rows")
-    universe_count = (pool.get("summary") or {}).get("universe_count")
-    if not isinstance(rows, list) or len(rows) != EXPECTED_FORMAL_POOL or universe_count != EXPECTED_FORMAL_POOL:
-        raise ValueError(
-            f"formal pool must be exactly {EXPECTED_FORMAL_POOL}: rows={len(rows) if isinstance(rows, list) else 'missing'}, "
-            f"summary={universe_count!r}"
-        )
+    summary = pool.get("summary")
+    universe_count = summary.get("universe_count") if isinstance(summary, dict) else None
+    formal_etf_pool.require_pool_rows(rows, universe_count, formal_etf_pool.expected_pool_size(evaluation_date))
+    if formal_etf_pool.active_new_members(evaluation_date) or "latest_trade_date" in pool:
+        formal_etf_pool.require_price_evidence(pool, evaluation_date)
     previous = result.get("plant") if isinstance(result.get("plant"), list) else []
     harvest = result.get("harvest") if isinstance(result.get("harvest"), list) else []
     excluded_codes = {str(item.get("code")) for item in harvest if isinstance(item, dict) and item.get("code")}

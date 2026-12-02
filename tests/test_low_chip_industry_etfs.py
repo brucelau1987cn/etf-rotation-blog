@@ -15,15 +15,11 @@ SPEC.loader.exec_module(mod)
 
 
 def pool_rows() -> list[dict]:
-    rows = [
-        {"code": "512480", "name": "半导体ETF国联安", "theme": "半导体", "category": "行业", "tier": "formal"},
-        {"code": "560280", "name": "工程机械ETF广发", "theme": "工程机械", "category": "高端制造与国防", "tier": "formal"},
-        {"code": "515260", "name": "电子ETF华宝", "theme": "电子", "category": "行业", "tier": "formal"},
-    ]
-    rows.extend({
-        "code": f"8{i:05d}", "name": f"占位ETF{i}", "theme": f"占位主题{i}",
-        "category": "测试", "tier": "formal",
-    } for i in range(88))
+    items = json.loads((ROOT / "data/etf-universe.json").read_text())["items"]
+    rows = [dict(item) for item in items if item["tier"] == "formal" and item["code"] not in {"588200", "159949", "159663", "159723", "515170", "563230"}]
+    for item in rows:
+        if item["code"] not in {"512480", "560280", "515260", "159869", "159852"}:
+            item["theme"] = f"占位主题{item['code']}"
     rows.append({"code": "999999", "name": "研究ETF", "theme": "半导体", "category": "行业", "tier": "research"})
     return rows
 

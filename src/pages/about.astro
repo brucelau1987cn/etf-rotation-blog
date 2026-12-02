@@ -3,6 +3,9 @@ import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
 import { SITE_AUTHOR, SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import dashboard from '../../public/data/a-compass-dashboard.json';
+
+const { universe_count, rotation_count, defense_count, research_universe_count } = dashboard.summary;
 ---
 
 <!doctype html>
@@ -83,7 +86,7 @@ import { SITE_AUTHOR, SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 
       <section class="notice">
         <strong>数据与适用范围</strong>
-        <p>核心正式监控池为91只A股ETF/LOF（89只轮动资产 + 2只债券防守资产），完整研究池为121只；历史评价优先使用前复权（qfq）；数据源暂缺qfq时启用明确标记的未复权短窗备用。页面分别披露口径、适用交易日、数据截止时间和当前版本，并保留最近成功快照。</p>
+        <p>可见快照的正式监控池为{universe_count}只A股ETF/LOF（{rotation_count}只轮动资产 + {defense_count}只债券防守资产），同期完整研究池为{research_universe_count}只；历史评价优先使用前复权（qfq）；数据源暂缺qfq时启用明确标记的未复权短窗备用。页面分别披露口径、适用交易日、数据截止时间和当前版本，并保留最近成功快照。</p>
       </section>
 
       <section class="notice">

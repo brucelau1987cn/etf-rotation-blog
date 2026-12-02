@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Attach industry ETF candidates from the formal 91-ETF garden pool.
+"""Attach industry ETF candidates from the formal ETF garden pool.
 
 The mapping starts from each low-chip stock's SW2021 level-2 industry. Every
 returned ETF is resolved from etf-garden-pool.json::all_rows; codes outside the
@@ -8,17 +8,25 @@ formal pool cannot enter the output.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import subprocess
 from pathlib import Path
 from typing import Any
 
+if __package__:
+    from . import formal_etf_pool
+else:
+    spec = importlib.util.spec_from_file_location("_low_chip_formal_etf_pool", Path(__file__).with_name("formal_etf_pool.py"))
+    assert spec is not None and spec.loader is not None
+    formal_etf_pool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(formal_etf_pool)
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "public/data/a-low-chip-stocks.json"
 POOL = ROOT / "public/data/etf-garden-pool.json"
-EXPECTED_POOL_COUNT = 91
 TOP_N = 3
-SOURCE_POOL = "etf-garden-formal-91"
+SOURCE_POOL = f"etf-garden-formal-{formal_etf_pool.LEGACY_POOL_SIZE}"
 
 IWENCIAI_QUERY = "/root/.hermes/scripts/iwencai-market-query"
 
@@ -57,7 +65,7 @@ def _full_code(row: dict[str, Any]) -> str:
     return f"{code}.{suffix}"
 
 
-def match_industry_etfs(industry: str, pool_rows: list[dict], top_n: int = TOP_N) -> list[dict]:
+def match_industry_etfs(industry: str, pool_rows: list[dict], top_n: int = TOP_N, *, source_pool: str = SOURCE_POOL) -> list[dict]:
     targets = INDUSTRY_THEME_MAP.get(str(industry or "").strip(), ())
     if not targets:
         return []
@@ -80,7 +88,7 @@ def match_industry_etfs(industry: str, pool_rows: list[dict], top_n: int = TOP_N
                 "theme": str(row.get("theme") or ""),
                 "category": str(row.get("category") or ""),
                 "match_type": match_type,
-                "source_pool": SOURCE_POOL,
+                "source_pool": source_pool,
             })
             if len(matched) >= top_n:
                 return matched
@@ -135,26 +143,24 @@ def fetch_etf_profit_ratios(codes: list[str], trade_date: str) -> dict[str, floa
 def attach_industry_etfs(data_path: Path = DATA, pool_path: Path = POOL, trade_date: str | None = None, *, skip_profit_query: bool = False) -> dict[str, int]:
     payload = json.loads(data_path.read_text(encoding="utf-8"))
     pool = json.loads(pool_path.read_text(encoding="utf-8"))
-    pool_count = int((pool.get("summary") or {}).get("universe_count") or 0)
-    if pool_count != EXPECTED_POOL_COUNT:
-        raise ValueError(f"industry ETF mapping requires exactly 91 formal pool rows, got {pool_count}")
+    # Undated historical inputs retain the legacy mapping contract only.
+    pool_date = formal_etf_pool.snapshot_date(pool)
+    expected = formal_etf_pool.expected_pool_size(pool_date)
+    summary = pool.get("summary")
+    pool_count = summary.get("universe_count") if isinstance(summary, dict) else None
+    if type(pool_count) is not int or pool_count != expected:
+        raise ValueError(f"industry ETF mapping requires exactly {expected} formal pool rows, got {pool_count!r}")
 
     pool_rows = pool.get("all_rows") or []
-    formal_rows = [row for row in pool_rows if row.get("tier") == "formal"]
-    formal_nonempty = [
-        row for row in formal_rows if str(row.get("code") or "").strip()
-    ]
-    formal_codes = {str(row.get("code") or "").strip() for row in formal_nonempty}
-    if (
-        len(formal_rows) != EXPECTED_POOL_COUNT
-        or len(formal_nonempty) != EXPECTED_POOL_COUNT
-        or len(formal_codes) != EXPECTED_POOL_COUNT
-    ):
-        raise ValueError(
-            "industry ETF mapping requires 91 actual formal rows, 91 non-empty codes, "
-            f"and 91 unique codes; got rows={len(formal_rows)} "
-            f"nonempty={len(formal_nonempty)} unique_codes={len(formal_codes)}"
-        )
+    formal_rows = [row for row in pool_rows if isinstance(row, dict) and row.get("tier") == "formal"]
+    if pool_date is not None:
+        formal_etf_pool.require_pool_rows(pool_rows, pool_count, expected)
+    if len(formal_rows) != expected or any(not row.get("code") for row in formal_rows):
+        raise ValueError(f"industry ETF mapping requires {expected} actual formal rows with non-empty codes")
+    if pool_date is None:
+        formal_etf_pool.require_pool_rows(formal_rows, pool_count, expected)
+    if pool_date and ("latest_trade_date" in pool or expected != formal_etf_pool.LEGACY_POOL_SIZE):
+        formal_etf_pool.require_price_evidence(pool, pool_date)
     symbols = payload.get("intersection") or []
     enrichments = payload.setdefault("enrichments", {})
     covered = 0
@@ -167,7 +173,7 @@ def attach_industry_etfs(data_path: Path = DATA, pool_path: Path = POOL, trade_d
             and bool(industry)
             and industry != "待补充"
         )
-        candidates = match_industry_etfs(str(industry), pool_rows) if valid_industry else []
+        candidates = match_industry_etfs(str(industry), formal_rows, source_pool=f"etf-garden-formal-{expected}") if valid_industry else []
         rec["industry_etfs"] = candidates
         if not valid_industry:
             rec["industry_etf_status"] = "industry_missing"

@@ -13,7 +13,7 @@ ETF Garden live quote HTTP server. Listens on 127.0.0.1:8766.
 - ThreadingHTTPServer for concurrent browser requests
 - 30s shared in-memory cache to reduce stock-api pressure across browser tabs
 - /health is instant
-- /api/etf-garden/live returns the 91-ETF formal pool from stock-api@2.7.3
+- /api/etf-garden/live returns quotes for the configured formal pool from stock-api@2.7.3
 """
 from __future__ import annotations
 

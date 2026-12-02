@@ -2,6 +2,8 @@ import os
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from etf_pool_test_policy import etf_pool_rehearsal
+
 from scripts import check_a_share_cron_gate as cron_gate
 from scripts.check_a_share_cron_gate import GateInput, evaluate_gate, stage_rank
 
@@ -87,11 +89,24 @@ def test_exchange_calendar_controls_execution():
     assert gate("08:30", "2026-07-14T08:30:00", trading_day=None)[0] == "blocked"
 
 
-def test_calendar_fallback_uses_market_evidence():
+def test_missing_calendar_cannot_be_inferred_from_market_evidence():
     now = datetime.fromisoformat("2026-07-14T21:50:00").replace(tzinfo=CN)
-    assert cron_gate.resolve_trading_day(None, stage="22:00", now=now, quote_date="2026-07-14", qfq_date="2026-07-14", qfq_coverage=91) == (True, "quote_and_final_qfq")
+    assert cron_gate.resolve_trading_day(None, stage="22:00", now=now, quote_date="2026-07-14", qfq_date="2026-07-14", qfq_coverage=91) == (None, "unavailable")
     assert cron_gate.resolve_trading_day(None, stage="22:00", now=now, quote_date="2026-07-14", qfq_date="2026-07-13", qfq_coverage=91) == (None, "unavailable")
-    assert cron_gate.resolve_trading_day(None, stage="14:30", now=now, quote_date="2026-07-14", qfq_date="2026-07-13", qfq_coverage=91) == (True, "quote_timestamp")
+    assert cron_gate.resolve_trading_day(None, stage="14:30", now=now, quote_date="2026-07-14", qfq_date="2026-07-13", qfq_coverage=91) == (None, "unavailable")
+
+
+def test_close_gate_rejects_global_max_date_when_new_member_is_missing(etf_pool_rehearsal):
+    data = GateInput(
+        stage="22:00", now=datetime.fromisoformat("2026-12-02T22:00:00").replace(tzinfo=CN),
+        trading_day=True, pending_publish=False, article_stage_rank=0,
+        pool_count=97, valid_count=97, quote_date="2026-12-02", qfq_date="2026-12-02",
+        required_qfq_date="2026-12-02", pool_qfq_date="2026-12-02", pool_snapshot_date="2026-12-02", qfq_coverage=91,
+        new_member_qfq_dates={"588200": "2026-12-02", "159949": "2026-12-01"},
+    )
+    decision, reason = evaluate_gate(data)
+    assert decision == "blocked"
+    assert "159949" in reason
 
 
 def test_calendar_source_is_preserved():
@@ -233,17 +248,17 @@ def test_pending_public_changes_detects_staged_only_change(tmp_path, monkeypatch
 
 def test_qfq_state_degrades_when_database_is_missing(tmp_path, monkeypatch):
     monkeypatch.setattr(cron_gate, "DB", tmp_path / "missing" / "etf-compass.db")
-    assert cron_gate.qfq_state() == (None, 0)
+    assert cron_gate.qfq_state("2026-07-14") == (None, 0)
 
 
 def test_qfq_state_excludes_malformed_ohlc(tmp_path, monkeypatch):
     import sqlite3
     db_path = tmp_path / "bars.db"
     with sqlite3.connect(db_path) as db:
-        db.execute("CREATE TABLE daily_bars(symbol TEXT,trade_date TEXT,open REAL,high REAL,low REAL,close REAL,adjustment TEXT,is_final INTEGER)")
-        db.executemany("INSERT INTO daily_bars VALUES (?,?,?,?,?,?,?,?)", [
-            ("510050", "2026-07-14", 3.0, 3.1, 2.9, 3.05, "qfq", 1),
-            ("159667", "2026-07-14", 2.0, 2.1, 1.9, 0.63, "qfq", 1),
+        db.execute("CREATE TABLE daily_bars(symbol TEXT,market TEXT,trade_date TEXT,open REAL,high REAL,low REAL,close REAL,adjustment TEXT,is_final INTEGER)")
+        db.executemany("INSERT INTO daily_bars VALUES (?,?,?,?,?,?,?,?,?)", [
+            ("510050", "XSHG", "2026-07-14", 3.0, 3.1, 2.9, 3.05, "qfq", 1),
+            ("159667", "XSHE", "2026-07-14", 2.0, 2.1, 1.9, 0.63, "qfq", 1),
         ])
     monkeypatch.setattr(cron_gate, "DB", db_path)
-    assert cron_gate.qfq_state() == ("2026-07-14", 1)
+    assert cron_gate.qfq_state("2026-07-14") == ("2026-07-14", 1)
