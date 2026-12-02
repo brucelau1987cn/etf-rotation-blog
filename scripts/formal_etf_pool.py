@@ -8,7 +8,7 @@ from typing import Any
 # Production policy is versioned with the code. Set only in an approved
 # release, before the open of the chosen exchange session (Shanghai date).
 LAST_PUBLISHED_LEGACY_DATE = "2026-12-02"
-PRODUCTION_97_EFFECTIVE_DATE: str | None = "2026-12-03"
+PRODUCTION_97_EFFECTIVE_DATE: str | None = None
 REHEARSAL_93_DATE = "2026-11-30"
 REHEARSAL_97_DATE = "2026-12-01"
 LEGACY_POOL_SIZE = 91

@@ -82,6 +82,14 @@ def test_published_legacy_dates_remain_legacy(day):
     assert pool.expected_pool_size(day) == 91
 
 
+@pytest.mark.parametrize("day", ["2026-12-03", "2026-12-04"])
+def test_pending_cutover_uses_legacy_pool(day):
+    from scripts.kronos_pool_contract import rotation_members
+
+    assert pool.expected_pool_size(day) == 91
+    assert len(rotation_members(day)) == 89
+
+
 def test_explicit_production_cutover_jumps_directly_to_97(monkeypatch):
     monkeypatch.setattr(pool, "PRODUCTION_97_EFFECTIVE_DATE", "2026-12-03")
     from scripts.kronos_pool_contract import rotation_members
