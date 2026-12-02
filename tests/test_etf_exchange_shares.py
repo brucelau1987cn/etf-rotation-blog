@@ -356,7 +356,8 @@ class CollectionTest(unittest.TestCase):
                 return c.fetch(req, c.Budget(), c.transport)
 
         for headers, payload in ((length, body), (b'', body), (chunked, chunks),
-                                 (b'Transfer-Encoding: chunked \t\r\n', chunks)):
+                                 (b'Transfer-Encoding: chunked \t\r\n', chunks),
+                                 (chunked, chunks[:-2] + b'X-Trace: yes\r\n\r\n')):
             with self.subTest(headers=headers):
                 self.assertEqual(fetch(headers, payload), body)
         for headers, payload, error in (
@@ -370,7 +371,12 @@ class CollectionTest(unittest.TestCase):
             (chunked + length, chunks, 'framing'),
             (chunked * 2, chunks, 'Transfer-Encoding'),
             (b'Transfer-Encoding: gzip, chunked\r\n', chunks, 'Transfer-Encoding'),
-            (chunked, chunks[:-5], 'HTTP transport failed'),
+            (chunked, chunks[:-4], 'chunked'),  # EOF after bare zero
+            (chunked, chunks[:-2], 'chunked'),  # missing final blank line
+            (chunked, chunks[:-5], 'chunked'),
+            (chunked, chunks[:-2] + b'X-Trace: yes\r\n', 'chunked'),
+            (chunked, chunks[:-2] + b'\n', 'chunked'),
+            (chunked, chunks.replace(body + b'\r\n', body + b'xx'), 'chunked'),
         ):
             with self.subTest(headers=headers, payload=payload), self.assertRaisesRegex(c.CollectionError, error):
                 fetch(headers, payload)

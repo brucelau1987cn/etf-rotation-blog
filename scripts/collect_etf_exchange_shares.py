@@ -189,6 +189,47 @@ def insert_handler(request, on_send):
     return Handler()
 
 
+# HTTPResponse.read() tolerates EOF in the final chunk line and trailer.
+# Read just the chunk frame here; urllib still owns TLS, headers and the socket.
+_HTTP_TOKEN = rb"[!#$%&'*+.^_`|~0-9A-Za-z-]+"
+_CHUNK_EXTENSION = (rb'(?:[ \t]*;[ \t]*' + _HTTP_TOKEN
+                    + rb'(?:[ \t]*=[ \t]*(?:' + _HTTP_TOKEN
+                    + rb'|"(?:[\t !#-\[\]-~\x80-\xff]|\\[\t \x21-\x7e\x80-\xff])*"))?)*')
+_CHUNK_LINE = re.compile(rb'([0-9A-Fa-f]+)' + _CHUNK_EXTENSION + rb'\r\n')
+_TRAILER_LINE = re.compile(_HTTP_TOKEN + rb':[\t \x21-\x7e\x80-\xff]*\r\n')
+
+
+def read_chunked(stream):
+    framing_bytes = 0
+
+    def line():
+        nonlocal framing_bytes
+        value = stream.readline(8193)
+        framing_bytes += len(value)
+        require(len(value) <= 8192 and framing_bytes <= 262144 and value.endswith(b'\r\n'),
+                'invalid or truncated chunked response framing')
+        return value
+
+    body = bytearray()
+    while True:
+        size_line = _CHUNK_LINE.fullmatch(line())
+        if size_line is None:
+            raise CollectionError('invalid chunked response size line')
+        digits = size_line[1].lstrip(b'0') or b'0'
+        require(len(digits) <= len(f'{MAX_RESPONSE:x}'), 'oversized chunked HTTP response')
+        size = int(digits, 16)
+        require(size <= MAX_RESPONSE - len(body), 'oversized chunked HTTP response')
+        if size == 0:
+            while True:
+                trailer = line()
+                if trailer == b'\r\n':
+                    return bytes(body)
+                require(_TRAILER_LINE.fullmatch(trailer) is not None, 'invalid chunked response trailer')
+        block = stream.read(size)
+        require(len(block) == size and stream.read(2) == b'\r\n', 'invalid or truncated chunked response data')
+        body.extend(block)
+
+
 def transport(request, timeout, *, on_send=None):
     # Separate Request objects; neither an inherited proxy nor a redirect can forward credentials.
     handlers = [ProxyHandler({}), NoRedirect()]
@@ -213,9 +254,9 @@ def transport(request, timeout, *, on_send=None):
             if encodings:
                 require(len(encodings) == 1 and encodings[0].strip(' \t').lower() == 'chunked'
                         and response.version >= 11, 'unsupported HTTP Transfer-Encoding')
-                # urllib's HTTPResponse doesn't strip trailing OWS before comparing.
-                response.chunked, response.chunk_left = True, None
-            raw = response.read(MAX_RESPONSE + 1)
+                raw = read_chunked(response.fp)
+            else:
+                raw = response.read(MAX_RESPONSE + 1)
             # HTTPResponse.read(n) can return a short body without raising IncompleteRead.
             require(size is None or len(raw) == size, 'HTTP Content-Length does not match body (truncated response)')
             return response.geturl(), raw
