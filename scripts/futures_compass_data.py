@@ -500,17 +500,41 @@ def run_iwencai_review(slot: str) -> dict[str, Any]:
     query = f"{names} 期货主力合约 最新价 涨跌幅 成交量 持仓量"
     command = [str(IWENCAI_WRAPPER), "hithink-futures-query", "--query", query, "--limit", "20", "--timeout", "45"]
     started = time.time(); reviewed_at = now_iso()
-    proc = subprocess.run(command, cwd=ROOT, text=True, capture_output=True, timeout=60)
-    status = "ok" if proc.returncode == 0 else "error"
-    error = None
-    payload: dict[str, Any] = {}
-    if status == "ok":
+    deadline = time.monotonic() + 60
+
+    def request(*, retry: bool = False) -> tuple[dict[str, Any], str | None]:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0 or (retry and remaining < 2):
+            return {}, "iWenCai review timed out"
+        argv = command
+        if retry:
+            argv = [*command[:-1], str(min(45, int(remaining) - 1)), "--call-type", "retry"]
         try:
-            payload = json.loads(proc.stdout)
+            proc = subprocess.run(argv, cwd=ROOT, text=True, capture_output=True, timeout=remaining)
+        except subprocess.TimeoutExpired:
+            return {}, "iWenCai review timed out"
+        if time.monotonic() >= deadline:
+            return {}, "iWenCai review timed out"
+        if proc.returncode:
+            return {}, (proc.stderr or proc.stdout or "iWenCai failed").strip()[:500]
+        try:
+            body = json.loads(proc.stdout)
         except ValueError as exc:
-            status = "error"; error = str(exc)
-    else:
-        error = (proc.stderr or proc.stdout or "iWenCai failed").strip()[:500]
+            return {}, str(exc)
+        if not isinstance(body, dict) or body.get("success", True) is not True:
+            return {}, "iWenCai returned an invalid review response"
+        count = body.get("code_count")
+        if count is not None and (type(count) is not int or not 0 <= count < 2**63):
+            return {}, "iWenCai returned an invalid review response"
+        return body, None
+
+    payload, error = request()
+    if (error is None and payload.get("success") is True and payload.get("datas") == []
+            and type(payload.get("code_count")) is int and payload["code_count"] == 0
+            and type(payload.get("returned_count")) is int and payload["returned_count"] == 0
+            and payload.get("has_more") is False):
+        payload, error = request(retry=True)
+    status = "ok" if error is None else "error"
     raw_rows = payload.get("datas")
     rows = raw_rows if isinstance(raw_rows, list) else []
     expected_codes = [item["code"] for item in watchlist]

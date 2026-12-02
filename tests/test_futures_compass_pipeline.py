@@ -161,6 +161,85 @@ def test_iwencai_review_fails_on_legal_empty_result(monkeypatch):
     assert "empty" in result["error"]
 
 
+@pytest.mark.parametrize("case,outcome,attempts", [
+    ("recover", "ok", 2), ("empty", "error", 2), ("partial", "error", 2),
+    ("late", "error", 2), ("no_budget", "error", 1), ("bad_envelope", "error", 1),
+    ("provider_refusal", "error", 1),
+])
+def test_iwencai_retries_verified_empty_response_once_under_shared_budget(monkeypatch, case, outcome, attempts):
+    monkeypatch.setattr(data, "refresh_watchlist", lambda: [{"name": "白银", "code": "AG"}])
+    monkeypatch.setattr(data, "connect", FakeReviewDB)
+    monkeypatch.setattr(data, "audit", lambda *args, **kwargs: None)
+    tick = [100.0]
+    monkeypatch.setattr(data.time, "monotonic", lambda: tick[0])
+    calls = []
+
+    def provider(cmd, **kwargs):
+        calls.append((cmd, kwargs["timeout"]))
+        tick[0] += 59 if case == "no_budget" else 49 if case == "late" and len(calls) == 2 else 12
+        payload = {"success": True, "code_count": 0, "returned_count": 0, "has_more": False, "datas": []}
+        if case == "bad_envelope":
+            payload["code_count"] = False
+        if case == "provider_refusal":
+            payload["success"] = False
+        if len(calls) == 2 and case in ("recover", "partial", "late"):
+            payload.update(code_count=1, returned_count=1, datas=[{"品种代码": "RB" if case == "partial" else "AG"}])
+        return data.subprocess.CompletedProcess(cmd, 0, json.dumps(payload), "")
+
+    monkeypatch.setattr(data.subprocess, "run", provider)
+    result = data.run_iwencai_review("day-close")
+    assert result["status"] == outcome, result
+    assert len(calls) == attempts
+    assert calls[0][1] == 60
+    if attempts == 2:
+        assert calls[1][1] <= 48
+        assert calls[1][0][-2:] == ["--call-type", "retry"]
+        assert calls[0][0][3] == calls[1][0][3]
+    if case == "recover":
+        assert result["covered_codes"] == ["AG"]
+    elif case == "partial":
+        assert result["missing_codes"] == ["AG"]
+    elif case == "late":
+        assert "timed out" in result["error"]
+
+
+@pytest.mark.parametrize("case", ["first_at_deadline", "first_late", "retry_timeout", "retry_bad_count", "retry_overflow"])
+def test_iwencai_review_rejects_late_or_invalid_response_and_records_audit(monkeypatch, tmp_path, case):
+    monkeypatch.setattr(data, "refresh_watchlist", lambda: [{"name": "白银", "code": "AG"}])
+    connect = data.connect
+    db_path = tmp_path / "futures.db"
+    monkeypatch.setattr(data, "connect", lambda: connect(db_path))
+    tick = [100.0]
+    monkeypatch.setattr(data.time, "monotonic", lambda: tick[0])
+    calls = []
+
+    def provider(cmd, **kwargs):
+        calls.append(cmd)
+        payload = {"success": True, "code_count": 1, "returned_count": 1, "has_more": False,
+                   "datas": [{"品种代码": "AG"}]}
+        if case.startswith("first_"):
+            tick[0] += 60 if case == "first_at_deadline" else 61
+        elif len(calls) == 1:
+            tick[0] += 12
+            payload.update(code_count=0, returned_count=0, datas=[])
+        elif case == "retry_timeout":
+            raise data.subprocess.TimeoutExpired(cmd, kwargs["timeout"])
+        else:
+            payload["code_count"] = [] if case == "retry_bad_count" else 2**63
+        return data.subprocess.CompletedProcess(cmd, 0, json.dumps(payload), "")
+
+    monkeypatch.setattr(data.subprocess, "run", provider)
+    result = data.run_iwencai_review("day-close")
+    assert result["status"] == "error"
+    assert result["rows"] == 0 and result["missing_codes"] == ["AG"]
+    assert len(calls) == (1 if case.startswith("first_") else 2)
+    error = "iWenCai review timed out" if case.startswith("first_") or case == "retry_timeout" else "iWenCai returned an invalid review response"
+    assert result["error"] == error
+    with connect(db_path) as db:
+        assert [tuple(row) for row in db.execute("SELECT status, error, row_count, code_count FROM iwencai_reviews")] == [("error", error, 0, None)]
+        assert [tuple(row) for row in db.execute("SELECT status, error, row_count FROM source_audit")] == [("error", error, 0)]
+
+
 def test_iwencai_review_fails_on_insufficient_coverage(monkeypatch):
     monkeypatch.setattr(data, "refresh_watchlist", lambda: [
         {"name": "螺纹钢", "code": "RB"}, {"name": "白银", "code": "AG"},
