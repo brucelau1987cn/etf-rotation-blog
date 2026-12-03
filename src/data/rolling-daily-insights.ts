@@ -32,6 +32,66 @@ export type DailyInsightReport = {
 };
 
 export const rollingDailyReports = {
+  '2026-12-03': {
+  "tradeDate": "2026-12-03",
+  "shortDate": "12/03",
+  "title": "12月3日滚动信号收盘复盘",
+  "subtitle": "四市场 16 个启用标的全量核查，5 条首次入库、2 个标的、2 个价格簇：2 条正式多方、无空方；港股、美股、期货当日无新入库信号。",
+  "cutoff": "北京时间 12/03 18:20–18:30 数据截面；A 股当日收盘价（iWenCai 前复权），港股/美股/白银取公开行情最新截面。",
+  "summary": "国民技术、德福科技双双多方确认，收盘站上全部信号价，短线动能延续；但 RSI6 均超 76、获利盘 83%–90%，属于强势追高区，回踩 MA5 不破再跟。",
+  "buyRule": "收盘已收复 17.23 / 62.23 信号价。次日不追高开，回踩 MA5（15.86 / 59.28）不破可分批；收盘跌回信号价下方视为多方失效。",
+  "sellRule": "压力位 18.29 / 64.60 分批减仓；失守 MA5 或信号价止盈止损。德福科技主力资金已转平，若次日放量不涨优先降仓。",
+  "discipline": "只按收盘确认后的次日计划执行，不盘中追单；单标的仓位不超过两成，止损位事先写死，信号失效不补仓摊薄。",
+  "signals": [
+    {
+      "name": "国民技术",
+      "symbol": "300077",
+      "market": "A股",
+      "direction": "BUY",
+      "nodes": "3.5h BUY 14:45 / 2h BUY 15:17",
+      "signalPrices": "3.5h 17.23 · 2h 17.26（sina-m1）",
+      "close": "17.26",
+      "change": "+8.83%",
+      "validation": "confirmed",
+      "validationLabel": "收盘收复",
+      "verdict": "两档多方价均被收盘价收复，量比 2.20、换手 14.92%，主力净流入 1.28 亿；但 RSI6 76.5 已过热，等回踩。",
+      "support": "15.65（当日低点）/ 15.86（MA5）/ 15.12（MA20）",
+      "pressure": "18.29（当日高点）",
+      "buyPlan": "次日回踩 15.86–16.20 缩量不破分批介入，跌破 15.65 止损；高开超 3% 不追。",
+      "sellPlan": "18.29 附近减半，冲高不过前高且 RSI6 回落即清；失守 MA5 全部离场。",
+      "evidence": [
+        "D1 rolling_signals 2026-12-03：event_id=evt_1796280317222_xj9ny9（3.5h BUY，trigger 2026-12-03T06:45:17Z，price 17.23，sina-m1）",
+        "event_id=evt_1796282220882_94pzf4（2h BUY，trigger 2026-12-03T07:17:00Z，price 17.26，sina-m1）；触发时间按服务器接收时间写入，2h 触发晚于 A 股 15:00 收盘，价格以新浪分钟线为准，收盘核对仍成立",
+        "iWenCai 20261203：收 17.26、开 15.74、高 18.29、低 15.65、涨 8.83%、量 8509 万股、换手 14.92%、量比 2.20、MA5 15.86 / MA10 14.78 / MA20 15.12、DIF -0.256 / DEA -0.656、RSI6 76.49 / RSI12 63.08",
+        "筹码：收盘获利 83.3%、平均成本 15.76、90% 集中度 22.2%；主力净流入 1.285 亿元（增仓占比 8.99%）"
+      ]
+    },
+    {
+      "name": "德福科技",
+      "symbol": "301511",
+      "market": "A股",
+      "direction": "BUY",
+      "nodes": "3h BUY 14:15 / 3.5h BUY 14:45 / 2.5h BUY 15:17",
+      "signalPrices": "3h 62.23 · 3.5h 62.29 · 2.5h 62.66（sina-m1）",
+      "close": "62.66",
+      "change": "+2.94%",
+      "validation": "confirmed",
+      "validationLabel": "收盘收复",
+      "verdict": "三档多方价全部收复，收盘恰在 2.5h 信号价 62.66；但量比 0.86 缩量、主力净流出 8.9 万，动能有背离迹象。",
+      "support": "59.86（当日低点）/ 59.28（MA5）/ 53.34（MA20）",
+      "pressure": "64.60（当日高点）",
+      "buyPlan": "回踩 59.86–60.50 不破且量能回升再介入，跌破 59.28 止损；不追 64 上方。",
+      "sellPlan": "64.60 附近减半，缩量滞涨或主力连续净流出即减仓；失守 MA5 清仓。",
+      "evidence": [
+        "D1 rolling_signals 2026-12-03：event_id=evt_1796278508133_ubvucb（3h BUY，trigger 2026-12-03T06:15:08Z，price 62.23）",
+        "event_id=evt_1796280318491_cwh9s2（3.5h BUY，06:45:18Z，62.29）、event_id=evt_1796282220877_do1gic（2.5h BUY，07:17:00Z，62.66），价格源 sina-m1；2.5h 触发晚于收盘，按收盘价核对",
+        "iWenCai 20261203：收 62.66、开 59.88、高 64.60、低 59.86、涨 2.94%、量 3694 万股、换手 9.27%、量比 0.86、MA5 59.28 / MA10 52.99 / MA20 53.34、DIF -2.23 / DEA -5.00、RSI6 76.24 / RSI12 59.19",
+        "筹码：收盘获利 89.9%、平均成本 55.65、90% 集中度 16.4%；主力净流出 8.88 万元（增仓占比 -0.004%），基本持平"
+      ]
+    }
+  ],
+  "sources": "项目 CN_A 日历（XSHG，2026-12-03 为交易日）；D1 rolling_signals trade_date=2026-12-03（5 行、2 标的）；公开批量 API /api/public/v1/rolling-signals；iWenCai 多 Key 批量（A 股收盘、均线、MACD、RSI、资金与筹码）；港股 01378/06809/02701、美股 TSLA、白银 SI=F 当日无新入库信号，按空仓观察处理。"
+},
   '2026-12-01': {
   "tradeDate": "2026-12-01",
   "shortDate": "12/01",
@@ -7047,7 +7107,8 @@ export const rollingDailyReports = {
 };
 
 export const rollingDailyArticleCatalog = [
-  { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-01', href: '/rolling/insights/' },
+  { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-03', href: '/rolling/insights/' },
+  { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-01', href: '/rolling/insights/2026-12-01/' },
   { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-11-30', href: '/rolling/insights/2026-11-30/' },
   { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-11-27', href: '/rolling/insights/2026-11-27/' },
   { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-11-26', href: '/rolling/insights/2026-11-26/' },
