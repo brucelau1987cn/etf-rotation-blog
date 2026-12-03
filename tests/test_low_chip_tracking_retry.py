@@ -1489,7 +1489,11 @@ def test_baostock_keeps_first_batch_evidence_when_later_batch_fails(tmp_path, mo
 
     monkeypatch.setattr(mod.subprocess, "run", fake_run)
     result = mod.main(target_day=target, skip_iwencai=True)
-    assert queried == ["sh.600185", "sh.600186"]
+    # The healthy symbol is queried once; the failing chunk is retried and then
+    # degraded to a per-symbol query so one dead chunk cannot drop its peers.
+    assert queried.count("sh.600185") == 1
+    assert queried.count("sh.600186") >= 2
+    assert queried[0] == "sh.600185"
     if conflicting:
         assert result != 0
         assert mod.DATA.read_bytes() == original

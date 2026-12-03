@@ -618,8 +618,8 @@ def baostock_daily_batch(
     }
     codes = list(specs_by_code)
 
-    for offset in range(0, len(codes), batch_size):
-        chunk = codes[offset:offset + batch_size]
+    def run_chunk(chunk: list[str]) -> dict | None:
+        """One BaoStock login for a chunk; None when the runner is unusable."""
         try:
             proc = subprocess.run(
                 [BAOSTOCK_PY, "-c", _BAOSTOCK_BATCH_QUERY],
@@ -631,8 +631,29 @@ def baostock_daily_batch(
             payload = json.loads(proc.stdout.strip().splitlines()[-1])
             if not isinstance(payload, dict) or payload.get("ok") is not True or not isinstance(payload.get("results"), dict):
                 raise RuntimeError("invalid or unsuccessful runner response")
+            return payload
         except (OSError, subprocess.SubprocessError, IndexError, ValueError, RuntimeError) as exc:
-            print(f"  BaoStock batch {offset // batch_size + 1} unavailable: {type(exc).__name__}", flush=True)
+            print(f"  BaoStock chunk ({len(chunk)} codes) unavailable: {type(exc).__name__}", flush=True)
+            return None
+
+    for offset in range(0, len(codes), batch_size):
+        chunk = codes[offset:offset + batch_size]
+        # A chunk failure used to drop every symbol in it, which then failed the
+        # whole day's coverage gate (observed 2026-12-02: 0/4 baostock coverage).
+        # Retry once with a fresh login, then degrade to per-symbol queries.
+        payload = run_chunk(chunk)
+        if payload is None:
+            payload = run_chunk(chunk)
+        if payload is None:
+            for code in chunk:
+                single = run_chunk([code])
+                if single is None:
+                    continue
+                symbol, start = specs_by_code[code]
+                bars, target_traded = _baostock_rows_to_bars(single["results"].get(code), start, end)
+                if target_traded and on_target_trade is not None:
+                    on_target_trade(symbol)
+                result[symbol] = bars
             continue
         for code in chunk:
             symbol, start = specs_by_code[code]
