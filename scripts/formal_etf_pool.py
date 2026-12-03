@@ -9,11 +9,13 @@ from typing import Any
 # release, before the open of the chosen exchange session (Shanghai date).
 LAST_PUBLISHED_LEGACY_DATE = "2026-12-02"
 PRODUCTION_97_EFFECTIVE_DATE: str | None = None
+PRODUCTION_98_EFFECTIVE_DATE: str | None = "2026-12-04"
 REHEARSAL_93_DATE = "2026-11-30"
 REHEARSAL_97_DATE = "2026-12-01"
+REHEARSAL_98_DATE = "2026-12-04"
 LEGACY_POOL_SIZE = 91
 EXPANDED_POOL_SIZE = 93
-LATEST_POOL_SIZE = 97
+LATEST_POOL_SIZE = 98
 # (canonical exchange, runtime market, stock-api symbol)
 NEW_MEMBERS = {
     "588200": ("XSHG", "sh", "SH588200"),
@@ -25,7 +27,8 @@ SECOND_ADDITIONS = {
     "515170": ("XSHG", "sh", "SH515170"),
     "563230": ("XSHG", "sh", "SH563230"),
 }
-ALL_NEW_MEMBERS = NEW_MEMBERS | SECOND_ADDITIONS
+THIRD_ADDITIONS = {"159845": ("XSHE", "sz", "SZ159845")}
+ALL_NEW_MEMBERS = NEW_MEMBERS | SECOND_ADDITIONS | THIRD_ADDITIONS
 
 # Prior research rows 159949 and 515170 already count in the earlier totals.
 NEW_RESEARCH_IDENTITIES = {"588200", "159663", "159723", "563230"}
@@ -51,7 +54,7 @@ _LEGACY_GROUPS = {
     ("XSHG", "defense"): "511110 511260",
 }
 LEGACY_MEMBERS = {code: identity for identity, codes in _LEGACY_GROUPS.items() for code in codes.split()}
-_PINNED_THEMES = {"159869": "游戏", "159852": "软件", "588200": "科创芯片", "159949": "创业板50"}
+_PINNED_THEMES = {"159869": "游戏", "159852": "软件", "588200": "科创芯片", "159949": "创业板50", "159845": "中证1000"}
 # Legacy cache labels do not attest the returned adjustment mode.
 VERIFIED_QFQ_SOURCES = (
     "tencent-qfqday", "cf-baostock-flag2", "local-baostock-flag2", "eastmoney-qfq", "iwencai-explicit-qfq",
@@ -113,17 +116,25 @@ def active_new_members(evaluation_date: str | None) -> dict[str, tuple[str, str,
         return {}
     if not iso_day(evaluation_date):
         raise ValueError(f"formal pool date must be YYYY-MM-DD, got {evaluation_date!r}")
-    if PRODUCTION_97_EFFECTIVE_DATE is None:
+    if PRODUCTION_97_EFFECTIVE_DATE is None and PRODUCTION_98_EFFECTIVE_DATE is None:
         return {}
-    if not iso_day(PRODUCTION_97_EFFECTIVE_DATE) or PRODUCTION_97_EFFECTIVE_DATE <= LAST_PUBLISHED_LEGACY_DATE:
-        raise ValueError("production ETF cutover must be a session after the last published legacy date")
-    return dict(ALL_NEW_MEMBERS) if evaluation_date >= PRODUCTION_97_EFFECTIVE_DATE else {}
+    for effective in (PRODUCTION_97_EFFECTIVE_DATE, PRODUCTION_98_EFFECTIVE_DATE):
+        if effective is not None and (not iso_day(effective) or effective <= LAST_PUBLISHED_LEGACY_DATE):
+            raise ValueError("production ETF cutover must be a session after the last published legacy date")
+    if PRODUCTION_98_EFFECTIVE_DATE is not None and evaluation_date >= PRODUCTION_98_EFFECTIVE_DATE:
+        return dict(ALL_NEW_MEMBERS)
+    if PRODUCTION_97_EFFECTIVE_DATE is not None and evaluation_date >= PRODUCTION_97_EFFECTIVE_DATE:
+        return dict(NEW_MEMBERS | SECOND_ADDITIONS)
+    return {}
 
 
 def rehearsal_new_members(evaluation_date: str | None) -> dict[str, tuple[str, str, str]]:
     """Explicit offline policy, never selected by a runtime flag or clock."""
     return {code: identity for code, identity in ALL_NEW_MEMBERS.items()
-            if evaluation_date and evaluation_date >= (REHEARSAL_93_DATE if code in NEW_MEMBERS else REHEARSAL_97_DATE)}
+            if evaluation_date and evaluation_date >= (
+                REHEARSAL_93_DATE if code in NEW_MEMBERS
+                else REHEARSAL_98_DATE if code in THIRD_ADDITIONS
+                else REHEARSAL_97_DATE)}
 
 
 def formal_rows_at(rows: list[dict[str, Any]], evaluation_date: str) -> list[dict[str, Any]]:
@@ -143,7 +154,9 @@ def require_pool_rows(rows: Any, declared_count: Any, expected: int, *, config: 
     if len(set(codes)) != expected:
         raise ValueError(f"{expected}-row formal pool requires unique codes")
     identities = dict(LEGACY_MEMBERS)
-    additions = {LEGACY_POOL_SIZE: {}, EXPANDED_POOL_SIZE: NEW_MEMBERS, LATEST_POOL_SIZE: ALL_NEW_MEMBERS}.get(expected)
+    additions = {LEGACY_POOL_SIZE: {}, EXPANDED_POOL_SIZE: NEW_MEMBERS,
+                 97: NEW_MEMBERS | SECOND_ADDITIONS,
+                 LATEST_POOL_SIZE: ALL_NEW_MEMBERS}.get(expected)
     if additions is None:
         raise ValueError(f"unknown formal pool size {expected}")
     identities.update({code: (identity[0], "rotation") for code, identity in additions.items()})

@@ -22,7 +22,7 @@ NEW = "2026-11-30"
 NEW_CODES = {"588200", "159949"}
 ADDED_CODES = {"159663", "159723", "515170", "563230"}
 SECOND = "2026-12-01"
-CODES_BY_COUNT = {91: set(), 93: NEW_CODES, 97: NEW_CODES | ADDED_CODES}
+CODES_BY_COUNT = {91: set(), 93: NEW_CODES, 97: NEW_CODES | ADDED_CODES, 98: NEW_CODES | ADDED_CODES | {"159845"}}
 
 
 pytestmark = pytest.mark.usefixtures("etf_pool_rehearsal")
@@ -31,7 +31,7 @@ def pool_snapshot(day, count):
     universe = json.loads((ROOT / "data/etf-universe.json").read_text())
     active = CODES_BY_COUNT[count]
     rows = [dict(item, date=OLD, universe_tier="formal", price=1.0, daily_close=1.0) for item in universe["items"]
-            if item["tier"] == "formal" and (item["code"] in active or item["code"] not in CODES_BY_COUNT[97])]
+            if item["tier"] == "formal" and (item["code"] in active or item["code"] not in CODES_BY_COUNT[98])]
     if active:
         for row in rows:
             if row["code"] in active:
@@ -42,7 +42,7 @@ def pool_snapshot(day, count):
             "summary": {"universe_count": count, "valid_count": count}}
 
 
-def check_gate(pool, day, stage, tmp_path, monkeypatch, capsys):
+def check_gate(pool, day, stage, tmp_path, monkeypatch, capsys, *, member_dates=None):
     path = tmp_path / "pool.json"
     path.write_text(json.dumps(pool))
     monkeypatch.setattr(gate, "POOL", path)
@@ -50,7 +50,7 @@ def check_gate(pool, day, stage, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(gate, "quote_timestamp", lambda: (OLD if stage == "08:30" else day).replace("-", "") + "113000")
     monkeypatch.setattr(gate, "read_article_stage", lambda _: None)
     monkeypatch.setattr(gate, "is_trading_day", lambda d: (date.fromisoformat(d).weekday() < 5, "offline"))
-    monkeypatch.setattr(gate, "qfq_member_state", lambda target: dict.fromkeys(CODES_BY_COUNT[97], target))
+    monkeypatch.setattr(gate, "qfq_member_state", lambda target: dict(member_dates) if member_dates is not None else dict.fromkeys(CODES_BY_COUNT[98], target))
     monkeypatch.setattr(gate, "pending_public_changes", lambda _: False)
     monkeypatch.setattr(gate, "nightly_precheck_ready", lambda _: True)
     monkeypatch.setattr(sys, "argv", ["gate", "--stage", stage, "--now", f"{day}T{stage}:00+08:00"])
@@ -186,6 +186,26 @@ def test_next_premarket_gate_accepts_the_previous_expanded_snapshot(tmp_path, mo
     assert check_gate(pool_snapshot(OLD, 91), "2026-12-01", "08:30", tmp_path, monkeypatch, capsys)["decision"] == "blocked"
 
 
+def test_first_98_premarket_requires_159845_previous_close(tmp_path, monkeypatch, capsys):
+    from scripts import formal_etf_pool as formal
+    from scripts.kronos_pool_contract import rotation_members
+
+    day = "2026-12-04"
+    pool = pool_snapshot(day, 98)
+    pool["latest_trade_date"] = "2026-12-03"
+    for row in pool["all_rows"]:
+        row["date"] = "2026-12-03"
+    assert len(rotation_members(day)) == 96
+    monkeypatch.setattr(formal, "PRODUCTION_98_EFFECTIVE_DATE", day)
+    observed: dict[str, str | None] = {code: "2026-12-03" for code in CODES_BY_COUNT[98]}
+    result = check_gate(pool, day, "08:30", tmp_path, monkeypatch, capsys, member_dates=observed)
+    assert result["decision"] == "run"
+    observed["159845"] = None
+    result = check_gate(pool, day, "08:30", tmp_path, monkeypatch, capsys, member_dates=observed)
+    assert result["decision"] == "blocked"
+    assert "159845" in result["reason"]
+
+
 @pytest.mark.parametrize("consumer", ["selector", "harvest", "dashboard", "gate", "low_chip"])
 def test_expanded_pool_count_must_be_an_integer(consumer, tmp_path, monkeypatch, capsys):
     pool = pool_snapshot(NEW, 93)
@@ -236,11 +256,13 @@ def test_generator_rejects_config_and_output_membership_drift(monkeypatch, capsy
 
 
 @pytest.mark.parametrize("day,expected,research,phase,exhaust", [
-    (OLD, 91, 121, "replay", None), (NEW, 93, 122, "replay", None),
-    (NEW, 93, 122, "premarket", None), (NEW, 93, 122, "intraday", None),
-    (SECOND, 97, 125, "replay", None), (SECOND, 97, 125, "replay", "159723"),
-    (NEW, 93, 122, "replay", "159949"), (NEW, 93, 122, "replay", "588200"),
-    (OLD, 91, 121, "replay", "stale-legacy"),
+    (OLD, 91, 122, "replay", None), (NEW, 93, 123, "replay", None),
+    (NEW, 93, 123, "premarket", None), (NEW, 93, 123, "intraday", None),
+    (SECOND, 97, 126, "replay", None), (SECOND, 97, 126, "replay", "159723"),
+    (NEW, 93, 123, "replay", "159949"), (NEW, 93, 123, "replay", "588200"),
+    ("2026-12-04", 98, 126, "replay", None),
+    ("2026-12-04", 98, 126, "replay", "159845"),
+    (OLD, 91, 122, "replay", "stale-legacy"),
 ])
 def test_generator_stock_api_wire_format_flows_to_consumers(day, expected, research, phase, exhaust,
                                                             tmp_path, monkeypatch, capsys):
@@ -256,7 +278,7 @@ def test_generator_stock_api_wire_format_flows_to_consumers(day, expected, resea
         (tmp_path / "calendar.json").write_text(json.dumps({day: True}))
     else:
         monkeypatch.delenv("A_SHARE_EVALUATION_DATE", raising=False)
-    clock = datetime.fromisoformat({"replay": "2026-12-02T22:00:00+08:00", "premarket": "2026-11-30T08:30:00+08:00",
+    clock = datetime.fromisoformat({"replay": "2026-12-04T22:00:00+08:00", "premarket": "2026-11-30T08:30:00+08:00",
                                     "intraday": "2026-11-30T11:30:00+08:00"}[phase])
     monkeypatch.setattr(generator, "now_cn", lambda: clock)
     class FixedClock(datetime):
@@ -289,7 +311,7 @@ def test_generator_stock_api_wire_format_flows_to_consumers(day, expected, resea
                 {**b, "market": item["market"], "symbol": item["code"], "trade_date": b["date"],
                  "source": "tencent-qfqday" if item["code"] in CODES_BY_COUNT[expected] else "tencent", "adjustment": "qfq"}
                 for item in generator.GARDEN_POOL
-                if item["code"] != exhaust and (item["code"] in CODES_BY_COUNT[expected] or item["code"] not in CODES_BY_COUNT[97]) for b in bars
+                if item["code"] != exhaust and (item["code"] in CODES_BY_COUNT[expected] or item["code"] not in CODES_BY_COUNT[98]) for b in bars
                 if not (exhaust == "stale-legacy" and b["date"] == day)
             ])
         db_before = database.read_bytes()
@@ -369,7 +391,7 @@ def test_generator_stock_api_wire_format_flows_to_consumers(day, expected, resea
     assert (summary["rotation_count"], summary["defense_count"]) == (expected - 2, 2)
     assert summary["qfq_count"] == summary["valid_count"] == expected
     assert len(set(history_symbols)) == (0 if phase == "replay" else 91)
-    assert CODES_BY_COUNT[97].intersection(row["code"] for row in pool["all_rows"]) == CODES_BY_COUNT[expected]
+    assert CODES_BY_COUNT[98].intersection(row["code"] for row in pool["all_rows"]) == CODES_BY_COUNT[expected]
     assert f"{expected}只正式池" in pool["pool_source"] and f"{research}只完整研究宇宙" in pool["pool_source"]
     assert summary["universe_source"] == f"ETF罗盘{expected}只正式池 / {research}只完整研究池"
     projected = build_payload(pool)

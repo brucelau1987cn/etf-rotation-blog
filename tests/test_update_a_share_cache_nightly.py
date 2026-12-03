@@ -83,6 +83,7 @@ def test_repo_cache_entry_accepts_exact_95_rotation_members_on_final_qfq_date(tm
     assert result == {"trade_date": "2026-12-01", "kronos_universe": 95}
     assert calls[-1][-2:] == ["--batch-size", "8"]
     assert str(tmp_path / "scripts/update_a_share_bar_cache.py") in calls[0]
+    assert "--prewarm-next" in calls[0]
 
 
 def test_repo_cache_entry_rejects_legacy_89_rotation_count(tmp_path, etf_pool_rehearsal):

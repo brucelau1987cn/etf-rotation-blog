@@ -116,13 +116,13 @@ def article_gate(tmp_path, monkeypatch, capsys):
 
 
 @pytest.mark.parametrize('stage', ['08:30', '11:30', '14:30'])
-@pytest.mark.parametrize('code', ALL_NEW_MEMBERS)
+@pytest.mark.parametrize('code', set(ALL_NEW_MEMBERS) - {'159845'})
 def test_completed_article_cannot_mask_missing_new_member_cache(article_gate, stage, code):
     rc, result = article_gate(stage, missing_cache=code)
     assert result['qfq_coverage'] == 91
     assert result['required_qfq_date'] == '2026-12-01'
     assert result['new_member_qfq_dates'] == {
-        member: None if member == code else '2026-12-01' for member in ALL_NEW_MEMBERS
+        member: None if member == code else '2026-12-01' for member in ALL_NEW_MEMBERS if member != '159845'
     }
     assert (rc, result['decision'], result['reason']) == (
         2, 'blocked', f'new-member qfq 2026-12-01 missing or stale: {code}',
@@ -130,7 +130,7 @@ def test_completed_article_cannot_mask_missing_new_member_cache(article_gate, st
 
 
 @pytest.mark.parametrize('stage', ['08:30', '11:30', '14:30'])
-@pytest.mark.parametrize('code', ALL_NEW_MEMBERS)
+@pytest.mark.parametrize('code', set(ALL_NEW_MEMBERS) - {'159845'})
 def test_completed_article_cannot_mask_missing_new_member_pool_evidence(article_gate, stage, code):
     rc, result = article_gate(stage, missing_pool=code)
     assert (rc, result['decision']) == (2, 'blocked')
@@ -145,7 +145,7 @@ def test_gate_with_complete_new_member_evidence_respects_publication_and_window(
     rc, result = article_gate(stage, published=state.startswith('published'),
                               at='16:00' if state.endswith('outside-window') else None)
     assert (rc, result['decision']) == (2 if decision == 'blocked' else 0, decision)
-    assert result['new_member_qfq_dates'] == dict.fromkeys(ALL_NEW_MEMBERS, '2026-12-01')
+    assert result['new_member_qfq_dates'] == dict.fromkeys(set(ALL_NEW_MEMBERS) - {'159845'}, '2026-12-01')
     if decision == 'idempotent':
         assert result['reason'] == 'article stage already complete'
     elif decision == 'blocked':
@@ -183,7 +183,49 @@ def test_importer_rejects_evaluation_override_before_side_effects(tmp_path, monk
     assert list(tmp_path.iterdir()) == []
 
 
-@pytest.mark.parametrize('legacy,missing,legacy_day,expected', [
+@pytest.mark.parametrize("prewarm,expected", [(False, 0), (True, 0)])
+def test_importer_prewarms_complete_next_version(prewarm, expected, tmp_path, monkeypatch, capsys):
+    import sqlite3
+    day = "2026-12-02"
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime.fromisoformat(day + "T22:00:00+08:00").astimezone(tz)
+
+    monkeypatch.setattr(importer, "datetime", Clock)
+    monkeypatch.setattr(importer, "load_cf_credentials", lambda: False)
+    monkeypatch.setattr(gate, "is_trading_day", lambda d: (True, "fixture-calendar"))
+    from scripts import formal_etf_pool as formal
+    monkeypatch.setattr(formal, "active_new_members", lambda day: {})
+    monkeypatch.setattr(importer, "fetch_primary_history", lambda item, count, **kwargs: (
+        bars(item["code"], item["market"], day, source="tencent", count=1), "tencent"))
+    requested = []
+
+    def provider(item, minimum, *, end, request_count):
+        requested.append(item["code"])
+        return bars(item["code"], item["market"], end, source="tencent-qfqday", count=96), "tencent-qfqday"
+
+    monkeypatch.setattr(importer, "fetch_verified_history", provider)
+    argv = ["import", "--db", str(tmp_path / "etf-compass.db"), "--kronos-window"]
+    if prewarm:
+        argv.append("--prewarm-next")
+    monkeypatch.setattr(sys, "argv", argv)
+    assert importer.main() == expected
+    receipt = json.loads(capsys.readouterr().out)
+    assert set(receipt.get("new_members", {})) == (set(ALL_NEW_MEMBERS) if prewarm else set())
+    if prewarm:
+        assert set(requested) == set(ALL_NEW_MEMBERS)
+        assert all(state["ok"] for state in receipt["new_members"].values())
+        with sqlite3.connect(tmp_path / "etf-compass.db") as db:
+            stored = {row[0] for row in db.execute(
+                "SELECT DISTINCT symbol FROM daily_bars WHERE adjustment='qfq' AND trade_date=? AND is_final=1",
+                (day,),
+            )}
+        assert set(ALL_NEW_MEMBERS) <= stored
+
+
+@pytest.mark.parametrize("legacy,missing,legacy_day,expected", [
     (81, None, '2026-12-02', 2), (82, None, '2026-12-02', 0),
     (91, '588200', '2026-12-02', 2), (91, '159949', '2026-12-02', 2),
     (91, None, OLD, 2),
@@ -211,7 +253,7 @@ def test_importer_counts_legacy_and_each_new_member_separately(legacy, missing, 
     assert importer.main() == expected
     receipt = json.loads(capsys.readouterr().out)
     assert receipt['legacy_succeeded'] == (legacy if legacy_day == day else 0)
-    assert {c: s['ok'] for c, s in receipt['new_members'].items()} == {c: c != missing for c in ALL_NEW_MEMBERS}
+    assert {c: s['ok'] for c, s in receipt['new_members'].items()} == {c: c != missing for c in set(ALL_NEW_MEMBERS) - {'159845'}}
     with sqlite3.connect(dbpath) as db:
         status, detail = db.execute("SELECT status,detail FROM source_audit WHERE source='import:tencent'").fetchone()
     assert json.loads(detail) == receipt

@@ -101,7 +101,7 @@ def test_skip_profit_preserves_local_mapping(tmp_path, monkeypatch):
     pool = tmp_path / 'pool.json'
     data.write_text(json.dumps({'data_as_of': '2026-10-30', 'intersection': ['000001.SZ'], 'enrichments': {'000001.SZ': {'industry_standard': 'SW2021', 'industry_level2': {'name': '半导体'}, 'industry_etfs': [{'profit_ratio': 99}]}}}))
     items = json.loads((Path(__file__).resolve().parents[1] / "data/etf-universe.json").read_text())["items"]
-    rows = [r for r in items if r["tier"] == "formal" and r["code"] not in {"588200", "159949", "159663", "159723", "515170", "563230"}]
+    rows = [r for r in items if r["tier"] == "formal" and r["code"] not in {"588200", "159949", "159663", "159723", "515170", "563230", "159845"}]
     pool.write_text(json.dumps({'summary': {'universe_count': 91}, 'all_rows': rows}))
     monkeypatch.setattr(mod, 'fetch_etf_profit_ratios', lambda *a: pytest.fail('profit query called'))
     mod.attach_industry_etfs(data, pool, skip_profit_query=True)

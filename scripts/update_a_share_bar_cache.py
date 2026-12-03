@@ -28,12 +28,12 @@ if __package__:
     from . import check_a_share_cron_gate as calendar
     from .cf_baostock_client import CFBaoStockClient, CFBaoStockError, MAX_KLINE_SYMBOLS
     from .etf_bar_cache import DEFAULT_DB, audit, connect, get_bars, upsert_bars, upsert_instruments, utc_now, verified_window
-    from .formal_etf_pool import ALL_NEW_MEMBERS, LATEST_POOL_SIZE, MINIMUM_MODEL_BARS, KRONOS_MINIMUM_HISTORY, KRONOS_LOOKBACK, SECOND_ADDITIONS, formal_rows_at, iso_day, require_pool_rows
+    from .formal_etf_pool import ALL_NEW_MEMBERS, LATEST_POOL_SIZE, MINIMUM_MODEL_BARS, KRONOS_MINIMUM_HISTORY, KRONOS_LOOKBACK, SECOND_ADDITIONS, THIRD_ADDITIONS, formal_rows_at, iso_day, require_pool_rows
 else:
     import check_a_share_cron_gate as calendar
     from cf_baostock_client import CFBaoStockClient, CFBaoStockError, MAX_KLINE_SYMBOLS
     from etf_bar_cache import DEFAULT_DB, audit, connect, get_bars, upsert_bars, upsert_instruments, utc_now, verified_window
-    from formal_etf_pool import ALL_NEW_MEMBERS, LATEST_POOL_SIZE, MINIMUM_MODEL_BARS, KRONOS_MINIMUM_HISTORY, KRONOS_LOOKBACK, SECOND_ADDITIONS, formal_rows_at, iso_day, require_pool_rows
+    from formal_etf_pool import ALL_NEW_MEMBERS, LATEST_POOL_SIZE, MINIMUM_MODEL_BARS, KRONOS_MINIMUM_HISTORY, KRONOS_LOOKBACK, SECOND_ADDITIONS, THIRD_ADDITIONS, formal_rows_at, iso_day, require_pool_rows
 
 FIELD_RE = re.compile(r"^(?:基金@)?(开盘价|最高价|最低价|收盘价|成交量|成交额)(?:(?:_|:)前复权)?\[(\d{8})\]$")
 FIELD_MAP = {"开盘价": "open", "最高价": "high", "最低价": "low", "收盘价": "close", "成交量": "volume", "成交额": "amount"}
@@ -248,7 +248,10 @@ def parse_iwencai_qfq_batch(payload: dict[str, Any], items: list[dict[str, str]]
 
 def fetch_intake_iwencai(item: dict[str, str], count: int) -> list[dict[str, Any]]:
     # These ordered cohorts were observed to return explicit OHLC fields.
-    codes = ("159663", "159723", "515170", "563230") if item["code"] in SECOND_ADDITIONS else ("159949", "588200")
+    if item["code"] in THIRD_ADDITIONS:
+        codes = (item["code"],)
+    else:
+        codes = ("159663", "159723", "515170", "563230") if item["code"] in SECOND_ADDITIONS else ("159949", "588200")
     items = [{"code": code, "market": ALL_NEW_MEMBERS[code][0]} for code in codes]
     return parse_iwencai_qfq_batch(query_batch(items, count), items, count, selected_code=item["code"])[item["code"]]
 
@@ -818,6 +821,7 @@ def main() -> int:
                         help="qfq data source (default: tencent)")
     parser.add_argument("--workers", type=int, default=4, help="parallel workers for tencent source")
     parser.add_argument("--kronos-window", action="store_true", help="refresh expanded members using the Kronos history contract")
+    parser.add_argument("--prewarm-next", action="store_true", help="include configured next-version additions for controlled pre-cutover cache warmup")
     args = parser.parse_args()
     def blocked(reason: str) -> int:
         print(json.dumps({"status": "blocked", "errors": [reason]}, ensure_ascii=False))
@@ -836,9 +840,17 @@ def main() -> int:
     except (ValueError, TypeError, KeyError, OSError) as exc:
         return blocked(str(exc))
     full_universe = formal_rows_at(configured, today)
-    if wanted - {item["code"] for item in full_universe}:
-        return blocked(f"symbols outside dated formal pool: {sorted(wanted - {item['code'] for item in full_universe})}")
+    active_codes = {item["code"] for item in full_universe}
+    allowed_codes = set(active_codes)
+    if args.prewarm_next:
+        allowed_codes.update(ALL_NEW_MEMBERS)
+    if wanted - allowed_codes:
+        return blocked(f"symbols outside dated formal pool: {sorted(wanted - allowed_codes)}")
     universe = [item for item in full_universe if not wanted or item["code"] in wanted]
+    if args.prewarm_next:
+        universe.extend(dict(item) for item in configured
+                        if item["code"] in ALL_NEW_MEMBERS and item["code"] not in active_codes
+                        and (not wanted or item["code"] in wanted))
     item_map = {item["code"]: item for item in universe}
     target, _ = calendar.completed_session(today, include_today=current.time() >= FINAL_CLOSE_TIME)
     if target is None:
@@ -967,7 +979,7 @@ def main() -> int:
         errors.append(f"legacy coverage {legacy_succeeded}/{len(legacy_codes)} requires {required}")
     elapsed = int((time.monotonic() - t0) * 1000)
     with connect(args.db) as db:
-        upsert_instruments(db, full_universe)
+        upsert_instruments(db, universe)
         written = upsert_bars(db, accepted)
         result = {"run_id": run_id, "status": "ok" if ok else "blocked", "required_qfq_date": target,
                   "requested": len(universe), "succeeded": len(successful), "failed": len(failed_symbols),

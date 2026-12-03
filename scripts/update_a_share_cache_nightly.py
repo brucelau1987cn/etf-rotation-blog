@@ -90,7 +90,7 @@ def run_pipeline(*, root: Path, db_path: Path, kronos_python: str, runner=None) 
     imported = last_result(run(
         "update_a_share_bar_cache.py", 480, "--db", str(db_path), "--days", "5", "--batch-size", "8",
         "--backfill-days", "320", "--minimum-history", "260", "--backfill-workers", "4",
-        "--source", "tencent", "--workers", "4", "--kronos-window",
+        "--source", "tencent", "--workers", "4", "--kronos-window", "--prewarm-next",
     ))
     trade_date = check_cache(db_path, imported)
     expected = expected_rotation_size(trade_date)

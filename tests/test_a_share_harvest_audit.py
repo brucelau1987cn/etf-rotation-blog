@@ -9,7 +9,7 @@ from scripts.validate_dashboard_batches import validate_harvest_selection
 def pool_rows():
     rows = []
     items = json.loads((Path(__file__).resolve().parents[1] / "data/etf-universe.json").read_text())["items"]
-    legacy = [r for r in items if r["tier"] == "formal" and r["code"] not in {"588200", "159949", "159663", "159723", "515170", "563230"}]
+    legacy = [r for r in items if r["tier"] == "formal" and r["code"] not in {"588200", "159949", "159663", "159723", "515170", "563230", "159845"}]
     for item in legacy:
         rows.append({
             **item, "date": "2026-07-28",

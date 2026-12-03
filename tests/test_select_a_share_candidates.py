@@ -172,7 +172,7 @@ def test_apply_selection_replaces_entire_plant_array():
     }
     items = json.loads((ROOT / "data/etf-universe.json").read_text())["items"]
     rows = [dict(row(item["code"], score=30, rank=90, strength="D", momentum=False), **item)
-            for item in items if item["tier"] == "formal" and item["code"] not in {"588200", "159949", "159663", "159723", "515170", "563230"}]
+            for item in items if item["tier"] == "formal" and item["code"] not in {"588200", "159949", "159663", "159723", "515170", "563230", "159845"}]
     rows[0] = {**rows[0], **row("510050", score=72, rank=1, theme="中药")}
     pool = {
         "evaluation_date": "2026-07-28",

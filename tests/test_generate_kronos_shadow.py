@@ -76,6 +76,7 @@ def seed_db(path: Path, symbols=("510001", "510002"), bars=100, end=None):
 
 NEW_CODES = {"588200", "159949"}
 ADDITIONS = {"159663", "159723", "515170", "563230"}
+THIRD = {"159845"}
 
 
 def canonical_codes():
@@ -86,13 +87,13 @@ def canonical_codes():
     }
 
 
-@pytest.mark.parametrize("day,count", [("2026-11-27", 89), ("2026-11-30", 91), ("2026-12-01", 95)])
+@pytest.mark.parametrize("day,count", [("2026-11-27", 89), ("2026-11-30", 91), ("2026-12-01", 95), ("2026-12-04", 96)])
 def test_generate_uses_actual_qfq_date_for_exact_rotation_members(tmp_path, monkeypatch, day, count, etf_pool_rehearsal):
     db = tmp_path / "bars.db"
     out = tmp_path / "shadow.json"
     history = tmp_path / "history.jsonl"
     expanded = canonical_codes()
-    expected = expanded - ({89: NEW_CODES | ADDITIONS, 91: ADDITIONS, 95: set()}[count])
+    expected = expanded - ({89: NEW_CODES | ADDITIONS | THIRD, 91: ADDITIONS | THIRD, 95: THIRD, 96: set()}[count])
     assert len(expected) == count
     # The full candidate universe already has historical bars. The plan/clock
     # can be on the new version even while actual finalized qfq is pre-cutover.
@@ -140,12 +141,12 @@ def test_incomplete_cutover_preserves_legacy_snapshot_and_history(tmp_path, etf_
             FROM daily_bars WHERE trade_date='2026-11-27'""")
     new = kronos.generate(db, out, history, runtime=FakeRuntime(), future_sessions=sessions[1:] + [pd.Timestamp("2026-12-07")])
     assert new["coverage"]["predicted_symbols"] == 91
-    assert {item["symbol"] for item in new["items"]} == canonical_codes() - ADDITIONS
+    assert {item["symbol"] for item in new["items"]} == canonical_codes() - ADDITIONS - THIRD
     assert json.loads(out.read_bytes()) == new
     assert [json.loads(line) for line in history.read_bytes().splitlines()] == [old, new]
 
 
-@pytest.mark.parametrize("day", ["2026-11-27", "2026-11-30", "2026-12-01"])
+@pytest.mark.parametrize("day", ["2026-11-27", "2026-11-30", "2026-12-01", "2026-12-04"])
 def test_validator_and_cache_reject_same_size_member_substitution(tmp_path, day, etf_pool_rehearsal):
     db, out, history = (tmp_path / name for name in ("bars.db", "shadow.json", "history.jsonl"))
     seed_db(db, sorted(canonical_codes()), end=day)

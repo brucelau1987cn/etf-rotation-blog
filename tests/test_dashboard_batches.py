@@ -406,7 +406,7 @@ def test_unchanged_candidate_set_emits_audit_warning():
         },
     }
     items = json.loads((Path(__file__).resolve().parents[1] / "data/etf-universe.json").read_text())["items"]
-    pool_rows = [r for r in items if r["tier"] == "formal" and r["code"] not in {"588200", "159949", "159663", "159723", "515170", "563230"}]
+    pool_rows = [r for r in items if r["tier"] == "formal" and r["code"] not in {"588200", "159949", "159663", "159723", "515170", "563230", "159845"}]
     pool = {
         "evaluation_date": "2026-07-28",
         "summary": {"universe_count": 91},

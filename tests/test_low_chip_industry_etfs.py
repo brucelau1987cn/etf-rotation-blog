@@ -16,7 +16,7 @@ SPEC.loader.exec_module(mod)
 
 def pool_rows() -> list[dict]:
     items = json.loads((ROOT / "data/etf-universe.json").read_text())["items"]
-    rows = [dict(item) for item in items if item["tier"] == "formal" and item["code"] not in {"588200", "159949", "159663", "159723", "515170", "563230"}]
+    rows = [dict(item) for item in items if item["tier"] == "formal" and item["code"] not in {"588200", "159949", "159663", "159723", "515170", "563230", "159845"}]
     for item in rows:
         if item["code"] not in {"512480", "560280", "515260", "159869", "159852"}:
             item["theme"] = f"占位主题{item['code']}"
