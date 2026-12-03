@@ -64,6 +64,9 @@ MAX_STORED_BARS = MAX_TRACK_BARS + 1  # 加入日基准 + 加入后的 20 个交
 # `ifzq.gtimg.cn` 同一时刻仍正常。单 host 硬编码会把间歇 WAF 变成整步失败
 # （追踪 K 线全池回退 BaoStock，慢一个量级）。
 TENCENT_KLINE_HOSTS = ("ifzq.gtimg.cn", "web.ifzq.gtimg.cn")
+WAF_STATUSES = frozenset({401, 403, 405, 429, 501})
+WAF_MARKER = b"waf.tencent.com/501page.html"
+_TENCENT_BLOCKED_HOSTS: set[str] = set()
 
 _SSL_CTX = ssl.create_default_context()
 _SSL_CTX.check_hostname = False
@@ -226,6 +229,9 @@ def tencent_daily(
     in_window: set[str] = set()
     stored_closes = {row["date"]: float(row["close"]) for row in stored or []}
     for host in TENCENT_KLINE_HOSTS:
+        if opener is None and host in _TENCENT_BLOCKED_HOSTS:
+            last_error = f"{host}: disabled after WAF block"
+            continue
         # With usable but stale history, probe the mirror once, then let the
         # independent providers try. Preserve the normal retry budget otherwise.
         attempts = 1 if in_window else len(retry_delays) + 1
@@ -238,9 +244,17 @@ def tencent_daily(
                     f"https://{host}/appstock/app/fqkline/get?"
                     f"r={r_nonce}&param={ex}{code},day,{start},,640,qfq"
                 )
-                req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+                req = urllib.request.Request(
+                    url,
+                    headers={"User-Agent": "Mozilla/5.0", "Referer": "https://finance.qq.com/"},
+                )
                 with open_request(req, timeout=20) as response:
                     raw_bytes = response.read()
+                    if WAF_MARKER in raw_bytes:
+                        if opener is None:
+                            _TENCENT_BLOCKED_HOSTS.add(host)
+                        last_error = f"{host}: Tencent WAF redirect page"
+                        raise urllib.error.HTTPError(url, 501, "WAF", None, None)  # type: ignore[arg-type]
                     if b"=" in raw_bytes and raw_bytes.strip().startswith((b"v_", b"kline_")):
                         raw_bytes = raw_bytes.split(b"=", 1)[1]
                     decoded = json.loads(raw_bytes)
@@ -293,7 +307,9 @@ def tencent_daily(
                 last_error = f"{host}: {type(exc).__name__}: {exc}"
                 # 网关/WAF 直接拒绝（非瞬时故障，重试无意义且每次 8s）：立即换 host，
                 # 两个 host 都被拒再让出给 BaoStock 备用源，避免 200+ 只标的逐个空转。
-                if isinstance(exc, urllib.error.HTTPError) and exc.code in (401, 403, 405, 501):
+                if isinstance(exc, urllib.error.HTTPError) and exc.code in WAF_STATUSES:
+                    if opener is None:
+                        _TENCENT_BLOCKED_HOSTS.add(host)
                     break
             if attempt + 1 < attempts:
                 sleeper(retry_delays[attempt])

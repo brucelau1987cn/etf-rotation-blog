@@ -10,8 +10,11 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import tempfile
+import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -32,22 +35,46 @@ WATCH = {
 }
 
 
+TENCENT_HEADERS = {"User-Agent": "Mozilla/5.0", "Referer": "https://finance.qq.com/"}
+WAF_STATUSES = frozenset({403, 429, 501})
+WAF_MARKER = "waf.tencent.com/501page.html"
+TENCENT_BATCH_SIZE = 50
+TENCENT_BATCH_INTERVAL_S = 0.16
+
+
 def tencent_price(code: str) -> float | None:
     """腾讯 qt.gtimg.cn 实时价（GBK，~ 分隔，index 3 = 当前价）。"""
-    prefix = "sh" if code.startswith(("6", "9")) else "sz"
-    url = f"https://qt.gtimg.cn/q={prefix}{code}"
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            text = resp.read().decode("gbk", errors="ignore")
-    except Exception:
-        return None
-    # v_sh600519="1~贵州茅台~600519~1272.83~..."
-    try:
-        payload = text.split("=", 1)[1].strip().strip('";')
-        return float(payload.split("~")[3])
-    except Exception:
-        return None
+    return fetch_tencent_prices([code]).get(code)
+
+
+def fetch_tencent_prices(codes: list[str]) -> dict[str, float]:
+    """批量拉取腾讯 qt.gtimg.cn 实时价（40-80 只/批，>=150ms 间隔，遇 501 WAF 立即熔断）。"""
+    prices: dict[str, float] = {}
+    unique = list(dict.fromkeys(codes))
+    for idx in range(0, len(unique), TENCENT_BATCH_SIZE):
+        if idx > 0:
+            time.sleep(TENCENT_BATCH_INTERVAL_S)
+        chunk = unique[idx:idx + TENCENT_BATCH_SIZE]
+        secs = [("sh" if c.startswith(("6", "9")) else "sz") + c for c in chunk]
+        url = "https://qt.gtimg.cn/q=" + ",".join(secs)
+        req = urllib.request.Request(url, headers=TENCENT_HEADERS)
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                text = resp.read().decode("gbk", errors="ignore")
+        except urllib.error.HTTPError as exc:
+            if exc.code in WAF_STATUSES:
+                break
+            continue
+        except Exception:
+            continue
+        if WAF_MARKER in text:
+            break
+        for sym, payload in re.findall(r'v_((?:sh|sz)[0-9]{6})="([^"\r\n]*)";', text):
+            try:
+                prices[sym[2:]] = float(payload.split("~")[3])
+            except Exception:
+                continue
+    return prices
 
 
 def main() -> int:
@@ -67,10 +94,11 @@ def main() -> int:
     except Exception as exc:  # noqa: BLE001
         errors["mootdx"] = f"{type(exc).__name__}: {exc}"
 
+    tencent_map = fetch_tencent_prices(codes)
     quotes = []
     for code, name in WATCH.items():
         mp = mootdx_map.get(code)
-        tp = tencent_price(code)
+        tp = tencent_map.get(code)
         diff = None
         if mp is not None and tp is not None and tp > 0:
             diff = round((mp - tp) / tp * 100, 4)

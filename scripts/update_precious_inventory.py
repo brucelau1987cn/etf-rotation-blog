@@ -343,7 +343,10 @@ def _fetch_tencent_etf_quote(symbol: str) -> dict | None:
     try:
         raw = urllib.request.urlopen(urllib.request.Request(
             f'https://qt.gtimg.cn/q=us{symbol}',
-            headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}),
+            headers={
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+                'Referer': 'https://finance.qq.com/',
+            }),
             timeout=15,
         ).read().decode('gbk', 'ignore')
         match = re.search(r'="([^"\r\n]+)"', raw)

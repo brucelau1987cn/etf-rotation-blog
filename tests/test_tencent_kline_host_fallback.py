@@ -31,8 +31,12 @@ def _load(name: str, rel: str):
 
 
 class _Resp:
-    def __init__(self, body: bytes):
+    def __init__(self, body: bytes, url: str = ""):
         self._body = body
+        self._url = url
+
+    def geturl(self) -> str:
+        return self._url
 
     def __enter__(self):
         return self
@@ -160,4 +164,68 @@ def test_no_script_hardcodes_only_the_waf_host():
         "scripts/backtest_garden_predictions.py",
     ):
         text = (ROOT / rel).read_text(encoding="utf-8")
-        assert '"ifzq.gtimg.cn"' in text or "('ifzq.gtimg.cn'" in text or "ifzq.gtimg.cn\"" in text, rel
+        assert '"ifzq.gtimg.cn"' in text or "('ifzq.gtimg.cn'" in text or 'ifzq.gtimg.cn"' in text, rel
+
+
+def test_bar_cache_501_breaks_immediately_without_retries(monkeypatch):
+    mod = _load("update_a_share_bar_cache_waf", "scripts/update_a_share_bar_cache.py")
+    seen: list[tuple[str, str | None]] = []
+    sleeps: list[float] = []
+
+    def fake_urlopen(req, timeout=30):
+        seen.append((req.full_url, req.headers.get("Referer")))
+        raise urllib.error.HTTPError(req.full_url, 501, "Not Implemented", None, None)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(mod.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(mod.time, "sleep", sleeps.append)
+    try:
+        mod.fetch_tencent_history({"code": "159992", "market": "XSHE"}, 60)
+    except urllib.error.HTTPError as exc:
+        assert exc.code == 501
+    else:  # pragma: no cover
+        raise AssertionError("both hosts 501 must raise HTTPError")
+    assert len(seen) == 2
+    assert sleeps == []
+    assert all(ref == "https://finance.qq.com/" for _, ref in seen)
+
+
+def test_garden_pool_fetch_quotes_paces_batches_and_breaks_on_501(monkeypatch):
+    mod = _load("generate_garden_pool_waf", "scripts/generate_garden_pool.py")
+    seen: list[str] = []
+    sleeps: list[float] = []
+
+    def fake_urlopen(req, timeout=15):
+        seen.append(req.full_url)
+        if len(seen) == 1:
+            return _Resp(b"", url=req.full_url)
+        raise urllib.error.HTTPError(req.full_url, 501, "Not Implemented", None, None)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(mod.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(mod.time, "sleep", sleeps.append)
+    items = [{"code": f"510{i:03d}", "market": "XSHG"} for i in range(95)]
+    mod.fetch_quotes(items)
+    # 95 items -> 3 batches of 40/40/15, batch 2 hits 501 and breaks before batch 3
+    assert len(seen) == 2
+    assert len(sleeps) == 1 and sleeps[0] >= 0.15
+
+
+def test_mootdx_shadow_batches_qt_and_breaks_on_501(monkeypatch):
+    import types
+
+    stub = types.ModuleType("mootdx_quote")
+    stub.BARS_UNAVAILABLE_HINT = ""  # type: ignore[attr-defined]
+    stub.tdx_client = lambda *a, **kw: None  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "mootdx_quote", stub)
+
+    mod = _load("mootdx_shadow_waf", "scripts/mootdx_shadow.py")
+    seen: list[tuple[str, str | None]] = []
+
+    def fake_urlopen(req, timeout=10):
+        seen.append((req.full_url, req.headers.get("Referer")))
+        return _Resp('v_sh600519="1~贵州茅台~600519~1500.00~";v_sz000001="51~平安银行~000001~11.50~";'.encode("gbk"))
+
+    monkeypatch.setattr(mod.urllib.request, "urlopen", fake_urlopen)
+    prices = mod.fetch_tencent_prices(["600519", "000001"])
+    assert len(seen) == 1
+    assert seen[0][1] == "https://finance.qq.com/"
+    assert prices == {"600519": 1500.0, "000001": 11.5}

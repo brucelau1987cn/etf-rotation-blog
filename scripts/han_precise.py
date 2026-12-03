@@ -604,21 +604,32 @@ def fetch_bars(
 ) -> pd.DataFrame:
     """拉取前复权日K线数据，支持双 host 自动容错与实时 Tick 增补。"""
     import json
+    import urllib.error
     import urllib.request
 
+    headers = {"User-Agent": "Mozilla/5.0", "Referer": "https://finance.qq.com/"}
+    waf_statuses = (401, 403, 405, 429, 501)
     hosts = ["ifzq.gtimg.cn", "web.ifzq.gtimg.cn"]
     rows = None
     last_err = None
     for host in hosts:
         url = f"https://{host}/appstock/app/fqkline/get?param={symbol},day,,,{count},qfq"
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                payload = json.loads(resp.read().decode("utf-8"))
+                raw_body = resp.read()
+            if b"waf.tencent.com/501page.html" in raw_body:
+                last_err = RuntimeError(f"Tencent WAF redirect on {host}")
+                continue
+            payload = json.loads(raw_body.decode("utf-8"))
             node = (payload.get("data") or {}).get(symbol) or {}
             rows = node.get("qfqday") or node.get("day") or []
             if rows:
                 break
+        except urllib.error.HTTPError as e:
+            last_err = e
+            if e.code in waf_statuses:
+                continue
         except Exception as e:
             last_err = e
             continue
@@ -634,8 +645,8 @@ def fetch_bars(
 
     if include_realtime_tick:
         try:
-            q_url = f"http://qt.gtimg.cn/q={symbol}"
-            q_req = urllib.request.Request(q_url, headers={"User-Agent": "Mozilla/5.0"})
+            q_url = f"https://qt.gtimg.cn/q={symbol}"
+            q_req = urllib.request.Request(q_url, headers=headers)
             with urllib.request.urlopen(q_req, timeout=5) as q_resp:
                 q_text = q_resp.read().decode("gbk", errors="ignore")
             p = q_text.split("~")

@@ -19,6 +19,14 @@ function validateKlines(klines) {
   return klines;
 }
 
+const TENCENT_WAF_STATUSES = new Set([403, 429, 501]);
+const TENCENT_WAF_MARKER = 'waf.tencent.com/501page.html';
+const TENCENT_KLINE_HOSTS = ['ifzq.gtimg.cn', 'web.ifzq.gtimg.cn'];
+
+function isTencentWafBody(text) {
+  return typeof text === 'string' && text.includes(TENCENT_WAF_MARKER);
+}
+
 /**
  * 从腾讯获取日K线数据（OHLCV + 计算换手率）
  * 先通过 qt.gtimg.cn 获取流通股本，再从 fqkline 获取日线，计算 hsl
@@ -30,10 +38,16 @@ async function fetchKlineFromTencent(symbol, adjust = '') {
   const quoteRes = await fetch(`https://qt.gtimg.cn/q=${secCode}`, {
     headers: { 'User-Agent': 'Mozilla/5.0', 'Referer': 'https://finance.qq.com/' },
   });
+  if (TENCENT_WAF_STATUSES.has(quoteRes.status)) {
+    throw new Error(`tencent quote WAF HTTP ${quoteRes.status}`);
+  }
   if (!quoteRes.ok) throw new Error(`tencent quote HTTP ${quoteRes.status}`);
   const buf = await quoteRes.arrayBuffer();
   const dec = new TextDecoder('gbk');
   const quoteText = dec.decode(buf);
+  if (isTencentWafBody(quoteText)) {
+    throw new Error('tencent quote WAF redirect page');
+  }
   const quoteParts = quoteText.split('~');
   const price = parseFloat(quoteParts[3]) || 0;
   const floatMv = parseFloat(quoteParts[44]) || 0; // 流通市值（亿）
@@ -42,18 +56,45 @@ async function fetchKlineFromTencent(symbol, adjust = '') {
     throw new Error('invalid circulating shares');
   }
 
-  // 2. 获取日K线：不复权走 kline，前/后复权走 fqkline。
+  // 2. 获取日K线：不复权走 kline，前/后复权走 fqkline，双 host 容错。
   const mode = adjust === '' ? 'day' : `${adjust}day`;
-  const url = adjust === ''
-    ? `https://web.ifzq.gtimg.cn/appstock/app/kline/kline?param=${secCode},day,,,320`
-    : `https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=${secCode},day,,,320,${adjust}`;
-  const res = await fetch(url, {
-    headers: { 'User-Agent': 'Mozilla/5.0', 'Referer': 'https://finance.qq.com/' },
-  });
-  if (!res.ok) throw new Error(`tencent kline HTTP ${res.status}`);
-  const data = await res.json();
-  const kdata = data?.data?.[secCode]?.[mode];
-  if (!kdata || !kdata.length) throw new Error('tencent kline empty');
+  let kdata = null;
+  let lastError = 'tencent kline empty';
+  for (const host of TENCENT_KLINE_HOSTS) {
+    const url = adjust === ''
+      ? `https://${host}/appstock/app/kline/kline?param=${secCode},day,,,320`
+      : `https://${host}/appstock/app/fqkline/get?param=${secCode},day,,,320,${adjust}`;
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'Mozilla/5.0', 'Referer': 'https://finance.qq.com/' },
+    });
+    if (TENCENT_WAF_STATUSES.has(res.status)) {
+      lastError = `tencent kline WAF HTTP ${res.status} on ${host}`;
+      continue;
+    }
+    if (!res.ok) {
+      lastError = `tencent kline HTTP ${res.status} on ${host}`;
+      continue;
+    }
+    const rawText = await res.text();
+    if (isTencentWafBody(rawText)) {
+      lastError = `tencent kline WAF redirect on ${host}`;
+      continue;
+    }
+    let data;
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      lastError = `tencent kline invalid JSON on ${host}`;
+      continue;
+    }
+    const candidate = data?.data?.[secCode]?.[mode];
+    if (candidate && candidate.length) {
+      kdata = candidate;
+      break;
+    }
+    lastError = `tencent kline empty on ${host}`;
+  }
+  if (!kdata || !kdata.length) throw new Error(lastError);
 
   // 腾讯日K: [date, open, close, high, low, volume]
   return validateKlines(kdata.map((k) => {

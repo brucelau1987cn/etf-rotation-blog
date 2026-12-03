@@ -22,6 +22,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -489,18 +490,30 @@ def fetch_quotes(items: list[dict[str, str]]) -> dict[str, dict[str, Any]]:
     wanted = {market_prefix(item["market"]).lower() + item["code"] for item in items}
     result = {}
     symbols = sorted(wanted)
+    waf_statuses = {403, 429, 501}
     for start in range(0, len(symbols), 40):
+        if start > 0:
+            time.sleep(0.16)
         batch = set(symbols[start:start + 40])
         url = "https://qt.gtimg.cn/q=" + ",".join(sorted(batch))
         try:
-            request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            request = urllib.request.Request(
+                url,
+                headers={"User-Agent": "Mozilla/5.0", "Referer": "https://finance.qq.com/"},
+            )
             with urllib.request.urlopen(request, timeout=15) as response:
                 if response.geturl() != url:
                     continue
-                raw = response.read().decode("gbk")
+                raw = response.read().decode("gbk", errors="replace")
                 collected = now_cn()
+        except urllib.error.HTTPError as exc:
+            if exc.code in waf_statuses:
+                break
+            continue
         except (OSError, ValueError):
             continue
+        if "waf.tencent.com/501page.html" in raw:
+            break
         seen = set()
         for symbol, content in re.findall(r'v_((?:sh|sz)[0-9]{6})="([^"\r\n]*)";', raw):
             if symbol not in batch:

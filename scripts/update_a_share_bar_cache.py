@@ -13,7 +13,9 @@ import re
 import sqlite3
 import subprocess
 import sys
+import threading
 import time
+import urllib.error
 import urllib.request
 from datetime import date, datetime, time as session_time, timedelta
 from pathlib import Path
@@ -256,6 +258,12 @@ def fetch_intake_iwencai(item: dict[str, str], count: int) -> list[dict[str, Any
     return parse_iwencai_qfq_batch(query_batch(items, count), items, count, selected_code=item["code"])[item["code"]]
 
 
+WAF_STATUSES = frozenset({401, 403, 405, 429, 501})
+WAF_MARKER = "waf.tencent.com/501page.html"
+_TENCENT_LOCK = threading.Lock()
+_TENCENT_BLOCKED_HOSTS: set[str] = set()
+
+
 def fetch_tencent_history(item: dict[str, str], count: int) -> list[dict[str, Any]]:
     symbol = ("sh" if item["market"] == "XSHG" else "sz") + item["code"]
     last_error: Exception | None = None
@@ -263,14 +271,26 @@ def fetch_tencent_history(item: dict[str, str], count: int) -> list[dict[str, An
     strict = item["code"] in ALL_NEW_MEMBERS
     # `web.ifzq.gtimg.cn` 间歇性返 HTTP 501（WAF），`ifzq.gtimg.cn` 同一时刻正常。
     for host in ("ifzq.gtimg.cn", "web.ifzq.gtimg.cn"):
+        with _TENCENT_LOCK:
+            if host in _TENCENT_BLOCKED_HOSTS:
+                last_error = RuntimeError(f"{symbol}: {host} disabled after WAF block")
+                continue
         url = f"https://{host}/appstock/app/fqkline/get?param={symbol},day,,,{count},qfq"
         for attempt in range(3):
             try:
-                request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+                request = urllib.request.Request(
+                    url,
+                    headers={"User-Agent": "Mozilla/5.0", "Referer": "https://finance.qq.com/"},
+                )
                 with urllib.request.urlopen(request, timeout=30) as response:
                     body = response.read()
                     if strict and response.geturl() != url:
                         raise RuntimeError(f"{symbol}: Tencent qfqday response URL differs from request")
+                if WAF_MARKER.encode() in body:
+                    with _TENCENT_LOCK:
+                        _TENCENT_BLOCKED_HOSTS.add(host)
+                    last_error = RuntimeError(f"{symbol}: {host} returned Tencent WAF redirect")
+                    break
                 payload = json.loads(body.decode("utf-8"))
                 if strict and (not isinstance(payload, dict) or type(payload.get("code")) is not int or payload["code"] != 0):
                     raise RuntimeError(f"{symbol}: Tencent qfqday response status invalid")
@@ -292,6 +312,14 @@ def fetch_tencent_history(item: dict[str, str], count: int) -> list[dict[str, An
                 normalized = [{"date": row[0], "open": row[1], "close": row[2], "high": row[3], "low": row[4], "volume": row[5]}
                               for row in raw_rows if isinstance(row, list) and len(row) >= 6]
                 return parse_stock_api_rows(normalized, item, source="tencent-qfqday" if strict else "tencent")
+            except urllib.error.HTTPError as exc:
+                last_error = exc
+                if exc.code in WAF_STATUSES:
+                    with _TENCENT_LOCK:
+                        _TENCENT_BLOCKED_HOSTS.add(host)
+                    break
+                if attempt < 2:
+                    time.sleep(1 * (attempt + 1))
             except Exception as exc:  # noqa: BLE001 - host fallback below
                 last_error = exc
                 if attempt < 2:

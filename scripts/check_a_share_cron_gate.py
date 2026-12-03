@@ -181,8 +181,13 @@ def read_article_stage(day: str) -> str | None:
 
 def quote_timestamp() -> str | None:
     try:
-        request = urllib.request.Request("https://qt.gtimg.cn/q=sh510300", headers={"User-Agent": "Mozilla/5.0"})
+        request = urllib.request.Request(
+            "https://qt.gtimg.cn/q=sh510300",
+            headers={"User-Agent": "Mozilla/5.0", "Referer": "https://finance.qq.com/"},
+        )
         raw = urllib.request.urlopen(request, timeout=15).read().decode("gbk", errors="replace")
+        if "waf.tencent.com/501page.html" in raw:
+            return None
         match = re.fullmatch(r'v_sh510300="([^"\r\n]+)";\s*', raw)
         parts = match[1].split("~") if match else []
         value = parts[30] if len(parts) > 30 and parts[2] == "510300" else ""

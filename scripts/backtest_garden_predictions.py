@@ -19,7 +19,9 @@ import math
 import re
 import subprocess
 import sys
+import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from collections import Counter, defaultdict
@@ -31,6 +33,9 @@ BLOG_DIR = ROOT / "src" / "content" / "blog"
 OUT_JSON = ROOT / "public" / "data" / "etf-garden-backtest.json"
 OUT_MD = ROOT / "public" / "data" / "etf-garden-backtest.md"
 STOCK_API_PACKAGE = "stock-api@2.7.3"
+WAF_STATUSES = frozenset({401, 403, 405, 429, 501})
+_TENCENT_LOCK = threading.Lock()
+_TENCENT_BLOCKED_HOSTS: set[str] = set()
 
 spec = importlib.util.spec_from_file_location("generate_garden_pool", ROOT / "scripts" / "generate_garden_pool.py")
 if spec is None or spec.loader is None:
@@ -191,12 +196,23 @@ def fetch_klines(code: str, count: int = 180) -> list[dict[str, Any]]:
     # `web.ifzq.gtimg.cn` 间歇性返 HTTP 501（WAF），`ifzq.gtimg.cn` 同一时刻正常。
     symbol = stock_code.lower()
     for host in ("ifzq.gtimg.cn", "web.ifzq.gtimg.cn"):
+        with _TENCENT_LOCK:
+            if host in _TENCENT_BLOCKED_HOSTS:
+                continue
         url = f"https://{host}/appstock/app/fqkline/get?" + urllib.parse.urlencode({"param": f"{symbol},day,,,{count},qfq"})
         for attempt in range(3):
             try:
-                request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", "Referer": "https://gu.qq.com/"})
+                request = urllib.request.Request(
+                    url,
+                    headers={"User-Agent": "Mozilla/5.0", "Referer": "https://finance.qq.com/"},
+                )
                 with urllib.request.urlopen(request, timeout=25) as response:
-                    payload = json.load(response)
+                    raw_body = response.read()
+                if b"waf.tencent.com/501page.html" in raw_body:
+                    with _TENCENT_LOCK:
+                        _TENCENT_BLOCKED_HOSTS.add(host)
+                    break
+                payload = json.loads(raw_body)
                 block = payload.get("data", {}).get(symbol, {})
                 rows = block.get("qfqday") or block.get("day") or []
                 parsed = []
@@ -207,6 +223,12 @@ def fetch_klines(code: str, count: int = 180) -> list[dict[str, Any]]:
                 parsed = sorted([x for x in parsed if math.isfinite(x["close"])], key=lambda x: x["date"])
                 if parsed:
                     return parsed
+            except urllib.error.HTTPError as exc:
+                if exc.code in WAF_STATUSES:
+                    with _TENCENT_LOCK:
+                        _TENCENT_BLOCKED_HOSTS.add(host)
+                    break
+                time.sleep(0.6 * (attempt + 1))
             except Exception:
                 time.sleep(0.6 * (attempt + 1))
     return []

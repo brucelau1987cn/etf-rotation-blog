@@ -9,6 +9,8 @@ import math
 import os
 import re
 import tempfile
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -43,6 +45,26 @@ def _finite(value):
     return number if math.isfinite(number) and number > 0 else None
 
 
+WAF_STATUSES = frozenset({403, 429, 501})
+WAF_MARKER = "waf.tencent.com/501page.html"
+TENCENT_BATCH_SIZE = 50
+TENCENT_BATCH_INTERVAL_S = 0.16
+
+
+def _parse_tencent_quote_fields(symbol: str, fields: list[str]) -> dict | None:
+    close = _finite(fields[3] if len(fields) > 3 else None)
+    previous = _finite(fields[4] if len(fields) > 4 else None)
+    date_text = str(fields[30] if len(fields) > 30 else "")[:8]
+    if not close or not re.fullmatch(r"\d{8}", date_text):
+        return None
+    return {
+        "date": f"{date_text[:4]}-{date_text[4:6]}-{date_text[6:]}",
+        "close": round(close, 4),
+        "change_pct": round((close / previous - 1) * 100, 2) if previous else None,
+        "source": "Tencent quote",
+    }
+
+
 def fetch_a_quote(symbol: str) -> dict:
     prefix = "sh" if symbol.startswith("6") else "sz"
     request = urllib.request.Request(
@@ -50,21 +72,46 @@ def fetch_a_quote(symbol: str) -> dict:
         headers={"Referer": "https://finance.qq.com/", "User-Agent": "Mozilla/5.0"},
     )
     text = urllib.request.urlopen(request, timeout=20).read().decode("gbk", "ignore")
-    match = re.search(r'="([^\"]+)"', text)
+    if WAF_MARKER in text:
+        raise RuntimeError(f"Tencent WAF redirect for {symbol}")
+    match = re.search(r'="([^"]+)"', text)
     if not match:
         raise RuntimeError(f"Tencent quote missing for {symbol}")
-    fields = match.group(1).split("~")
-    close = _finite(fields[3] if len(fields) > 3 else None)
-    previous = _finite(fields[4] if len(fields) > 4 else None)
-    date_text = str(fields[30] if len(fields) > 30 else "")[:8]
-    if not close or not re.fullmatch(r"\d{8}", date_text):
+    parsed = _parse_tencent_quote_fields(symbol, match.group(1).split("~"))
+    if not parsed:
         raise RuntimeError(f"Tencent quote invalid for {symbol}")
-    return {
-        "date": f"{date_text[:4]}-{date_text[4:6]}-{date_text[6:]}",
-        "close": round(close, 4),
-        "change_pct": round((close / previous - 1) * 100, 2) if previous else None,
-        "source": "Tencent quote",
-    }
+    return parsed
+
+
+def fetch_a_quotes_batch(symbols: list[str]) -> tuple[dict[str, dict], str | None]:
+    """Batch A-share quotes from qt.gtimg.cn (40-80 per request, >=150ms pacing, 501 WAF circuit-break)."""
+    quotes: dict[str, dict] = {}
+    unique = list(dict.fromkeys(symbols))
+    for idx in range(0, len(unique), TENCENT_BATCH_SIZE):
+        if idx > 0:
+            time.sleep(TENCENT_BATCH_INTERVAL_S)
+        chunk = unique[idx:idx + TENCENT_BATCH_SIZE]
+        secs = [f"{'sh' if s.startswith('6') else 'sz'}{s}" for s in chunk]
+        request = urllib.request.Request(
+            "https://qt.gtimg.cn/q=" + ",".join(secs),
+            headers={"Referer": "https://finance.qq.com/", "User-Agent": "Mozilla/5.0"},
+        )
+        try:
+            text = urllib.request.urlopen(request, timeout=20).read().decode("gbk", "ignore")
+        except urllib.error.HTTPError as exc:
+            if exc.code in WAF_STATUSES:
+                return quotes, f"Tencent WAF HTTP {exc.code}"
+            continue
+        except Exception as exc:
+            continue
+        if WAF_MARKER in text:
+            return quotes, "Tencent WAF redirect"
+        for sym, payload in re.findall(r'v_((?:sh|sz)[0-9]{6})="([^"\r\n]*)";', text):
+            code = sym[2:]
+            parsed = _parse_tencent_quote_fields(code, payload.split("~"))
+            if parsed:
+                quotes[code] = parsed
+    return quotes, None
 
 
 def fetch_us_quote(symbol: str) -> dict:
@@ -126,12 +173,26 @@ def main() -> int:
     for market in ("A", "US"):
         if args.market not in ("all", market):
             continue
-        fetch = fetch_a_quote if market == "A" else fetch_us_quote
-        for item in payload["markets"][market]["items"]:
-            try:
-                update_item(item, fetch(item["symbol"]))
-            except Exception as exc:
-                errors.append(f"{market} {item['symbol']}: {exc}")
+        items = payload["markets"][market]["items"]
+        if market == "A":
+            batch_quotes, waf_error = fetch_a_quotes_batch([item["symbol"] for item in items])
+            for item in items:
+                quote = batch_quotes.get(item["symbol"])
+                if quote:
+                    update_item(item, quote)
+                elif waf_error:
+                    errors.append(f"A {item['symbol']}: {waf_error}")
+                else:
+                    try:
+                        update_item(item, fetch_a_quote(item["symbol"]))
+                    except Exception as exc:
+                        errors.append(f"A {item['symbol']}: {exc}")
+        else:
+            for item in items:
+                try:
+                    update_item(item, fetch_us_quote(item["symbol"]))
+                except Exception as exc:
+                    errors.append(f"{market} {item['symbol']}: {exc}")
     payload["generated_at"] = dt.datetime.now(CN).isoformat(timespec="seconds")
     payload["status"] = "ok" if not errors else "partial"
     payload["errors"] = errors

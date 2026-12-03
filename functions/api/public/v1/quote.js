@@ -25,6 +25,45 @@ export function clearChipCache() {
   chipCache.clear();
 }
 
+const TENCENT_WAF_STATUSES = new Set([403, 429, 501]);
+const TENCENT_WAF_MARKER = 'waf.tencent.com/501page.html';
+const TENCENT_WAF_COOLDOWN_MS = 60 * 1000;
+const TENCENT_BATCH_SIZE = 50;
+const TENCENT_BATCH_INTERVAL_MS = 160;
+const tencentWafCooldownUntil = new Map();
+
+export function clearTencentWafCooldown() {
+  tencentWafCooldownUntil.clear();
+}
+
+function isTencentHostBlocked(host) {
+  const until = tencentWafCooldownUntil.get(host) || 0;
+  if (until > Date.now()) return true;
+  if (until) tencentWafCooldownUntil.delete(host);
+  return false;
+}
+
+function markTencentHostBlocked(host) {
+  tencentWafCooldownUntil.set(host, Date.now() + TENCENT_WAF_COOLDOWN_MS);
+}
+
+function isTencentWafText(text) {
+  return typeof text === 'string' && text.includes(TENCENT_WAF_MARKER);
+}
+
+function chunkItems(items, size = TENCENT_BATCH_SIZE) {
+  const unique = Array.from(new Set(items));
+  const chunks = [];
+  for (let i = 0; i < unique.length; i += size) {
+    chunks.push(unique.slice(i, i + size));
+  }
+  return chunks;
+}
+
+function sleepMs(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 function trimChipCache() {
   while (chipCache.size > CHIP_CACHE_MAX_ENTRIES) {
     chipCache.delete(chipCache.keys().next().value);
@@ -336,28 +375,44 @@ export function parseSymbol(rawSymbol, defaultExchange = 'SSE') {
  * 1️⃣ 主数据源：腾讯行情 (qt.gtimg.cn)
  */
 async function fetchTencent(parsedList) {
+  if (isTencentHostBlocked('qt.gtimg.cn')) {
+    throw new Error('Tencent WAF cooldown active for qt.gtimg.cn');
+  }
   const secCodes = parsedList.map(p => p.tencent);
-  const upstreamUrl = `https://qt.gtimg.cn/q=${secCodes.join(',')}`;
-  
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 3500);
-
-  const upstreamRes = await fetch(upstreamUrl, {
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-      'Referer': 'https://finance.qq.com/',
-    },
-    signal: controller.signal,
-  }).finally(() => clearTimeout(timer));
-
-  if (!upstreamRes.ok) throw new Error(`Tencent HTTP ${upstreamRes.status}`);
-
-  const buffer = await upstreamRes.arrayBuffer();
-  const decoder = new TextDecoder('gbk');
-  const text = decoder.decode(buffer);
-
+  const batches = chunkItems(secCodes, TENCENT_BATCH_SIZE);
   const quotes = {};
-  const statements = text.split(';');
+
+  for (let batchIndex = 0; batchIndex < batches.length; batchIndex += 1) {
+    if (batchIndex > 0) {
+      await sleepMs(TENCENT_BATCH_INTERVAL_MS);
+    }
+    const upstreamUrl = `https://qt.gtimg.cn/q=${batches[batchIndex].join(',')}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+
+    const upstreamRes = await fetch(upstreamUrl, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+        'Referer': 'https://finance.qq.com/',
+      },
+      signal: controller.signal,
+    }).finally(() => clearTimeout(timer));
+
+    if (TENCENT_WAF_STATUSES.has(upstreamRes.status)) {
+      markTencentHostBlocked('qt.gtimg.cn');
+      throw new Error(`Tencent WAF HTTP ${upstreamRes.status}`);
+    }
+    if (!upstreamRes.ok) throw new Error(`Tencent HTTP ${upstreamRes.status}`);
+
+    const buffer = await upstreamRes.arrayBuffer();
+    const decoder = new TextDecoder('gbk');
+    const text = decoder.decode(buffer);
+    if (isTencentWafText(text)) {
+      markTencentHostBlocked('qt.gtimg.cn');
+      throw new Error('Tencent WAF redirect page');
+    }
+
+    const statements = text.split(';');
 
   for (const stmt of statements) {
     const futuresMatch = stmt.match(/v_([hn]f_[A-Za-z0-9_]+)="([^"]+)"/);
@@ -442,6 +497,7 @@ async function fetchTencent(parsedList) {
       source: 'tencent',
       status: 'ok',
     };
+    }
   }
 
   return quotes;
@@ -1062,31 +1118,49 @@ async function fetchTencentMinuteBars(parsed, limit = 320) {
   if (!secCode || parsed.type === 'fx' || parsed.type === 'futures') {
     return [];
   }
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 4000);
-  try {
-    // Prefer multi-day mkline; also pull today's minute stream for denser same-day points.
-    const [mklineRes, minuteRes] = await Promise.all([
-      fetch(`https://ifzq.gtimg.cn/appstock/app/kline/mkline?param=${encodeURIComponent(secCode)},m1,,${Math.max(60, Math.min(limit, 800))}`, {
+  const fetchSafeTencentJson = async (host, url) => {
+    if (isTencentHostBlocked(host)) return null;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    try {
+      const res = await fetch(url, {
         headers: { 'User-Agent': 'Mozilla/5.0', Referer: 'https://finance.qq.com/' },
         signal: controller.signal,
-      }),
-      fetch(`https://web.ifzq.gtimg.cn/appstock/app/minute/query?code=${encodeURIComponent(secCode)}`, {
-        headers: { 'User-Agent': 'Mozilla/5.0', Referer: 'https://finance.qq.com/' },
-        signal: controller.signal,
-      }),
-    ]);
-    const bars = [];
-    if (mklineRes.ok) {
-      bars.push(...parseTencentMinuteBars(await mklineRes.json(), secCode));
+      });
+      if (TENCENT_WAF_STATUSES.has(res.status)) {
+        markTencentHostBlocked(host);
+        return null;
+      }
+      if (!res.ok) return null;
+      const text = await res.text();
+      if (isTencentWafText(text)) {
+        markTencentHostBlocked(host);
+        return null;
+      }
+      return JSON.parse(text);
+    } finally {
+      clearTimeout(timer);
     }
-    if (minuteRes.ok) {
-      bars.push(...parseTencentMinuteBars(await minuteRes.json(), secCode));
-    }
-    return bars;
-  } finally {
-    clearTimeout(timer);
+  };
+  // Prefer multi-day mkline; also pull today's minute stream for denser same-day points.
+  const [mklinePayload, minutePayload] = await Promise.all([
+    fetchSafeTencentJson(
+      'ifzq.gtimg.cn',
+      `https://ifzq.gtimg.cn/appstock/app/kline/mkline?param=${encodeURIComponent(secCode)},m1,,${Math.max(60, Math.min(limit, 800))}`,
+    ),
+    fetchSafeTencentJson(
+      'web.ifzq.gtimg.cn',
+      `https://web.ifzq.gtimg.cn/appstock/app/minute/query?code=${encodeURIComponent(secCode)}`,
+    ),
+  ]);
+  const bars = [];
+  if (mklinePayload) {
+    bars.push(...parseTencentMinuteBars(mklinePayload, secCode));
   }
+  if (minutePayload) {
+    bars.push(...parseTencentMinuteBars(minutePayload, secCode));
+  }
+  return bars;
 }
 
 async function fetchSinaMinuteBars(parsed, limit = 480) {
