@@ -212,6 +212,59 @@ def test_tencent_daily_handles_var_prefix():
     assert [bar["date"] for bar in bars] == ["2026-08-19", "2026-08-20"]
 
 
+def test_tencent_daily_accepts_plain_day_rows_for_symbols_without_adjustments():
+    # Recent IPOs answer a qfq request with ``day`` rows only; they are the qfq
+    # series by definition and must not be reported as unavailable (2026-12-03).
+    module = load_module()
+    payload = {
+        "code": 0,
+        "msg": "",
+        "data": {
+            "sz301531": {
+                "day": [
+                    ["2026-11-30", "36.03", "37.65", "37.93", "35.69", "41459.000"],
+                    ["2026-12-01", "37.20", "40.00", "43.55", "37.00", "104932.000"],
+                ]
+            }
+        },
+    }
+    bars = module.tencent_daily(
+        "301531.SZ",
+        "2026-11-30",
+        "2026-12-01",
+        opener=lambda *_args, **_kwargs: Response(payload),
+    )
+    assert [(bar["date"], bar["close"]) for bar in bars] == [
+        ("2026-11-30", 37.65),
+        ("2026-12-01", 40.00),
+    ]
+
+
+def test_tencent_daily_rejects_plain_day_rows_that_break_the_stored_qfq_basis():
+    module = load_module()
+    payload = {
+        "code": 0,
+        "msg": "",
+        "data": {
+            "sz000012": {
+                "day": [
+                    ["2026-08-19", "3.73", "3.73", "3.80", "3.70", "100"],
+                    ["2026-08-20", "3.74", "3.75", "3.77", "3.72", "120"],
+                ]
+            }
+        },
+    }
+    stored = [{"date": "2026-08-19", "close": 2.10}]
+    with pytest.raises(RuntimeError, match=r"incompatible with stored bars"):
+        module.tencent_daily(
+            "000012.SZ",
+            "2026-08-19",
+            "2026-08-20",
+            stored=stored,
+            opener=lambda *_args, **_kwargs: Response(payload),
+        )
+
+
 def test_tencent_daily_checks_second_host_after_stale_success():
     module = load_module()
     stale = valid_payload()

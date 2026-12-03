@@ -265,6 +265,12 @@ def tencent_daily(
                 candidate_bars = None
                 if isinstance(symbol_data, dict):
                     candidate_bars = symbol_data.get("qfqday")
+                    if not isinstance(candidate_bars, list) and isinstance(symbol_data.get("day"), list):
+                        # Tencent answers a qfq request with plain ``day`` rows
+                        # when the symbol has no adjustment events yet (recent
+                        # IPOs). Those rows are the qfq series by definition;
+                        # the stored-basis check below still guards a mismatch.
+                        candidate_bars = symbol_data["day"]
                 rows: dict[str, float] = {}
                 conflicting_dates: set[str] = set()
                 if isinstance(candidate_bars, list):
