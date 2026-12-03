@@ -137,14 +137,29 @@ def fetch_lbma():
 # ─── 3. FRED 实际利率 → Treasury 实际收益率曲线 ────────
 def fetch_real_yield():
     try:
-        url = ('https://home.treasury.gov/resource-center/data-chart-center/interest-rates/'
-               'daily-treasury-rates.csv/2026/all?type=daily_treasury_real_yield_curve'
-               '&field_tdr_date_value=2026&_format=csv')
-        csv = fetch(url, ua='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36')
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from implied_lease_rate import _normalize_treasury_date, _treasury_csv_urls
+
+        ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        csv = ''
+        last_error = None
+        # Treasury retired the daily-treasury-rates.csv endpoint on 2026-12-01.
+        for url in _treasury_csv_urls('real', 2026):
+            try:
+                csv = fetch(url, ua=ua)
+            except Exception as exc:
+                last_error = exc
+                continue
+            if csv.strip():
+                break
+        if not csv.strip():
+            return {'ok': False, 'source': 'fred', 'error': f'treasury real yield unavailable: {last_error}'}
         lines = csv.strip().split('\n')
         if len(lines) < 2:
             return {'ok': False, 'source': 'fred', 'error': 'empty CSV'}
-        headers = lines[0].split(',')
+        headers = [h.strip().strip('"') for h in lines[0].split(',')]
         # 找 10 YR 列
         try:
             col_10yr = [i for i, h in enumerate(headers) if '10 YR' in h][0]
@@ -152,12 +167,12 @@ def fetch_real_yield():
             col_10yr = 3  # 第4列
         values = []
         for line in lines[1:]:
-            parts = line.split(',')
+            parts = [p.strip().strip('"') for p in line.split(',')]
             if len(parts) > col_10yr and parts[col_10yr].strip():
                 try:
                     val = float(parts[col_10yr])
                     if -10 < val < 20 and parts[0].strip():
-                        values.append({'date': parts[0].strip(), 'value': val})
+                        values.append({'date': _normalize_treasury_date(parts[0]), 'value': val})
                 except ValueError:
                     pass
         if not values:

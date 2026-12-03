@@ -626,11 +626,28 @@ def census_real_retail() -> dict[str, Any]:
 
 
 def treasury_fallback(today: date) -> dict[str, dict[str, Any]]:
-    url = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/"
-           f"daily-treasury-rates.csv/{today.year}/all?type=daily_treasury_yield_curve&field_tdr_date_value={today.year}&page&_format=csv")
-    request = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(request, timeout=25) as response:
-        rows = list(csv.DictReader(io.StringIO(response.read().decode("utf-8", "replace"))))
+    # Treasury retired daily-treasury-rates.csv on 2026-12-01; the TextView page
+    # now serves daily-treasury-rate-archives/par-yield-curve-rates-<year>.csv.
+    base = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/"
+    urls = (
+        f"{base}daily-treasury-rate-archives/par-yield-curve-rates-{today.year}.csv",
+        f"{base}daily-treasury-rates.csv/{today.year}/all?type=daily_treasury_yield_curve&field_tdr_date_value={today.year}&page&_format=csv",
+    )
+    raw = None
+    last_error: Exception | None = None
+    for url in urls:
+        request = urllib.request.Request(url, headers={"User-Agent": UA})
+        try:
+            with urllib.request.urlopen(request, timeout=25) as response:
+                raw = response.read().decode("utf-8", "replace")
+        except Exception as exc:
+            last_error = exc
+            continue
+        if raw and raw.strip():
+            break
+    if not raw or not raw.strip():
+        raise RuntimeError(f"Treasury yield curve unavailable: {last_error}")
+    rows = list(csv.DictReader(io.StringIO(raw)))
     rows = [row for row in rows if row.get("Date")]; rows.sort(key=lambda row: datetime.strptime(row["Date"], "%m/%d/%Y"))
     if len(rows) < 2:
         raise RuntimeError("Treasury yield curve has insufficient rows")

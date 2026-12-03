@@ -336,14 +336,50 @@ def fetch_comex_curve(metal: str, years: tuple[int, ...] = (26, 27, 28)) -> list
     return rows
 
 
+def _treasury_csv_urls(kind: str, year: int) -> tuple[str, ...]:
+    """Current and legacy Treasury CSV URLs, newest scheme first.
+
+    Treasury retired the `daily-treasury-rates.csv/<year>/all?type=...` endpoint
+    (404 from 2026-12-01); the TextView page now downloads from
+    `daily-treasury-rate-archives/<archiveBase>-<year>.csv`. Keep the legacy URL
+    as a fallback so a future rollback does not break the job again.
+    """
+    archives = {
+        "nominal": "par-yield-curve-rates",
+        "real": "par-real-yield-curve-rates",
+    }
+    base = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/")
+    return (
+        f"{base}daily-treasury-rate-archives/{archives[kind]}-{year}.csv",
+        f"{base}daily-treasury-rates.csv/{year}/all?type="
+        f"{'daily_treasury_yield_curve' if kind == 'nominal' else 'daily_treasury_real_yield_curve'}"
+        f"&field_tdr_date_value={year}&_format=csv",
+    )
+
+
+def _normalize_treasury_date(value: str) -> str:
+    """Treasury archives print MM/DD/YYYY; older exports used ISO."""
+    value = (value or "").strip()
+    if re.fullmatch(r"\d{2}/\d{2}/\d{4}", value):
+        month, day, year = value.split("/")
+        return f"{year}-{month}-{day}"
+    return value
+
+
 def fetch_treasury_nominal_curve(year: int | None = None) -> dict[str, Any]:
     y = year or datetime.now(CN_TZ).year
-    url = (
-        "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/"
-        f"daily-treasury-rates.csv/{y}/all?type=daily_treasury_yield_curve"
-        f"&field_tdr_date_value={y}&_format=csv"
-    )
-    csv = _fetch_text(url, timeout=30)
+    csv = ""
+    last_error: Exception | None = None
+    for url in _treasury_csv_urls("nominal", y):
+        try:
+            csv = _fetch_text(url, timeout=30)
+        except Exception as exc:  # HTTP 404 on the retired endpoint
+            last_error = exc
+            continue
+        if csv.strip():
+            break
+    if not csv.strip():
+        raise RuntimeError(f"treasury nominal curve unavailable: {last_error}")
     lines = [ln for ln in csv.strip().splitlines() if ln.strip()]
     if len(lines) < 2:
         raise RuntimeError("empty treasury yield CSV")
@@ -356,7 +392,7 @@ def fetch_treasury_nominal_curve(year: int | None = None) -> dict[str, Any]:
         row = {headers[i]: parts[i] for i in range(len(headers))}
         try:
             return {
-                "date": row.get("Date") or row.get("date"),
+                "date": _normalize_treasury_date(row.get("Date") or row.get("date") or ""),
                 "1M": float(row["1 Mo"]),
                 "3M": float(row["3 Mo"]),
                 "6M": float(row["6 Mo"]),

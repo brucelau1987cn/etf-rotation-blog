@@ -528,12 +528,23 @@ def run_iwencai_review(slot: str) -> dict[str, Any]:
             return {}, "iWenCai returned an invalid review response"
         return body, None
 
-    payload, error = request()
-    if (error is None and payload.get("success") is True and payload.get("datas") == []
-            and type(payload.get("code_count")) is int and payload["code_count"] == 0
-            and type(payload.get("returned_count")) is int and payload["returned_count"] == 0
-            and payload.get("has_more") is False):
-        payload, error = request(retry=True)
+    # One legal empty answer is not a blackout: the provider also returns an empty
+    # envelope when its backend is still warming up or rate-limits us, and the same
+    # query succeeds on the next attempt (observed 2026-12-02 15:59, where a single
+    # retry was not enough). Three consecutive empties mean the query itself is
+    # unanswered; stop there instead of burning the shared budget.
+    EMPTY_ATTEMPTS = 3
+    payload: dict[str, Any] = {}
+    error: str | None = None
+    for _ in range(EMPTY_ATTEMPTS):
+        payload, error = request(retry=payload.get("success") is True)
+        if error is not None or not (payload.get("success") is True and payload.get("datas") == []
+                and type(payload.get("code_count")) is int and payload["code_count"] == 0
+                and type(payload.get("returned_count")) is int and payload["returned_count"] == 0
+                and payload.get("has_more") is False):
+            break
+    if error is None and payload.get("datas") == []:
+        error, payload = "iWenCai returned empty result after retries", {}
     status = "ok" if error is None else "error"
     raw_rows = payload.get("datas")
     rows = raw_rows if isinstance(raw_rows, list) else []

@@ -162,7 +162,7 @@ def test_iwencai_review_fails_on_legal_empty_result(monkeypatch):
 
 
 @pytest.mark.parametrize("case,outcome,attempts", [
-    ("recover", "ok", 2), ("empty", "error", 2), ("partial", "error", 2),
+    ("recover", "ok", 2), ("empty", "error", 3), ("partial", "error", 2),
     ("late", "error", 2), ("no_budget", "error", 1), ("bad_envelope", "error", 1),
     ("provider_refusal", "error", 1),
 ])
