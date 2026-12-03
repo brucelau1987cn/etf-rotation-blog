@@ -737,6 +737,57 @@ def test_publish_rejects_wrong_stage(tmp_path, monkeypatch):
         raise AssertionError("expected stage mismatch")
 
 
+@pytest.mark.parametrize("heading", ["### 22:00 夜间最终复盘", "### 22:00 夜间最终整理", "## 22:00夜间最终复盘"])
+def test_publish_repairs_2200_section_heading_variants(tmp_path, monkeypatch, heading):
+    monkeypatch.setattr(publish, "ROOT", tmp_path)
+    monkeypatch.setattr(publish, "git_head", lambda: "a" * 40)
+    monkeypatch.setattr(publish, "verify_snapshot_hashes", lambda state: None)
+    (tmp_path / "src/content/blog").mkdir(parents=True)
+    (tmp_path / "public/data").mkdir(parents=True)
+    state = tmp_path / "state.json"
+    state.write_text(json.dumps(prepared_state()))
+    article = tmp_path / "src/content/blog/2026-07-14.md"
+    article.write_text(f"---\nstage: '22:00夜间最终版'\n---\n### 14:30 尾盘操作修正\n\n{heading}\n\n正文。\n")
+    (tmp_path / "public/data/garden-recommendations.json").write_text(json.dumps({"date": "2026-07-14", "stage": "22:00夜间最终版"}))
+    (tmp_path / "public/data/a-share-mid-macro.json").write_text("{}")
+    monkeypatch.setattr(publish, "git_changes", lambda: {"unrelated.txt"})
+    monkeypatch.setattr(publish, "run", lambda command, **kwargs: subprocess.CompletedProcess(command, 0, stdout="{}", stderr=""))
+    result = publish.publish(state, dry_run=True, now=datetime(2026, 7, 14, 22, 30, tzinfo=CN))
+    assert result["status"] == "idempotent"
+    # A dry run validates the normalized text without touching the file on disk.
+    assert heading in article.read_text(encoding="utf-8")
+
+
+def test_normalize_article_format_persists_only_known_repairs(tmp_path):
+    article = tmp_path / "2026-07-14.md"
+    original = "---\nstage: '22:00夜间最终版'\nappliesTo: 2026-07-14\n---\n### 14:30 尾盘操作修正\n\n### 22:00 夜间最终复盘\n\n正文。\n"
+    article.write_text(original, encoding="utf-8")
+    normalized = publish.normalize_article_format(article, write=True)
+    text = article.read_text(encoding="utf-8")
+    assert text == normalized
+    assert "### 22:00 夜间最终版" in text
+    assert "### 22:00 夜间最终复盘" not in text
+    assert "### 14:30 尾盘操作修正" in text
+    assert 'appliesTo: "2026-07-14"' in text
+    # A canonical article round-trips byte-for-byte.
+    assert publish.normalize_article_format(article, write=True) == text
+
+
+def test_publish_rejects_unknown_2200_section_heading(tmp_path, monkeypatch):
+    monkeypatch.setattr(publish, "ROOT", tmp_path)
+    monkeypatch.setattr(publish, "git_head", lambda: "a" * 40)
+    monkeypatch.setattr(publish, "verify_snapshot_hashes", lambda state: None)
+    (tmp_path / "src/content/blog").mkdir(parents=True)
+    (tmp_path / "public/data").mkdir(parents=True)
+    state = tmp_path / "state.json"
+    state.write_text(json.dumps(prepared_state()))
+    (tmp_path / "src/content/blog/2026-07-14.md").write_text("---\nstage: '22:00夜间最终版'\n---\n### 22:00 收盘总结\n")
+    (tmp_path / "public/data/garden-recommendations.json").write_text(json.dumps({"date": "2026-07-14", "stage": "22:00夜间最终版"}))
+    (tmp_path / "public/data/a-share-mid-macro.json").write_text("{}")
+    with pytest.raises(RuntimeError, match="missing the 22:00 final section"):
+        publish.publish(state, dry_run=True, now=datetime(2026, 7, 14, 22, 30, tzinfo=CN))
+
+
 def test_publish_idempotent_when_no_owned_changes(tmp_path, monkeypatch):
     monkeypatch.setattr(publish, "ROOT", tmp_path)
     monkeypatch.setattr(publish, "git_head", lambda: "a" * 40)
