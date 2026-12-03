@@ -294,10 +294,25 @@ async function fetchComexCurve(metal) {
 
 async function fetchTreasuryCurve() {
   const year = new Intl.DateTimeFormat('en', { timeZone: 'Asia/Shanghai', year: 'numeric' }).format(new Date());
-  const url = `https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/${year}/all?type=daily_treasury_yield_curve&field_tdr_date_value=${year}&_format=csv`;
-  const csv = await fetchText(url);
+  // Treasury retired daily-treasury-rates.csv (now 404); the per-year archive CSV
+  // carries the same tenor columns. Keep the legacy URL as a fallback.
+  const urls = [
+    `https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-${year}.csv`,
+    `https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/${year}/all?type=daily_treasury_yield_curve&field_tdr_date_value=${year}&_format=csv`,
+  ];
+  let csv = null;
+  let lastErr = null;
+  for (const url of urls) {
+    try {
+      csv = await fetchText(url);
+      break;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  if (csv == null) throw lastErr ?? new Error('treasury csv unavailable');
   const lines = csv.trim().split(/\r?\n/).filter(Boolean);
-  if (lines.length < 2) throw new Error('empty treasury csv');
+if (lines.length < 2) throw new Error('empty treasury csv');
   const headers = lines[0].split(',').map((h) => h.trim().replace(/^"|"$/g, ''));
   for (let i = 1; i < lines.length; i++) {
     const parts = lines[i].split(',').map((p) => p.trim().replace(/^"|"$/g, ''));
