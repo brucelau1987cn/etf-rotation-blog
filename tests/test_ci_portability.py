@@ -114,4 +114,4 @@ def test_mixed_host_modules_keep_repository_tests_offline(tmp_path):
         cwd=ROOT, env=env, capture_output=True, text=True, timeout=60,
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "112 passed, 34 skipped" in result.stdout
+    assert "114 passed, 34 skipped" in result.stdout
