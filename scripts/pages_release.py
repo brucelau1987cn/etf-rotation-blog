@@ -46,8 +46,8 @@ EXTERNAL_DIRTY = {
 }
 JSON_PROBE_ATTEMPTS = 65
 JSON_PROBE_DELAY_SECONDS = 5
-URL_PROBE_ATTEMPTS = 5
-URL_PROBE_DELAY_SECONDS = 2
+URL_PROBE_ATTEMPTS = 8
+URL_PROBE_DELAY_SECONDS = 3
 # `npx wrangler` resolves the newest published version, and the configured npm
 # mirror (registry.npmmirror.com) lags the upstream registry by a patch. On
 # 2026-10-28 the resolved wrangler@4.154.0 required miniflare@5.20261023.1-beta,
