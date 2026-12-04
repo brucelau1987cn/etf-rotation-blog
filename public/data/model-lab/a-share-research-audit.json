@@ -2,13 +2,13 @@
   "schema_version": "research_audit_v1",
   "mode": "shadow_research_only",
   "production_rules_changed": false,
-  "generated_at": "2026-12-03T15:01:48.848953+08:00",
+  "generated_at": "2026-12-04T09:13:21.791840+08:00",
   "dataset": {
     "algorithm": "sha256",
-    "value": "f3563725eeb0fbdbdc42f6782c834cb93b15afbff9372c51e1915f02f8862c5c",
+    "value": "20c2f3a419a4c7a016799ba083ee1038666983560557cec99d86e538a74d63a2",
     "record_count": 401,
-    "pool_row_count": 91,
-    "as_of": "2026-12-02",
+    "pool_row_count": 98,
+    "as_of": "2026-12-03",
     "components": {
       "historical_direction_records": {
         "algorithm": "sha256",
@@ -38,9 +38,9 @@
       },
       "current_action_pool": {
         "algorithm": "sha256",
-        "value": "7acd3e332a896d18166bc37315b24afbf037c77c13ab4a0b2d85d467c4a2670a",
-        "row_count": 91,
-        "as_of": "2026-12-02",
+        "value": "61976f774222bdb52f4f0783a0c19422cf86adf226aac190ef3de1bb472add27",
+        "row_count": 98,
+        "as_of": "2026-12-03",
         "canonical_scope": "complete_action_pool_rows",
         "volatile_fields_excluded": [
           "generated_at",
@@ -181,8 +181,8 @@
     "limitation": "这是历史方向标签的滚动时间切片，不代表账户收益；当前历史记录尚缺signal_available_at与label_available_at点时账本，推广前必须按真实标签可得时间复核purge；日期聚类区间按唯一交易日重采样，当前未处理跨日序列相关。"
   },
   "execution_audit": {
-    "row_count": 91,
-    "latest_trade_date": "2026-12-02",
+    "row_count": 98,
+    "latest_trade_date": "2026-12-03",
     "blockers": {
       "invalid_levels": {
         "status": "known",
@@ -201,12 +201,12 @@
       },
       "ordering_violation": {
         "status": "known",
-        "count": 5,
+        "count": 3,
         "scope": "current_pool"
       },
       "model_not_applicable_for_trade_state": {
         "status": "known",
-        "count": 5,
+        "count": 3,
         "scope": "non_execution_rows"
       },
       "stale_rows": {
@@ -233,22 +233,21 @@
       }
     },
     "gate_failure_counts": {
-      "dual_momentum": 83,
-      "ma20_above_ma60": 81,
-      "ma_rising": 66,
+      "dual_momentum": 82,
+      "ma20_above_ma60": 87,
+      "ma_rising": 58,
       "momentum": 83,
-      "price_above_ma": 43
+      "price_above_ma": 38
     },
     "gate_unknown_counts": {},
     "risk_flag_counts": {
-      "短线过热": 25,
-      "缩量冲高": 5,
-      "跌破20日线": 43
+      "短线过热": 32,
+      "跌破20日线": 38
     },
     "trade_state_counts": {
-      "回踩候选": 3,
-      "观察": 13,
-      "退出": 75
+      "回踩候选": 9,
+      "观察": 7,
+      "退出": 82
     },
     "policy": "unknown保持unknown；只有当前静态池可核验字段计入已知数量。"
   },
