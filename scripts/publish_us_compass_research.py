@@ -583,6 +583,34 @@ def run(cmd: list[str]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True, check=True)
 
 
+def _git_status_clean() -> bool:
+    return not run(["git", "status", "--porcelain", "--untracked-files=no"]).stdout.strip()
+
+
+def push_main() -> None:
+    """Push HEAD to main, rebasing once when another publisher advanced main.
+
+    The weekly report commits locally and then pushes. Any other publisher that
+    lands a commit in between turns that push into a non-fast-forward, which is
+    not a data defect. Retry only on a clean tree, abort a conflicted rebase, and
+    let the original push failure surface when the rebase cannot be applied.
+    """
+    try:
+        run(["git", "push", "origin", "HEAD:main"])
+        return
+    except subprocess.CalledProcessError as exc:
+        first_error = exc
+    if not _git_status_clean():
+        raise first_error
+    run(["git", "fetch", "origin", "main"])
+    try:
+        run(["git", "rebase", "origin/main"])
+    except subprocess.CalledProcessError:
+        subprocess.run(["git", "rebase", "--abort"], cwd=ROOT, text=True, capture_output=True)
+        raise
+    run(["git", "push", "origin", "HEAD:main"])
+
+
 def publish_unlocked() -> str:
     try:
         from a_share_nightly_contract import site_publish_lock
@@ -615,7 +643,7 @@ def publish_unlocked() -> str:
     staged = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=ROOT).returncode != 0
     if staged:
         run(["git", "commit", "-m", f"data: publish US Compass research {read_json(OUT).get('latest_week')}"])
-        run(["git", "push", "origin", "HEAD:main"])
+        push_main()
     return release_pages([
             "https://etf.peekabo.cc/us-compass/research/",
             "https://etf.peekabo.cc/data/us-compass-research.json",
