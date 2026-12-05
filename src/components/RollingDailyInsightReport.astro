@@ -41,7 +41,7 @@ const markets = [...new Set(report.signals.map((item) => item.market))].join(' +
       <article class="daily-signal-row" role="row">
         <div class="daily-stock"><strong>{item.name}</strong><span>{item.symbol} · {item.market}</span></div>
         <div><strong>{item.nodes}</strong><span>{item.signalPrices}</span></div>
-        <div><strong>{item.close}</strong><span class:list={[item.change.startsWith('+') ? 'positive' : 'negative']}>{item.change}</span></div>
+        <div><strong>{item.close}</strong><span class:list={[item.change.startsWith('+') ? 'positive' : item.change.startsWith('-') ? 'negative' : '']}>{item.change}</span></div>
         <div><span class:list={['validation-pill', `is-${item.validation}`]}>{item.validationLabel}</span></div>
         <p>{item.verdict}</p>
       </article>
