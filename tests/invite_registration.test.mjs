@@ -109,7 +109,7 @@ test('registration page collects account credentials and auto logs in', async ()
   assert.match(page, /创建永久💎VIP账号/);
   assert.equal((page.match(/💎VIP/g) || []).length >= 2, true);
   assert.match(page, /\.invite-summary h1\s*\{[^}]*color:\s*#fff\s*!important/s);
-  assert.match(page, /#register-submit\s*\{[^}]*linear-gradient/s);
+  assert.match(page, /#register-submit\s*\{[^}]*background:\s*#1d4ed8/s);
   assert.match(page, /#register-submit:focus-visible\s*\{[^}]*#1e3a8a/s);
   assert.match(page, /#register-submit:not\(:disabled\):hover/);
   assert.match(page, /永久有效/);

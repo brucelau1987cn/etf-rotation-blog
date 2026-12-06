@@ -13,7 +13,7 @@ import FuturesSubnav from '../../components/FuturesSubnav.astro';
     .page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;padding:.7rem 0 1rem;border-bottom:1px solid var(--border);margin-bottom:1.15rem}
     .page-head h1{margin:.25rem 0;font-size:clamp(1.8rem,4.5vw,2.75rem)}
     .page-head p{margin:0;color:rgb(var(--gray));max-width:620px;line-height:1.55;font-size:.86rem}
-    .page-head small{display:block;color:var(--accent-dark);font-size:.68rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.12rem}
+    .page-head small{display:block;color:var(--accent-dark);font-size:0.6875rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.12rem}
     .calendar-controls{display:flex;align-items:end;justify-content:space-between;gap:1rem;margin:0 0 1.2rem}
     .date-field{display:grid;gap:.3rem}
     .date-field label{color:rgb(var(--gray));font-size:.72rem;font-weight:800}
@@ -29,7 +29,7 @@ import FuturesSubnav from '../../components/FuturesSubnav.astro';
     .calendar-tabs button.active{border-color:rgb(var(--black));background:rgb(var(--black));color:#fff}
     .summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.62rem;margin-bottom:1rem}
     .summary-card{padding:.8rem .85rem;border:1px solid var(--border);border-radius:12px;background:#fff}
-    .summary-card span{display:block;color:rgb(var(--gray));font-size:.66rem;font-weight:750}
+    .summary-card span{display:block;color:rgb(var(--gray));font-size:0.6875rem;font-weight:750}
     .summary-card strong{display:block;margin-top:.15rem;font-size:1.08rem}
     .calendar-status{margin:0 0 .85rem;color:rgb(var(--gray));font-size:.76rem}
     .calendar-list{display:grid;gap:.62rem}
@@ -38,9 +38,9 @@ import FuturesSubnav from '../../components/FuturesSubnav.astro';
     .calendar-item[data-type="event"]{border-left-color:#1b67b2}
     .calendar-item[data-type="holiday"]{border-left-color:var(--action-sell)}
     .calendar-time{font-size:.74rem;font-weight:850;font-variant-numeric:tabular-nums;grid-row:span 2;padding-top:.1rem}
-    .calendar-time small{display:block;margin-top:.2rem;color:rgb(var(--gray));font-weight:750;font-size:.64rem}
+    .calendar-time small{display:block;margin-top:.2rem;color:rgb(var(--gray));font-weight:750;font-size:0.6875rem}
     .calendar-meta{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .55rem;margin-bottom:.2rem}
-    .calendar-meta .type-badge{padding:.12rem .42rem;border-radius:6px;font-size:.62rem;font-weight:850;background:var(--warm-2);color:rgb(var(--gray-dark));border:1px solid var(--border)}
+    .calendar-meta .type-badge{padding:.12rem .42rem;border-radius:6px;font-size:0.6875rem;font-weight:850;background:var(--warm-2);color:rgb(var(--gray-dark));border:1px solid var(--border)}
     .calendar-item[data-type="data"] .type-badge{background:var(--accent-soft);color:var(--accent-dark);border-color:transparent}
     .calendar-item[data-type="event"] .type-badge{background:#e8f2ff;color:#174ea6;border-color:transparent}
     .calendar-title{font-size:.88rem;font-weight:850;line-height:1.4;margin:0}
@@ -48,7 +48,7 @@ import FuturesSubnav from '../../components/FuturesSubnav.astro';
     .calendar-values span{font-size:.72rem;color:rgb(var(--gray));white-space:nowrap;padding:.2rem .5rem;background:var(--warm-2);border-radius:7px;border:1px solid var(--border)}
     .calendar-values b{color:rgb(var(--black));font-weight:850}
     .pm-prob{display:inline-flex;align-items:center;gap:.35rem;margin-top:.35rem;padding:.2rem .55rem;border-radius:999px;background:#1b2a4a;color:#fff;font-size:.72rem;font-weight:850;white-space:nowrap}
-    .pm-prob .pm-label{color:#93c5fd;font-size:.64rem;font-weight:900;letter-spacing:.05em}
+    .pm-prob .pm-label{color:#93c5fd;font-size:0.6875rem;font-weight:900;letter-spacing:.05em}
     .pm-prob .pm-value{font-variant-numeric:tabular-nums}
     .pm-prob .pm-value[title]{cursor:help}
     .calendar-star-switch{display:flex;align-items:center;gap:.5rem;margin-top:.55rem;padding:.35rem .6rem;background:var(--warm-2);border:1px solid var(--border);border-radius:9px;width:max-content}
@@ -61,7 +61,7 @@ import FuturesSubnav from '../../components/FuturesSubnav.astro';
     .calendar-star-switch .switch input:checked + .slider{background:#2563eb}
     .calendar-star-switch .switch input:checked + .slider::before{transform:translateX(15px)}
     .impact-row{display:inline-flex;flex-wrap:wrap;gap:.3rem;margin-top:.32rem}
-    .impact-tag{display:inline-flex;padding:.2rem .5rem;border-radius:6px;font-size:.65rem;font-weight:900;line-height:1.4}
+    .impact-tag{display:inline-flex;padding:.2rem .5rem;border-radius:6px;font-size:0.6875rem;font-weight:900;line-height:1.4}
     .impact-tag.impact-bearish{background:var(--green-soft);color:var(--green)}
     .impact-tag.impact-bullish{background:var(--accent-soft);color:var(--accent-dark)}
     .impact-tag.impact-neutral{background:var(--warm-2);color:rgb(var(--gray-dark))}

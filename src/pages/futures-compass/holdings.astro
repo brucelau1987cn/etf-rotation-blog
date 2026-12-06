@@ -13,7 +13,7 @@ import FuturesSubnav from '../../components/FuturesSubnav.astro';
     .page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;padding:.7rem 0 1rem;border-bottom:1px solid var(--border);margin-bottom:1.15rem}
     .page-head h1{margin:.25rem 0;font-size:clamp(1.8rem,4.5vw,2.75rem)}
     .page-head p{margin:0;color:rgb(var(--gray));max-width:620px;line-height:1.55;font-size:.86rem}
-    .page-head small{display:block;color:var(--accent-dark);font-size:.68rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.12rem}
+    .page-head small{display:block;color:var(--accent-dark);font-size:0.6875rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.12rem}
     .holdings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem}
     .holdings-panel{padding:1rem;border:1px solid var(--border);border-radius:14px;background:#fff;box-shadow:var(--box-shadow)}
     .holdings-panel.gold{border-top:5px solid #f59e0b}
@@ -22,31 +22,31 @@ import FuturesSubnav from '../../components/FuturesSubnav.astro';
     .panel-title h2{margin:0;font-size:1.25rem}
     .panel-title p{margin:.15rem 0 0;color:rgb(var(--gray));font-size:.74rem}
     .profit-ratio-tags{display:flex;gap:.3rem;align-items:center;flex-wrap:wrap;justify-content:flex-end}
-    .profit-ratio-tag{padding:.22rem .5rem;border-radius:8px;background:var(--warm-2);border:1px solid var(--border);font-size:.68rem;font-weight:850;color:rgb(var(--gray-dark));white-space:nowrap;display:inline-flex;align-items:baseline;gap:.25rem}
+    .profit-ratio-tag{padding:.22rem .5rem;border-radius:8px;background:var(--warm-2);border:1px solid var(--border);font-size:0.6875rem;font-weight:850;color:rgb(var(--gray-dark));white-space:nowrap;display:inline-flex;align-items:baseline;gap:.25rem}
     .profit-ratio-tag b{font-size:.72rem;font-variant-numeric:tabular-nums;font-weight:900}
-    .profit-ratio-tag small{color:rgb(var(--gray));font-weight:800;font-size:.68rem}
+    .profit-ratio-tag small{color:rgb(var(--gray));font-weight:800;font-size:0.6875rem}
     .holdings-toggle{margin:.5rem 0 0;width:100%;padding:.45rem;border:1px dashed var(--border);border-radius:9px;background:var(--warm-2);color:rgb(var(--gray-dark));font-size:.7rem;font-weight:800;cursor:pointer}
     .holdings-toggle:hover{border-color:var(--accent);color:var(--accent-dark)}
-    .asset-tag{padding:.22rem .55rem;border-radius:999px;font-size:.68rem;font-weight:850;background:var(--warm-2);color:rgb(var(--gray-dark));border:1px solid var(--border);white-space:nowrap}
+    .asset-tag{padding:.22rem .55rem;border-radius:999px;font-size:0.6875rem;font-weight:850;background:var(--warm-2);color:rgb(var(--gray-dark));border:1px solid var(--border);white-space:nowrap}
     .asset-tag.up{background:var(--accent-soft);color:var(--accent-dark);border-color:transparent}
     .asset-tag.down{background:var(--green-soft);color:var(--green);border-color:transparent}
     .latest-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem;margin:.75rem 0}
     .latest-cell{padding:.6rem .55rem;background:var(--warm-2);border-radius:9px;min-width:0}
-    .latest-cell span{display:block;color:rgb(var(--gray));font-size:.62rem;font-weight:750}
+    .latest-cell span{display:block;color:rgb(var(--gray));font-size:0.6875rem;font-weight:750}
     .latest-cell strong{display:block;margin-top:.15rem;font-size:.86rem;overflow:hidden;text-overflow:ellipsis}
     .latest-cell strong.up{color:var(--accent-dark)}
     .latest-cell strong.down{color:var(--green)}
     .holdings-status{margin:.4rem 0 .6rem;color:rgb(var(--gray));font-size:.74rem}
     .trust-chart{width:100%;height:100px;max-height:100px;margin:.5rem 0;border-radius:8px;background:var(--warm-2)}
     .holdings-list{display:grid;gap:0;border:1px solid var(--border);border-radius:11px;overflow:hidden}
-    .holdings-header{display:grid;grid-template-columns:82px 1fr 68px;gap:.5rem;padding:.5rem .65rem;background:var(--warm-2);font-size:.66rem;font-weight:850;color:rgb(var(--gray-dark));border-bottom:1px solid var(--border)}
+    .holdings-header{display:grid;grid-template-columns:82px 1fr 68px;gap:.5rem;padding:.5rem .65rem;background:var(--warm-2);font-size:0.6875rem;font-weight:850;color:rgb(var(--gray-dark));border-bottom:1px solid var(--border)}
     .holdings-header span:last-child{text-align:right}
     .holdings-row{display:grid;grid-template-columns:82px 1fr 68px;gap:.5rem;padding:.45rem .65rem;border-bottom:1px solid var(--border);font-size:.7rem;align-items:center}
     .holdings-row:last-child{border-bottom:0}
     .holdings-week{font-weight:850;color:rgb(var(--black));white-space:nowrap}
     .holdings-bars{display:flex;gap:3px;align-items:center;min-height:22px;overflow:hidden}
     .holdings-bar{display:flex;align-items:center;min-width:4px;height:18px;border-radius:4px;padding:0 4px;box-sizing:border-box;transition:width .2s;flex-shrink:0}
-    .holdings-bar span{font-size:.58rem;font-weight:850;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .holdings-bar span{font-size:0.6875rem;font-weight:850;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .holdings-bar.inc{background:var(--accent);margin-right:2px}
     .holdings-bar.dec{background:var(--green)}
     .holdings-net{text-align:right;font-weight:850;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -57,21 +57,21 @@ import FuturesSubnav from '../../components/FuturesSubnav.astro';
     /* ─── 交易所库存 & 利率面板 ─── */
     .section-title{display:flex;align-items:center;gap:.5rem;margin:2rem 0 .8rem;padding-top:.4rem}
     .section-title h2{margin:0;font-size:1.15rem}
-    .section-title span{color:var(--accent-dark);font-size:.66rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;background:var(--accent-soft);padding:.18rem .5rem;border-radius:999px}
+    .section-title span{color:var(--accent-dark);font-size:0.6875rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;background:var(--accent-soft);padding:.18rem .5rem;border-radius:999px}
     .inv-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9rem}
     .inv-panel{padding:1rem;border:1px solid var(--border);border-radius:14px;background:#fff;box-shadow:var(--box-shadow);border-top:5px solid #f59e0b}
     .inv-panel.silver-top{border-top-color:#8a8f98}
     .inv-panel.blue-top{border-top-color:#3b82f6}
     .inv-panel.green-top{border-top-color:#10b981}
-    .inv-panel .panel-title p{font-size:.68rem}
+    .inv-panel .panel-title p{font-size:0.6875rem}
     .inv-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;margin:.7rem 0}
     .inv-kpi{padding:.55rem .5rem;background:var(--warm-2);border-radius:9px}
-    .inv-kpi span{display:block;color:rgb(var(--gray));font-size:.6rem;font-weight:750}
+    .inv-kpi span{display:block;color:rgb(var(--gray));font-size:0.6875rem;font-weight:750}
     .inv-kpi strong{display:block;margin-top:.1rem;font-size:.92rem;font-variant-numeric:tabular-nums}
-    .inv-kpi strong small{font-size:.6rem;color:rgb(var(--gray));font-weight:750;margin-left:2px}
+    .inv-kpi strong small{font-size:0.6875rem;color:rgb(var(--gray));font-weight:750;margin-left:2px}
     .inv-kpi strong.up{color:var(--accent-dark)}
     .inv-kpi strong.down{color:var(--green)}
-    .inv-note{color:rgb(var(--gray));font-size:.66rem;line-height:1.5;margin:.4rem 0 0}
+    .inv-note{color:rgb(var(--gray));font-size:0.6875rem;line-height:1.5;margin:.4rem 0 0}
     .inv-status{color:rgb(var(--gray));font-size:.7rem;margin-top:.5rem;padding-top:.5rem;border-top:1px dashed var(--border)}
     .rate-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem}
     .rate-panel{padding:1rem;border:1px solid var(--border);border-radius:14px;background:#fff;box-shadow:var(--box-shadow);border-top:5px solid #3b82f6}
@@ -92,7 +92,7 @@ import FuturesSubnav from '../../components/FuturesSubnav.astro';
     .rate-lease-col{border:1px solid var(--border);border-radius:11px;overflow:hidden}
     .rate-lease-col.gold{border-top:4px solid #f59e0b}
     .rate-lease-col.silver{border-top:4px solid #8a8f98}
-    .rate-lease-col-title{padding:.35rem .6rem;background:var(--warm-2);font-size:.66rem;font-weight:850;color:rgb(var(--gray-dark));border-bottom:1px solid var(--border)}
+    .rate-lease-col-title{padding:.35rem .6rem;background:var(--warm-2);font-size:0.6875rem;font-weight:850;color:rgb(var(--gray-dark));border-bottom:1px solid var(--border)}
     .rate-lease-col .rate-row{padding:.4rem .6rem}
     @media(max-width:680px){.rate-lease-cols{grid-template-columns:1fr}}
     @media(max-width:960px){.inv-grid{grid-template-columns:1fr}}
@@ -101,7 +101,7 @@ import FuturesSubnav from '../../components/FuturesSubnav.astro';
       .page-head{display:block}
       .page-head p{font-size:.82rem}
       .holdings-header,.holdings-row{grid-template-columns:72px 1fr 60px}
-      .holdings-bar span{font-size:.52rem}
+      .holdings-bar span{font-size:0.6875rem}
     }
   </style>
 </head>

@@ -413,7 +413,7 @@ const description = '创建和管理订阅用户、VIP账号、授权期限与�
 <style is:global>
   .admin-main { padding: 2.2rem 0 4rem; }
   .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.35rem; }
-  .page-kicker, .section-kicker { margin: 0 0 .35rem; color: #2563eb; font-size: .68rem; font-weight: 900; letter-spacing: .12em; }
+  .page-kicker, .section-kicker { margin: 0 0 .35rem; color: #2563eb; font-size: 0.6875rem; font-weight: 900; letter-spacing: .12em; }
   .page-heading h1 { margin: 0; font-size: clamp(1.7rem, 3vw, 2.25rem); letter-spacing: -.035em; }
   .page-heading > div > p:last-child { margin: .45rem 0 0; color: #64748b; font-size: .88rem; }
   .admin-identity { display: flex; align-items: center; gap: .55rem; }
@@ -434,7 +434,7 @@ const description = '创建和管理订阅用户、VIP账号、授权期限与�
   .section-heading h2, .list-heading h2, .admin-account h2 { margin: 0; font-size: 1.1rem; }
   .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: 1rem 0; }
   .mode-btn { display: grid; justify-items: start; gap: .15rem; padding: .75rem; text-align: left; color: #475569; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; cursor: pointer; }
-  .mode-btn span { font-size: 1rem; } .mode-btn b { color: #0f172a; font-size: .82rem; } .mode-btn small { font-size: .65rem; }
+  .mode-btn span { font-size: 1rem; } .mode-btn b { color: #0f172a; font-size: .82rem; } .mode-btn small { font-size: 0.6875rem; }
   .mode-btn.active { background: #eff6ff; border-color: #93c5fd; box-shadow: inset 0 0 0 1px #bfdbfe; }
   .create-form, .change-form { display: grid; gap: .8rem; }
   .vip-fields { display: grid; gap: .8rem; } .vip-fields[hidden] { display: none; }
@@ -444,41 +444,41 @@ const description = '创建和管理订阅用户、VIP账号、授权期限与�
   .field input:focus, .field select:focus, .list-tools input:focus, .list-tools select:focus { border-color: #60a5fa; box-shadow: 0 0 0 3px #dbeafe; }
   .primary-btn, .secondary-btn { min-height: 43px; padding: .65rem 1rem; color: #fff; background: #2563eb; border: 0; border-radius: 999px; font-size: .82rem; font-weight: 850; cursor: pointer; }
   .primary-btn:hover { background: #1d4ed8; } .primary-btn:disabled { opacity: .6; cursor: wait; }
-  .form-hint { margin: -.2rem 0 0; color: #94a3b8; font-size: .68rem; line-height: 1.5; }
+  .form-hint { margin: -.2rem 0 0; color: #64748b; font-size: 0.6875rem; line-height: 1.5; }
   .create-result { margin-top: 1rem; padding: .9rem; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 14px; }
   .result-head { display: flex; align-items: center; gap: .55rem; margin-bottom: .75rem; }
-  .result-head div { display: grid; } .result-head strong { font-size: .82rem; } .result-head small { color: #64748b; font-size: .68rem; }
+  .result-head div { display: grid; } .result-head strong { font-size: .82rem; } .result-head small { color: #64748b; font-size: 0.6875rem; }
   .success-icon { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; color: #fff; background: #16a34a; border-radius: 50%; font-weight: 900; }
   .credential-box { display: grid; grid-template-columns: 1fr auto; gap: .35rem .6rem; padding: .65rem .7rem; background: #fff; border-radius: 10px; }
-  .credential-box span { grid-column: 1/-1; color: #64748b; font-size: .65rem; font-weight: 800; }
+  .credential-box span { grid-column: 1/-1; color: #64748b; font-size: 0.6875rem; font-weight: 800; }
   .credential-box code { color: #0f172a; font-size: 1rem; font-weight: 900; letter-spacing: .08em; }
   .credential-box button { color: #1d4ed8; background: #eff6ff; border: 0; border-radius: 8px; font-weight: 800; cursor: pointer; }
-  .create-result > p { margin: .6rem 0 0; color: #64748b; font-size: .68rem; }
+  .create-result > p { margin: .6rem 0 0; color: #64748b; font-size: 0.6875rem; }
   .list-card { min-width: 0; overflow: hidden; }
   .list-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.15rem 1.2rem; border-bottom: 1px solid #eef2f7; }
   .list-tools { display: flex; gap: .45rem; }
-  .search-box { position: relative; } .search-box span { position: absolute; left: .65rem; top: 50%; transform: translateY(-50%); color: #94a3b8; }
+  .search-box { position: relative; } .search-box span { position: absolute; left: .65rem; top: 50%; transform: translateY(-50%); color: #64748b; }
   .search-box input { width: 180px; padding-left: 1.75rem; } .list-tools select { width: 110px; }
   .table-wrap { overflow-x: auto; }
   .admin-table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: .78rem; }
-  .admin-table th { padding: .7rem .8rem; color: #64748b; background: #f8fafc; font-size: .66rem; letter-spacing: .03em; text-align: left; }
+  .admin-table th { padding: .7rem .8rem; color: #64748b; background: #f8fafc; font-size: 0.6875rem; letter-spacing: .03em; text-align: left; }
   .admin-table td { padding: .8rem; border-top: 1px solid #f1f5f9; vertical-align: middle; }
   .admin-table tbody tr:hover { background: #fafcff; } .row-muted { opacity: .58; }
   .user-cell { display: flex; align-items: center; gap: .65rem; min-width: 150px; }
   .table-avatar { display: grid; place-items: center; width: 2rem; height: 2rem; background: #f1f5f9; border-radius: 10px; }
-  .table-avatar.vip { background: #eff6ff; } .user-cell > div { display: grid; gap: .15rem; } .user-cell strong { font-size: .78rem; } .user-cell small, .created-date { color: #94a3b8; font-size: .65rem; }
-  .level-pill, .status-tag { display: inline-flex; align-items: center; border-radius: 999px; padding: .28rem .52rem; font-size: .66rem; font-weight: 850; white-space: nowrap; }
+  .table-avatar.vip { background: #eff6ff; } .user-cell > div { display: grid; gap: .15rem; } .user-cell strong { font-size: .78rem; } .user-cell small, .created-date { color: #64748b; font-size: 0.6875rem; }
+  .level-pill, .status-tag { display: inline-flex; align-items: center; border-radius: 999px; padding: .28rem .52rem; font-size: 0.6875rem; font-weight: 850; white-space: nowrap; }
   .level-pill { color: #475569; background: #f1f5f9; } .level-pill.vip { color: #1d4ed8; background: #dbeafe; }
   .status-tag.active { color: #15803d; background: #dcfce7; } .status-tag.expired { color: #b45309; background: #fef3c7; } .status-tag.revoked { color: #64748b; background: #e2e8f0; } .status-tag.permanent { color: #7c3aed; background: #ede9fe; }
   .date-value { display: block; font-size: .75rem; } .created-date { display: block; margin-top: .18rem; }
-  .expiry-edit { cursor: pointer; color: #2563eb; font-weight: 800; margin-right: .35rem; text-decoration: underline dotted; font-size: .68rem; }
+  .expiry-edit { cursor: pointer; color: #2563eb; font-weight: 800; margin-right: .35rem; text-decoration: underline dotted; font-size: 0.6875rem; }
   .expiry-edit:hover { color: #1d4ed8; }
   .device-cell { display: grid; gap: .3rem; min-width: 70px; } .device-cell span { font-weight: 800; }
   .device-cell i { display: block; width: 62px; height: 5px; overflow: hidden; background: #e2e8f0; border-radius: 999px; } .device-cell b { display: block; height: 100%; background: #60a5fa; border-radius: inherit; }
   .actions-cell { display: flex; gap: .3rem; white-space: nowrap; }
-  .text-btn { padding: .34rem .52rem; color: #1d4ed8; background: transparent; border: 1px solid #bfdbfe; border-radius: 8px; font-size: .68rem; font-weight: 800; cursor: pointer; }
+  .text-btn { padding: .34rem .52rem; color: #1d4ed8; background: transparent; border: 1px solid #bfdbfe; border-radius: 8px; font-size: 0.6875rem; font-weight: 800; cursor: pointer; }
   .text-btn:hover { background: #eff6ff; } .text-btn.danger { color: #b91c1c; border-color: #fecaca; } .text-btn.danger:hover { background: #fef2f2; }
-  .muted { color: #94a3b8; }
+  .muted { color: #64748b; }
   .empty-state { padding: 3rem 1rem; text-align: center; color: #64748b; } .empty-state span { display: block; font-size: 1.5rem; } .empty-state strong { display: block; margin-top: .5rem; color: #334155; } .empty-state p { margin: .25rem 0 0; font-size: .75rem; }
   .admin-account { display: grid; grid-template-columns: minmax(220px,.7fr) minmax(0,1fr); gap: 2rem; margin-top: .9rem; padding: 1.25rem; }
   .admin-account[hidden] { display: none; } .account-setting-copy p:last-child { color: #64748b; font-size: .75rem; line-height: 1.5; }
