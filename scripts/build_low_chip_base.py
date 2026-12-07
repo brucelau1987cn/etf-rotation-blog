@@ -127,7 +127,7 @@ def fetch(query, page):
     raise SystemExit(f"iWenCai error: {detail[:500]}")
 
 
-def paginate(query):
+def paginate(query, *, require_rows=False):
     """Fetch every page iWenCai reports as having more rows.
 
     The old version stopped at page 10 (1000 rows) and returned silently, so a
@@ -170,6 +170,11 @@ def paginate(query):
                 {row['股票代码'] for row in page_rows} & {row['股票代码'] for row in rows}
             ):
                 blocker = 'STAGING BLOCKER: pagination duplicate stock code'
+            elif require_rows and p == 1 and page_total == 0 and not page_rows:
+                # iWenCai 在限流时会把仍可服务的页面答成 code_count=0 的空信封。
+                # 周/月/季获利查询的样本恒为数百只，0 只只可能是坏载荷；静默接受
+                # 会产出空交集并当成正常名单发布（2026-12-04 的 week: rows=0）。
+                blocker = 'STAGING BLOCKER: pagination empty universe (code_count=0)'
             elif not page_rows and (d.get('has_more') or len(rows) < page_total):
                 blocker = f'STAGING BLOCKER: pagination empty page {p} before expected {page_total}'
             elif not d.get('has_more'):
@@ -267,7 +272,7 @@ def main() -> int:
     periods = {}
     counts = {}
     for label, prefix, query in PERIODS:
-        rows, count = paginate(query)
+        rows, count = paginate(query, require_rows=True)
         field = period_field(rows, prefix)
         if rows and field is None:
             raise SystemExit(
@@ -321,7 +326,7 @@ def main() -> int:
     excluded_new_listing = []
     new_listing_audit = {'status': 'AVAILABLE'}
     try:
-        raw_rows, _ = paginate(f"A股 周线收盘获利小于{PROFIT_THRESHOLD:g}%，非ST，非退市")
+        raw_rows, _ = paginate(f"A股 周线收盘获利小于{PROFIT_THRESHOLD:g}%，非ST，非退市", require_rows=True)
         raw_week_codes = {r.get("股票代码") or "" for r in raw_rows} - {""}
         excluded_new_listing = sorted(raw_week_codes - week_codes)
     except (Exception, SystemExit) as exc:  # 独立审计失败保持核心名单有效

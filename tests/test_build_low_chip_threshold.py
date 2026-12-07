@@ -59,7 +59,7 @@ def test_published_threshold_is_one_point_five_percent(monkeypatch, tmp_path):
         ],
     }
 
-    def fake_paginate(query):
+    def fake_paginate(query, **kwargs):
         for prefix, rows in rows_by_prefix.items():
             if prefix in query:
                 return rows, len(rows)
@@ -79,7 +79,7 @@ def test_published_threshold_is_one_point_five_percent(monkeypatch, tmp_path):
 def test_missing_quarter_metric_blocks_instead_of_synthesizing_zero(monkeypatch, tmp_path):
     module = load_module()
     module.DATA = tmp_path / 'snapshot.json'
-    def paginate(query):
+    def paginate(query, **kwargs):
         prefix = next((p for _, p, _ in module.PERIODS if p in query), '周线收盘获利')
         field = '收盘获利' if prefix == '季线收盘获利' else prefix
         return [{'股票代码': '000001.SZ', '股票简称': '样本', field + '[20261030]': 0.141}], 1
@@ -233,7 +233,7 @@ def test_optional_listing_audit_failure_preserves_core_result(monkeypatch, tmp_p
     module = load_module()
     monkeypatch.setattr(module, 'DATA', tmp_path / 'snapshot.json')
     calls = []
-    def paginate(query):
+    def paginate(query, **kwargs):
         calls.append(query)
         if len(calls) > 3:
             raise SystemExit('STAGING BLOCKER: optional audit metric drift')
@@ -290,6 +290,29 @@ def test_intermediate_invalid_codes_retry_same_page_without_pollution(monkeypatc
     assert calls == [1, 2, 2, 3]
     assert count == 3
     assert [r['股票代码'] for r in rows] == ['000001.SZ', '000002.SZ', '000003.SZ']
+
+
+def test_pagination_rejects_empty_universe_for_period_queries(monkeypatch):
+    """限流空信封（code_count=0）不能当成合法的空名单。"""
+    module = load_module()
+    calls = []
+
+    def fetch(query, page):
+        calls.append(page)
+        return {'datas': [], 'has_more': False, 'code_count': 0}
+
+    monkeypatch.setattr(module, 'fetch', fetch)
+    monkeypatch.setattr(module.time, 'sleep', lambda *a: None)
+    with pytest.raises(SystemExit, match='STAGING BLOCKER.*empty universe'):
+        module.paginate('q', require_rows=True)
+    assert calls == [1, 1, 1]
+
+
+def test_pagination_keeps_empty_result_when_not_required(monkeypatch):
+    module = load_module()
+
+    monkeypatch.setattr(module, 'fetch', lambda q, p: {'datas': [], 'has_more': False, 'code_count': 0})
+    assert module.paginate('q') == ([], 0)
 
 
 @pytest.mark.parametrize('bad_total', [0, 4, None, True])
