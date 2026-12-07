@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated_at": "2026-12-07 08:35:57 CST",
+  "generated_at": "2026-12-07 12:48:53 CST",
   "timezone": "Asia/Shanghai",
   "market": "CN",
   "model_version": "A-share Macro & Financial Conditions v2",
@@ -85,10 +85,10 @@
         {
           "key": "bond_equity_5d",
           "title": "固收相对权益5日",
-          "value": 2.37,
+          "value": 2.94,
           "unit": "pp",
-          "display": "2.37pp",
-          "as_of": "2026-12-04",
+          "display": "2.94pp",
+          "as_of": "2026-12-07",
           "frequency": "日频",
           "source": "公开前复权行情",
           "source_url": "https://www.chinabond.com.cn/",
@@ -100,8 +100,8 @@
       ],
       "state": "逆风",
       "score": 2.0,
-      "headline": "固收5日相对沪深300超额+2.37pp",
-      "as_of": "2026-12-04"
+      "headline": "固收5日相对沪深300超额+2.94pp",
+      "as_of": "2026-12-07"
     },
     {
       "key": "credit_impulse",
@@ -372,14 +372,14 @@
         {
           "key": "overseas_5d",
           "title": "海外映射ETF 5日",
-          "value": 0.77,
+          "value": 0.22,
           "unit": "%",
-          "display": "0.77%",
-          "as_of": "2026-12-04",
+          "display": "0.22%",
+          "as_of": "2026-12-07",
           "frequency": "日频",
           "source": "境内QDII行情",
           "source_url": "https://www.chinamoney.com.cn/chinese/bkccpr/",
-          "detail": "20日 +1.04% · 汇率与溢折价会扰动",
+          "detail": "20日 +0.66% · 汇率与溢折价会扰动",
           "change": null,
           "change_label": "较上期",
           "tone": "neutral"
@@ -390,7 +390,7 @@
           "value": 87.5,
           "unit": "%",
           "display": "87.50%",
-          "as_of": "2026-12-04",
+          "as_of": "2026-12-07",
           "frequency": "日频",
           "source": "ETF罗盘海外池",
           "source_url": "/a-momentum/",
@@ -402,8 +402,8 @@
       ],
       "state": "中性",
       "score": 0.25,
-      "headline": "海外映射ETF 5日+0.77%",
-      "as_of": "2026-12-04"
+      "headline": "海外映射ETF 5日+0.22%",
+      "as_of": "2026-12-07"
     },
     {
       "key": "market_liquidity",
@@ -440,29 +440,29 @@
         {
           "key": "margin_balance",
           "title": "两融余额",
-          "value": 22074.87,
+          "value": 21927.16,
           "unit": "亿元",
-          "display": "22075亿元",
-          "as_of": "2026-12-03",
+          "display": "21927亿元",
+          "as_of": "2026-12-04",
           "frequency": "日频",
           "source": "沪深两融历史汇总",
           "source_url": "https://www.sse.com.cn/market/othersdata/margin/sum/",
-          "detail": "5日 +4.84% · 20日 -3.12%",
-          "change": 4.84,
+          "detail": "5日 +3.71% · 20日 -2.76%",
+          "change": 3.71,
           "change_label": "5日",
           "tone": "positive"
         },
         {
           "key": "margin_share",
           "title": "融资余额占比",
-          "value": 2.459366,
+          "value": 2.493635,
           "unit": "%",
-          "display": "2.46%",
-          "as_of": "2026-12-03",
+          "display": "2.49%",
+          "as_of": "2026-12-04",
           "frequency": "日频",
           "source": "沪深两融历史汇总",
           "source_url": "https://www.sse.com.cn/market/othersdata/margin/sum/",
-          "detail": "连续回落 0日",
+          "detail": "连续回落 1日",
           "change": null,
           "change_label": "较上期",
           "tone": "neutral"
@@ -470,8 +470,8 @@
       ],
       "state": "中性",
       "score": 0.5,
-      "headline": "两融余额5日回升+4.84%",
-      "as_of": "2026-12-03"
+      "headline": "两融余额5日回升+3.71%",
+      "as_of": "2026-12-04"
     }
   ],
   "scoring_scope": {
@@ -494,10 +494,10 @@
       "label": "固收相对权益强弱",
       "state": "逆风",
       "score": 2.0,
-      "headline": "固收5日相对沪深300超额+2.37pp",
+      "headline": "固收5日相对沪深300超额+2.94pp",
       "reasons": [
-        "固收5日相对沪深300超额+2.37pp",
-        "固收绝对上行且权益走弱"
+        "固收5日相对沪深300超额+2.94pp",
+        "固收20日相对偏强+1.37pp"
       ],
       "status": "ok",
       "quality": "market_proxy",
@@ -510,49 +510,49 @@
         "信用利差"
       ],
       "metrics": {
-        "bond_ret5": 0.4,
-        "bond_ret20": -0.1,
-        "equity_ret5": -1.97,
-        "equity_ret20": -1.07,
-        "bond_vs_equity_5d_pp": 2.37,
-        "bond_vs_equity_20d_pp": 0.97
+        "bond_ret5": 0.24,
+        "bond_ret20": -0.08,
+        "equity_ret5": -2.7,
+        "equity_ret20": -1.45,
+        "bond_vs_equity_5d_pp": 2.94,
+        "bond_vs_equity_20d_pp": 1.37
       },
       "details": {
         "511260": {
-          "ret5": 0.46,
-          "ret20": 0.11,
-          "last": 136.288,
-          "date": "2026-12-04"
+          "ret5": 0.27,
+          "ret20": 0.2,
+          "last": 136.39,
+          "date": "2026-12-07"
         },
         "511010": {
-          "ret5": 0.21,
-          "ret20": 0.1,
-          "last": 141.595,
-          "date": "2026-12-04"
+          "ret5": 0.11,
+          "ret20": 0.12,
+          "last": 141.63,
+          "date": "2026-12-07"
         },
         "511110": {
-          "ret5": 0.53,
-          "ret20": -0.51,
-          "last": 101.293,
-          "date": "2026-12-04"
+          "ret5": 0.33,
+          "ret20": -0.56,
+          "last": 101.26,
+          "date": "2026-12-07"
         },
         "510300": {
-          "ret5": -1.97,
-          "ret20": -1.07,
-          "last": 4.08,
-          "date": "2026-12-04"
+          "ret5": -2.7,
+          "ret20": -1.45,
+          "last": 4.07,
+          "date": "2026-12-07"
         }
       },
-      "as_of": "2026-12-04"
+      "as_of": "2026-12-07"
     },
     {
       "key": "overseas_deleveraging",
       "label": "海外风险映射压力",
       "state": "中性",
       "score": 0.25,
-      "headline": "海外映射ETF 5日+0.77%",
+      "headline": "海外映射ETF 5日+0.22%",
       "reasons": [
-        "海外映射ETF 5日+0.77%",
+        "海外映射ETF 5日+0.22%",
         "海外相关池弱化占比88%（确认项）"
       ],
       "status": "ok",
@@ -566,78 +566,72 @@
         "行业集中度"
       ],
       "metrics": {
-        "proxy_ret5_avg": 0.77,
-        "proxy_ret20_avg": 1.04,
+        "proxy_ret5_avg": 0.22,
+        "proxy_ret20_avg": 0.66,
         "proxy_weak_count_5d": 0,
         "overseas_pool_count": 8,
         "overseas_weak_share": 0.875
       },
       "details": {
         "159941": {
-          "ret5": 0.25,
-          "ret20": -0.44,
-          "last": 1.575,
-          "date": "2026-12-04"
+          "ret5": -1.88,
+          "ret20": -0.13,
+          "last": 1.57,
+          "date": "2026-12-07"
         },
         "513500": {
-          "ret5": 0.67,
-          "ret20": -1.08,
-          "last": 2.56,
-          "date": "2026-12-04"
+          "ret5": -0.31,
+          "ret20": -2.07,
+          "last": 2.55,
+          "date": "2026-12-07"
         },
         "159502": {
-          "ret5": 2.13,
-          "ret20": 6.19,
-          "last": 1.629,
-          "date": "2026-12-04"
+          "ret5": 4.98,
+          "ret20": 6.05,
+          "last": 1.665,
+          "date": "2026-12-07"
         },
         "513520": {
-          "ret5": 0.05,
-          "ret20": -0.5,
-          "last": 2.003,
-          "date": "2026-12-04"
+          "ret5": -1.91,
+          "ret20": -1.23,
+          "last": 2.002,
+          "date": "2026-12-07"
         }
       },
-      "as_of": "2026-12-04"
+      "as_of": "2026-12-07"
     },
     {
       "key": "margin_financing",
       "label": "市场资金与杠杆",
       "state": "中性",
       "score": 0.5,
-      "headline": "两融余额5日回升+4.84%",
+      "headline": "两融余额5日回升+3.71%",
       "reasons": [
-        "两融余额5日回升+4.84%",
-        "两融余额20日-3.12%"
+        "两融余额5日回升+3.71%",
+        "两融余额20日-2.76%"
       ],
       "status": "ok",
       "quality": "market_data",
       "completeness": 1.0,
       "interpretation": "境内杠杆资金强度与风险偏好指标，属于市场资金层。",
       "metrics": {
-        "rzye": 2207486748743.0,
-        "rzye_yi": 22074.87,
-        "rzyezb": 2.459366,
-        "chg5_pct": 4.84,
-        "chg10_pct": 0.67,
-        "chg20_pct": -3.12,
-        "down_streak": 0,
-        "as_of": "2026-12-03"
+        "rzye": 2192715998435.0,
+        "rzye_yi": 21927.16,
+        "rzyezb": 2.493635,
+        "chg5_pct": 3.71,
+        "chg10_pct": 1.95,
+        "chg20_pct": -2.76,
+        "down_streak": 1,
+        "as_of": "2026-12-04"
       },
       "details": {
         "latest": {
-          "date": "2026-12-03",
-          "rzye": 2207486748743.0,
-          "rzyezb": 2.459366,
-          "rzmre": 175070733064
+          "date": "2026-12-04",
+          "rzye": 2192715998435.0,
+          "rzyezb": 2.493635,
+          "rzmre": 196689564543
         },
         "points": [
-          {
-            "date": "2026-11-18",
-            "rzye": 2208261728901.0,
-            "rzyezb": 2.520796,
-            "rzmre": 108280896678
-          },
           {
             "date": "2026-11-19",
             "rzye": 2192742596727.0,
@@ -703,10 +697,16 @@
             "rzye": 2207486748743.0,
             "rzyezb": 2.459366,
             "rzmre": 175070733064
+          },
+          {
+            "date": "2026-12-04",
+            "rzye": 2192715998435.0,
+            "rzyezb": 2.493635,
+            "rzmre": 196689564543
           }
         ]
       },
-      "as_of": "2026-12-03"
+      "as_of": "2026-12-04"
     }
   ],
   "constraint": {
