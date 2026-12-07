@@ -1,19 +1,19 @@
 {
   "status": "ok",
-  "fetched_at": "2026-12-04T09:32:11.959482+00:00",
+  "fetched_at": "2026-12-07T09:32:09.976185+00:00",
   "data": {
     "shfe": {
       "ok": true,
       "source": "shfe",
-      "date": "20261204",
-      "reportDate": "2026-12-04",
+      "date": "20261207",
+      "reportDate": "2026-12-07",
       "gold": {
         "kg": 119892,
         "tonnes": 119.892
       },
       "silver": {
-        "kg": 1298000,
-        "tonnes": 1298.0
+        "kg": 1302362,
+        "tonnes": 1302.362
       },
       "unit": "千克",
       "note": "仓单库存（已注册标准仓单）"
@@ -38,10 +38,14 @@
       "series": "DFII10",
       "title": "10年期TIPS实际收益率（%）",
       "latest": {
-        "date": "2026-12-03",
-        "value": 2.95
+        "date": "2026-12-04",
+        "value": 2.9
       },
       "recent": [
+        {
+          "date": "2026-12-04",
+          "value": 2.9
+        },
         {
           "date": "2026-12-03",
           "value": 2.95
@@ -157,32 +161,28 @@
         {
           "date": "2026-10-22",
           "value": 2.64
-        },
-        {
-          "date": "2026-10-21",
-          "value": 2.76
         }
       ],
-      "total": 231
+      "total": 232
     },
     "cme": {
       "ok": true,
       "source": "cme",
-      "date": "December 2, 2026",
+      "date": "December 3, 2026",
       "note": "Registered = 可交割（已注册仓单）；Eligible = 可注册（未注册仓单）",
       "gold": {
-        "registered": "13.77M oz",
-        "eligible": "8.68M oz",
-        "total": "22.45M oz",
-        "registeredOz": 13770000.0,
-        "totalOz": 22450000.0
+        "registered": "13.81M oz",
+        "eligible": "8.53M oz",
+        "total": "22.34M oz",
+        "registeredOz": 13810000.0,
+        "totalOz": 22340000.0
       },
       "silver": {
-        "registered": "88.17M oz",
-        "eligible": "226.04M oz",
-        "total": "314.21M oz",
-        "registeredOz": 88170000.0,
-        "totalOz": 314210000.0
+        "registered": "82.71M oz",
+        "eligible": "230.63M oz",
+        "total": "313.35M oz",
+        "registeredOz": 82710000.0,
+        "totalOz": 313350000.0
       }
     },
     "implied_lease": {
@@ -192,215 +192,215 @@
       "method": "comex_forward_proxy",
       "label": "隐含租赁利率（期货曲线估算）",
       "formula": "lease ≈ r_USD(T) − (1/T)*ln(F/S)",
-      "as_of": "2026-12-04",
-      "fetched_at": "2026-12-04T09:32:09.448165+00:00",
+      "as_of": "2026-12-07",
+      "fetched_at": "2026-12-07T09:32:07.533905+00:00",
       "usd_curve": {
-        "date": "2026-12-03",
+        "date": "2026-12-04",
         "source": "us_treasury_yield_curve",
         "rates": {
-          "1M": 4.29,
+          "1M": 4.28,
           "3M": 4.34,
-          "6M": 4.52,
-          "1Y": 4.71
+          "6M": 4.51,
+          "1Y": 4.67
         }
       },
       "gold": {
         "front": {
           "symbol": "GCG27.CMX",
           "name": "Gold Feb 27",
-          "price": 3659.1,
+          "price": 3816.5,
           "expiry": "2027-02-27"
         },
-        "spot_leg_reason": "advanced spot leg past thin/stale front: front volume 58 < 100",
+        "spot_leg_reason": "advanced spot leg past thin/stale front: front volume 14 < 100",
         "spot_leg_rejected": {
           "symbol": "GCZ26.CMX",
           "reasons": [
-            "front volume 58 < 100"
+            "front volume 14 < 100"
           ]
         },
         "tenors": [
           {
             "tenor": "1M",
             "target_days": 30,
-            "days_to_expiry": 205,
-            "years": 0.5613,
-            "rate": 1.196,
-            "usd_rate": 4.544,
+            "days_to_expiry": 202,
+            "years": 0.553,
+            "rate": 1.269,
+            "usd_rate": 4.527,
             "usd_bucket": "1M",
-            "usd_bucket_rate": 4.29,
+            "usd_bucket_rate": 4.28,
             "spot_symbol": "GCG27.CMX",
             "spot_name": "Gold Feb 27",
-            "spot_price": 3659.1,
-            "spot_volume": 62757,
+            "spot_price": 3816.5,
+            "spot_volume": 52353,
             "forward_symbol": "GCM27.CMX",
             "forward_name": "Gold Jun 27",
-            "forward_price": 3728.5,
+            "forward_price": 3885.9,
             "forward_expiry": "2027-06-27",
-            "fwd_over_spot": 1.018966
+            "fwd_over_spot": 1.018184
           },
           {
             "tenor": "3M",
             "target_days": 91,
-            "days_to_expiry": 205,
-            "years": 0.5613,
-            "rate": 1.196,
-            "usd_rate": 4.544,
+            "days_to_expiry": 202,
+            "years": 0.553,
+            "rate": 1.269,
+            "usd_rate": 4.527,
             "usd_bucket": "3M",
             "usd_bucket_rate": 4.34,
             "spot_symbol": "GCG27.CMX",
             "spot_name": "Gold Feb 27",
-            "spot_price": 3659.1,
-            "spot_volume": 62757,
+            "spot_price": 3816.5,
+            "spot_volume": 52353,
             "forward_symbol": "GCM27.CMX",
             "forward_name": "Gold Jun 27",
-            "forward_price": 3728.5,
+            "forward_price": 3885.9,
             "forward_expiry": "2027-06-27",
-            "fwd_over_spot": 1.018966
+            "fwd_over_spot": 1.018184
           },
           {
             "tenor": "6M",
             "target_days": 182,
-            "days_to_expiry": 205,
-            "years": 0.5613,
-            "rate": 1.196,
-            "usd_rate": 4.544,
+            "days_to_expiry": 202,
+            "years": 0.553,
+            "rate": 1.269,
+            "usd_rate": 4.527,
             "usd_bucket": "6M",
-            "usd_bucket_rate": 4.52,
+            "usd_bucket_rate": 4.51,
             "spot_symbol": "GCG27.CMX",
             "spot_name": "Gold Feb 27",
-            "spot_price": 3659.1,
-            "spot_volume": 62757,
+            "spot_price": 3816.5,
+            "spot_volume": 52353,
             "forward_symbol": "GCM27.CMX",
             "forward_name": "Gold Jun 27",
-            "forward_price": 3728.5,
+            "forward_price": 3885.9,
             "forward_expiry": "2027-06-27",
-            "fwd_over_spot": 1.018966
+            "fwd_over_spot": 1.018184
           },
           {
             "tenor": "1Y",
             "target_days": 365,
-            "days_to_expiry": 388,
-            "years": 1.0623,
-            "rate": 0.524,
-            "usd_rate": 4.71,
+            "days_to_expiry": 385,
+            "years": 1.0541,
+            "rate": 0.547,
+            "usd_rate": 4.67,
             "usd_bucket": "1Y",
-            "usd_bucket_rate": 4.71,
+            "usd_bucket_rate": 4.67,
             "spot_symbol": "GCG27.CMX",
             "spot_name": "Gold Feb 27",
-            "spot_price": 3659.1,
-            "spot_volume": 62757,
+            "spot_price": 3816.5,
+            "spot_volume": 52353,
             "forward_symbol": "GCZ27.CMX",
             "forward_name": "Gold Dec 27",
-            "forward_price": 3825.5,
+            "forward_price": 3986.0,
             "forward_expiry": "2027-12-27",
-            "fwd_over_spot": 1.045476
+            "fwd_over_spot": 1.044412
           }
         ],
-        "rate_1m": 1.196,
-        "rate_3m": 1.196,
-        "rate_6m": 1.196,
-        "rate_1y": 0.524,
+        "rate_1m": 1.269,
+        "rate_3m": 1.269,
+        "rate_6m": 1.269,
+        "rate_1y": 0.547,
         "contracts_used": 11
       },
       "silver": {
         "front": {
           "symbol": "SIH27.CMX",
           "name": "Silver Mar 27",
-          "price": 43.445,
+          "price": 46.345,
           "expiry": "2027-03-27"
         },
-        "spot_leg_reason": "advanced spot leg past thin/stale front: front volume 6 < 100",
+        "spot_leg_reason": "advanced spot leg past thin/stale front: front volume 1 < 100",
         "spot_leg_rejected": {
           "symbol": "SIZ26.CMX",
           "reasons": [
-            "front volume 6 < 100"
+            "front volume 1 < 100"
           ]
         },
         "tenors": [
           {
             "tenor": "1M",
             "target_days": 30,
-            "days_to_expiry": 235,
-            "years": 0.6434,
-            "rate": 1.932,
-            "usd_rate": 4.575,
+            "days_to_expiry": 232,
+            "years": 0.6352,
+            "rate": 2.394,
+            "usd_rate": 4.554,
             "usd_bucket": "1M",
-            "usd_bucket_rate": 4.29,
+            "usd_bucket_rate": 4.28,
             "spot_symbol": "SIH27.CMX",
             "spot_name": "Silver Mar 27",
-            "spot_price": 43.445,
-            "spot_volume": 30374,
+            "spot_price": 46.345,
+            "spot_volume": 18621,
             "forward_symbol": "SIN27.CMX",
             "forward_name": "Silver Jul 27",
-            "forward_price": 44.19,
+            "forward_price": 46.985,
             "forward_expiry": "2027-07-27",
-            "fwd_over_spot": 1.017148
+            "fwd_over_spot": 1.013809
           },
           {
             "tenor": "3M",
             "target_days": 91,
-            "days_to_expiry": 235,
-            "years": 0.6434,
-            "rate": 1.932,
-            "usd_rate": 4.575,
+            "days_to_expiry": 232,
+            "years": 0.6352,
+            "rate": 2.394,
+            "usd_rate": 4.554,
             "usd_bucket": "3M",
             "usd_bucket_rate": 4.34,
             "spot_symbol": "SIH27.CMX",
             "spot_name": "Silver Mar 27",
-            "spot_price": 43.445,
-            "spot_volume": 30374,
+            "spot_price": 46.345,
+            "spot_volume": 18621,
             "forward_symbol": "SIN27.CMX",
             "forward_name": "Silver Jul 27",
-            "forward_price": 44.19,
+            "forward_price": 46.985,
             "forward_expiry": "2027-07-27",
-            "fwd_over_spot": 1.017148
+            "fwd_over_spot": 1.013809
           },
           {
             "tenor": "6M",
             "target_days": 182,
-            "days_to_expiry": 235,
-            "years": 0.6434,
-            "rate": 1.932,
-            "usd_rate": 4.575,
+            "days_to_expiry": 232,
+            "years": 0.6352,
+            "rate": 2.394,
+            "usd_rate": 4.554,
             "usd_bucket": "6M",
-            "usd_bucket_rate": 4.52,
+            "usd_bucket_rate": 4.51,
             "spot_symbol": "SIH27.CMX",
             "spot_name": "Silver Mar 27",
-            "spot_price": 43.445,
-            "spot_volume": 30374,
+            "spot_price": 46.345,
+            "spot_volume": 18621,
             "forward_symbol": "SIN27.CMX",
             "forward_name": "Silver Jul 27",
-            "forward_price": 44.19,
+            "forward_price": 46.985,
             "forward_expiry": "2027-07-27",
-            "fwd_over_spot": 1.017148
+            "fwd_over_spot": 1.013809
           },
           {
             "tenor": "1Y",
             "target_days": 365,
-            "days_to_expiry": 388,
-            "years": 1.0623,
-            "rate": -1.718,
-            "usd_rate": 4.71,
+            "days_to_expiry": 385,
+            "years": 1.0541,
+            "rate": 1.233,
+            "usd_rate": 4.67,
             "usd_bucket": "1Y",
-            "usd_bucket_rate": 4.71,
+            "usd_bucket_rate": 4.67,
             "spot_symbol": "SIH27.CMX",
             "spot_name": "Silver Mar 27",
-            "spot_price": 43.445,
-            "spot_volume": 30374,
+            "spot_price": 46.345,
+            "spot_volume": 18621,
             "forward_symbol": "SIZ27.CMX",
             "forward_name": "Silver Dec 27",
-            "forward_price": 46.515,
+            "forward_price": 48.055,
             "forward_expiry": "2027-12-27",
-            "fwd_over_spot": 1.070664
+            "fwd_over_spot": 1.036897
           }
         ],
-        "rate_1m": 1.932,
-        "rate_3m": 1.932,
-        "rate_6m": 1.932,
-        "rate_1y": -1.718,
-        "contracts_used": 9
+        "rate_1m": 2.394,
+        "rate_3m": 2.394,
+        "rate_6m": 2.394,
+        "rate_1y": 1.233,
+        "contracts_used": 8
       },
-      "headline_rate": 1.196,
+      "headline_rate": 1.269,
       "headline_metal": "gold",
       "note": "基于 COMEX 期货曲线与美国国债收益率估算的隐含租赁/持有成本 proxy；不是 LBMA/Kitco 官方 lease 报价。含展期、保证金与便利收益噪声，白银波动更大。",
       "error": null
@@ -412,215 +412,215 @@
       "method": "comex_forward_proxy",
       "label": "隐含租赁利率（期货曲线估算）",
       "formula": "lease ≈ r_USD(T) − (1/T)*ln(F/S)",
-      "as_of": "2026-12-04",
-      "fetched_at": "2026-12-04T09:32:09.448165+00:00",
+      "as_of": "2026-12-07",
+      "fetched_at": "2026-12-07T09:32:07.533905+00:00",
       "usd_curve": {
-        "date": "2026-12-03",
+        "date": "2026-12-04",
         "source": "us_treasury_yield_curve",
         "rates": {
-          "1M": 4.29,
+          "1M": 4.28,
           "3M": 4.34,
-          "6M": 4.52,
-          "1Y": 4.71
+          "6M": 4.51,
+          "1Y": 4.67
         }
       },
       "gold": {
         "front": {
           "symbol": "GCG27.CMX",
           "name": "Gold Feb 27",
-          "price": 3659.1,
+          "price": 3816.5,
           "expiry": "2027-02-27"
         },
-        "spot_leg_reason": "advanced spot leg past thin/stale front: front volume 58 < 100",
+        "spot_leg_reason": "advanced spot leg past thin/stale front: front volume 14 < 100",
         "spot_leg_rejected": {
           "symbol": "GCZ26.CMX",
           "reasons": [
-            "front volume 58 < 100"
+            "front volume 14 < 100"
           ]
         },
         "tenors": [
           {
             "tenor": "1M",
             "target_days": 30,
-            "days_to_expiry": 205,
-            "years": 0.5613,
-            "rate": 1.196,
-            "usd_rate": 4.544,
+            "days_to_expiry": 202,
+            "years": 0.553,
+            "rate": 1.269,
+            "usd_rate": 4.527,
             "usd_bucket": "1M",
-            "usd_bucket_rate": 4.29,
+            "usd_bucket_rate": 4.28,
             "spot_symbol": "GCG27.CMX",
             "spot_name": "Gold Feb 27",
-            "spot_price": 3659.1,
-            "spot_volume": 62757,
+            "spot_price": 3816.5,
+            "spot_volume": 52353,
             "forward_symbol": "GCM27.CMX",
             "forward_name": "Gold Jun 27",
-            "forward_price": 3728.5,
+            "forward_price": 3885.9,
             "forward_expiry": "2027-06-27",
-            "fwd_over_spot": 1.018966
+            "fwd_over_spot": 1.018184
           },
           {
             "tenor": "3M",
             "target_days": 91,
-            "days_to_expiry": 205,
-            "years": 0.5613,
-            "rate": 1.196,
-            "usd_rate": 4.544,
+            "days_to_expiry": 202,
+            "years": 0.553,
+            "rate": 1.269,
+            "usd_rate": 4.527,
             "usd_bucket": "3M",
             "usd_bucket_rate": 4.34,
             "spot_symbol": "GCG27.CMX",
             "spot_name": "Gold Feb 27",
-            "spot_price": 3659.1,
-            "spot_volume": 62757,
+            "spot_price": 3816.5,
+            "spot_volume": 52353,
             "forward_symbol": "GCM27.CMX",
             "forward_name": "Gold Jun 27",
-            "forward_price": 3728.5,
+            "forward_price": 3885.9,
             "forward_expiry": "2027-06-27",
-            "fwd_over_spot": 1.018966
+            "fwd_over_spot": 1.018184
           },
           {
             "tenor": "6M",
             "target_days": 182,
-            "days_to_expiry": 205,
-            "years": 0.5613,
-            "rate": 1.196,
-            "usd_rate": 4.544,
+            "days_to_expiry": 202,
+            "years": 0.553,
+            "rate": 1.269,
+            "usd_rate": 4.527,
             "usd_bucket": "6M",
-            "usd_bucket_rate": 4.52,
+            "usd_bucket_rate": 4.51,
             "spot_symbol": "GCG27.CMX",
             "spot_name": "Gold Feb 27",
-            "spot_price": 3659.1,
-            "spot_volume": 62757,
+            "spot_price": 3816.5,
+            "spot_volume": 52353,
             "forward_symbol": "GCM27.CMX",
             "forward_name": "Gold Jun 27",
-            "forward_price": 3728.5,
+            "forward_price": 3885.9,
             "forward_expiry": "2027-06-27",
-            "fwd_over_spot": 1.018966
+            "fwd_over_spot": 1.018184
           },
           {
             "tenor": "1Y",
             "target_days": 365,
-            "days_to_expiry": 388,
-            "years": 1.0623,
-            "rate": 0.524,
-            "usd_rate": 4.71,
+            "days_to_expiry": 385,
+            "years": 1.0541,
+            "rate": 0.547,
+            "usd_rate": 4.67,
             "usd_bucket": "1Y",
-            "usd_bucket_rate": 4.71,
+            "usd_bucket_rate": 4.67,
             "spot_symbol": "GCG27.CMX",
             "spot_name": "Gold Feb 27",
-            "spot_price": 3659.1,
-            "spot_volume": 62757,
+            "spot_price": 3816.5,
+            "spot_volume": 52353,
             "forward_symbol": "GCZ27.CMX",
             "forward_name": "Gold Dec 27",
-            "forward_price": 3825.5,
+            "forward_price": 3986.0,
             "forward_expiry": "2027-12-27",
-            "fwd_over_spot": 1.045476
+            "fwd_over_spot": 1.044412
           }
         ],
-        "rate_1m": 1.196,
-        "rate_3m": 1.196,
-        "rate_6m": 1.196,
-        "rate_1y": 0.524,
+        "rate_1m": 1.269,
+        "rate_3m": 1.269,
+        "rate_6m": 1.269,
+        "rate_1y": 0.547,
         "contracts_used": 11
       },
       "silver": {
         "front": {
           "symbol": "SIH27.CMX",
           "name": "Silver Mar 27",
-          "price": 43.445,
+          "price": 46.345,
           "expiry": "2027-03-27"
         },
-        "spot_leg_reason": "advanced spot leg past thin/stale front: front volume 6 < 100",
+        "spot_leg_reason": "advanced spot leg past thin/stale front: front volume 1 < 100",
         "spot_leg_rejected": {
           "symbol": "SIZ26.CMX",
           "reasons": [
-            "front volume 6 < 100"
+            "front volume 1 < 100"
           ]
         },
         "tenors": [
           {
             "tenor": "1M",
             "target_days": 30,
-            "days_to_expiry": 235,
-            "years": 0.6434,
-            "rate": 1.932,
-            "usd_rate": 4.575,
+            "days_to_expiry": 232,
+            "years": 0.6352,
+            "rate": 2.394,
+            "usd_rate": 4.554,
             "usd_bucket": "1M",
-            "usd_bucket_rate": 4.29,
+            "usd_bucket_rate": 4.28,
             "spot_symbol": "SIH27.CMX",
             "spot_name": "Silver Mar 27",
-            "spot_price": 43.445,
-            "spot_volume": 30374,
+            "spot_price": 46.345,
+            "spot_volume": 18621,
             "forward_symbol": "SIN27.CMX",
             "forward_name": "Silver Jul 27",
-            "forward_price": 44.19,
+            "forward_price": 46.985,
             "forward_expiry": "2027-07-27",
-            "fwd_over_spot": 1.017148
+            "fwd_over_spot": 1.013809
           },
           {
             "tenor": "3M",
             "target_days": 91,
-            "days_to_expiry": 235,
-            "years": 0.6434,
-            "rate": 1.932,
-            "usd_rate": 4.575,
+            "days_to_expiry": 232,
+            "years": 0.6352,
+            "rate": 2.394,
+            "usd_rate": 4.554,
             "usd_bucket": "3M",
             "usd_bucket_rate": 4.34,
             "spot_symbol": "SIH27.CMX",
             "spot_name": "Silver Mar 27",
-            "spot_price": 43.445,
-            "spot_volume": 30374,
+            "spot_price": 46.345,
+            "spot_volume": 18621,
             "forward_symbol": "SIN27.CMX",
             "forward_name": "Silver Jul 27",
-            "forward_price": 44.19,
+            "forward_price": 46.985,
             "forward_expiry": "2027-07-27",
-            "fwd_over_spot": 1.017148
+            "fwd_over_spot": 1.013809
           },
           {
             "tenor": "6M",
             "target_days": 182,
-            "days_to_expiry": 235,
-            "years": 0.6434,
-            "rate": 1.932,
-            "usd_rate": 4.575,
+            "days_to_expiry": 232,
+            "years": 0.6352,
+            "rate": 2.394,
+            "usd_rate": 4.554,
             "usd_bucket": "6M",
-            "usd_bucket_rate": 4.52,
+            "usd_bucket_rate": 4.51,
             "spot_symbol": "SIH27.CMX",
             "spot_name": "Silver Mar 27",
-            "spot_price": 43.445,
-            "spot_volume": 30374,
+            "spot_price": 46.345,
+            "spot_volume": 18621,
             "forward_symbol": "SIN27.CMX",
             "forward_name": "Silver Jul 27",
-            "forward_price": 44.19,
+            "forward_price": 46.985,
             "forward_expiry": "2027-07-27",
-            "fwd_over_spot": 1.017148
+            "fwd_over_spot": 1.013809
           },
           {
             "tenor": "1Y",
             "target_days": 365,
-            "days_to_expiry": 388,
-            "years": 1.0623,
-            "rate": -1.718,
-            "usd_rate": 4.71,
+            "days_to_expiry": 385,
+            "years": 1.0541,
+            "rate": 1.233,
+            "usd_rate": 4.67,
             "usd_bucket": "1Y",
-            "usd_bucket_rate": 4.71,
+            "usd_bucket_rate": 4.67,
             "spot_symbol": "SIH27.CMX",
             "spot_name": "Silver Mar 27",
-            "spot_price": 43.445,
-            "spot_volume": 30374,
+            "spot_price": 46.345,
+            "spot_volume": 18621,
             "forward_symbol": "SIZ27.CMX",
             "forward_name": "Silver Dec 27",
-            "forward_price": 46.515,
+            "forward_price": 48.055,
             "forward_expiry": "2027-12-27",
-            "fwd_over_spot": 1.070664
+            "fwd_over_spot": 1.036897
           }
         ],
-        "rate_1m": 1.932,
-        "rate_3m": 1.932,
-        "rate_6m": 1.932,
-        "rate_1y": -1.718,
-        "contracts_used": 9
+        "rate_1m": 2.394,
+        "rate_3m": 2.394,
+        "rate_6m": 2.394,
+        "rate_1y": 1.233,
+        "contracts_used": 8
       },
-      "headline_rate": 1.196,
+      "headline_rate": 1.269,
       "headline_metal": "gold",
       "note": "基于 COMEX 期货曲线与美国国债收益率估算的隐含租赁/持有成本 proxy；不是 LBMA/Kitco 官方 lease 报价。含展期、保证金与便利收益噪声，白银波动更大。",
       "error": null,
@@ -630,27 +630,27 @@
     "etf_profit": {
       "ok": true,
       "source": "ths-kline",
-      "as_of": "2026-12-04",
+      "as_of": "2026-12-07",
       "assets": {
         "gold": {
           "ok": true,
           "symbol": "169_GLD",
           "name": "GLD黄金ETF",
-          "price": 342.82,
-          "change_percent": 2.21,
-          "day": 21.37,
-          "week": 38.93,
-          "month": 91.54
+          "price": 346.91,
+          "change_percent": 1.19,
+          "day": 25.13,
+          "week": 41.19,
+          "month": 91.89
         },
         "silver": {
           "ok": true,
           "symbol": "169_SLV",
           "name": "SLV白银ETF",
-          "price": 41.53,
-          "change_percent": 3.18,
-          "day": 28.7,
-          "week": 43.82,
-          "month": 83.63
+          "price": 41.72,
+          "change_percent": 0.46,
+          "day": 31.58,
+          "week": 47.49,
+          "month": 84.04
         }
       }
     }
