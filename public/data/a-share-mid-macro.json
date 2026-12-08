@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated_at": "2026-12-07 22:31:06 CST",
+  "generated_at": "2026-12-08 08:35:22 CST",
   "timezone": "Asia/Shanghai",
   "market": "CN",
   "model_version": "A-share Macro & Financial Conditions v2",
@@ -85,9 +85,9 @@
         {
           "key": "bond_equity_5d",
           "title": "固收相对权益5日",
-          "value": 3.25,
+          "value": 3.18,
           "unit": "pp",
-          "display": "3.25pp",
+          "display": "3.18pp",
           "as_of": "2026-12-07",
           "frequency": "日频",
           "source": "公开前复权行情",
@@ -100,7 +100,7 @@
       ],
       "state": "逆风",
       "score": 2.5,
-      "headline": "固收5日相对沪深300超额+3.25pp",
+      "headline": "固收5日相对沪深300超额+3.18pp",
       "as_of": "2026-12-07"
     },
     {
@@ -372,14 +372,14 @@
         {
           "key": "overseas_5d",
           "title": "海外映射ETF 5日",
-          "value": 0.01,
+          "value": -0.05,
           "unit": "%",
-          "display": "0.01%",
+          "display": "-0.05%",
           "as_of": "2026-12-07",
           "frequency": "日频",
           "source": "境内QDII行情",
           "source_url": "https://www.chinamoney.com.cn/chinese/bkccpr/",
-          "detail": "20日 +0.45% · 汇率与溢折价会扰动",
+          "detail": "20日 +0.38% · 汇率与溢折价会扰动",
           "change": null,
           "change_label": "较上期",
           "tone": "neutral"
@@ -402,7 +402,7 @@
       ],
       "state": "中性",
       "score": 0.75,
-      "headline": "海外映射ETF 5日+0.01%",
+      "headline": "海外映射ETF 5日-0.05%",
       "as_of": "2026-12-07"
     },
     {
@@ -494,10 +494,10 @@
       "label": "固收相对权益强弱",
       "state": "逆风",
       "score": 2.5,
-      "headline": "固收5日相对沪深300超额+3.25pp",
+      "headline": "固收5日相对沪深300超额+3.18pp",
       "reasons": [
-        "固收5日相对沪深300超额+3.25pp",
-        "固收20日相对偏强+1.68pp",
+        "固收5日相对沪深300超额+3.18pp",
+        "固收20日相对偏强+1.61pp",
         "固收绝对上行且权益走弱"
       ],
       "status": "ok",
@@ -513,22 +513,22 @@
       "metrics": {
         "bond_ret5": 0.31,
         "bond_ret20": -0.01,
-        "equity_ret5": -2.94,
-        "equity_ret20": -1.69,
-        "bond_vs_equity_5d_pp": 3.25,
-        "bond_vs_equity_20d_pp": 1.68
+        "equity_ret5": -2.87,
+        "equity_ret20": -1.62,
+        "bond_vs_equity_5d_pp": 3.18,
+        "bond_vs_equity_20d_pp": 1.61
       },
       "details": {
         "511260": {
           "ret5": 0.32,
           "ret20": 0.25,
-          "last": 136.46,
+          "last": 136.458,
           "date": "2026-12-07"
         },
         "511010": {
           "ret5": 0.14,
           "ret20": 0.15,
-          "last": 141.67,
+          "last": 141.665,
           "date": "2026-12-07"
         },
         "511110": {
@@ -538,9 +538,9 @@
           "date": "2026-12-07"
         },
         "510300": {
-          "ret5": -2.94,
-          "ret20": -1.69,
-          "last": 4.06,
+          "ret5": -2.87,
+          "ret20": -1.62,
+          "last": 4.063,
           "date": "2026-12-07"
         }
       },
@@ -551,9 +551,9 @@
       "label": "海外风险映射压力",
       "state": "中性",
       "score": 0.75,
-      "headline": "海外映射ETF 5日+0.01%",
+      "headline": "海外映射ETF 5日-0.05%",
       "reasons": [
-        "海外映射ETF 5日+0.01%",
+        "海外映射ETF 5日-0.05%",
         "2只核心海外ETF 5日跌超2%",
         "海外相关池弱化占比88%（确认项）"
       ],
@@ -568,23 +568,23 @@
         "行业集中度"
       ],
       "metrics": {
-        "proxy_ret5_avg": 0.01,
-        "proxy_ret20_avg": 0.45,
+        "proxy_ret5_avg": -0.05,
+        "proxy_ret20_avg": 0.38,
         "proxy_weak_count_5d": 2,
         "overseas_pool_count": 8,
         "overseas_weak_share": 0.875
       },
       "details": {
         "159941": {
-          "ret5": -2.5,
-          "ret20": -0.76,
-          "last": 1.56,
+          "ret5": -2.56,
+          "ret20": -0.83,
+          "last": 1.559,
           "date": "2026-12-07"
         },
         "513500": {
-          "ret5": -0.7,
-          "ret20": -2.46,
-          "last": 2.54,
+          "ret5": -0.9,
+          "ret20": -2.65,
+          "last": 2.535,
           "date": "2026-12-07"
         },
         "159502": {
