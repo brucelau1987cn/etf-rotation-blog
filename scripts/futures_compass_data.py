@@ -498,7 +498,11 @@ def run_iwencai_review(slot: str) -> dict[str, Any]:
     # Space-joined names can be interpreted as all contracts for just a few products.
     names = "、".join(item["name"] for item in watchlist)
     query = f"{names} 期货主力合约 最新价 涨跌幅 成交量 持仓量"
-    command = [str(IWENCAI_WRAPPER), "hithink-futures-query", "--query", query, "--limit", "20", "--timeout", "45"]
+    # The provider answers the whole contract curve (130 rows for 11 products) and
+    # puts every month of the first product on page one, so a limit of 20 returned
+    # only CU/PS as main contracts while the rest were queued behind it
+    # (2026-12-08: coverage 2/11). Ask for the full curve and keep 是否主力合约.
+    command = [str(IWENCAI_WRAPPER), "hithink-futures-query", "--query", query, "--limit", "200", "--timeout", "45"]
     started = time.time(); reviewed_at = now_iso()
     deadline = time.monotonic() + 60
 
@@ -549,7 +553,12 @@ def run_iwencai_review(slot: str) -> dict[str, Any]:
     raw_rows = payload.get("datas")
     rows = raw_rows if isinstance(raw_rows, list) else []
     expected_codes = [item["code"] for item in watchlist]
-    parsed_codes = [iwencai_product_code(row) for row in rows]
+    # Only the main contract carries the price the review is about; an older
+    # envelope without the flag is still treated as eligible, an explicit false
+    # is not.
+    eligible = [row for row in rows
+                if not isinstance(row, dict) or row.get("是否主力合约") is not False]
+    parsed_codes = [iwencai_product_code(row) for row in eligible]
     covered_set = {code for code in parsed_codes if code in set(expected_codes)}
     covered_codes = [code for code in expected_codes if code in covered_set]
     missing_codes = [code for code in expected_codes if code not in covered_set]

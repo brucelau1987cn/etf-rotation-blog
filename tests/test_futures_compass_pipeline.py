@@ -142,6 +142,36 @@ def test_iwencai_review_queries_delimited_product_names_for_main_contracts(monke
     assert result["missing_codes"] == []
 
 
+def test_iwencai_review_reads_main_contracts_out_of_the_full_curve(monkeypatch):
+    """整条合约曲线里前 20 行可能只有一个品种，主力标志才是覆盖口径。"""
+    watchlist = [{"name": "沪铜", "code": "CU"}, {"name": "白银", "code": "AG"}, {"name": "纯碱", "code": "SA"}]
+    monkeypatch.setattr(data, "refresh_watchlist", lambda: watchlist)
+    monkeypatch.setattr(data, "connect", FakeReviewDB)
+    monkeypatch.setattr(data, "audit", lambda *args, **kwargs: None)
+
+    def provider(command, **kwargs):
+        assert command[command.index("--limit") + 1] == "200"
+        datas = [{"品种代码": "CU", "合约代码": f"CU{n:04d}"} for n in range(2027, 2047)]
+        datas += [{"品种代码": code, "合约代码": code + "2701", "是否主力合约": True} for code in ("AG", "SA")]
+        return data.subprocess.CompletedProcess(command, 0, stdout=json.dumps({"code_count": 130, "datas": datas}), stderr="")
+
+    monkeypatch.setattr(data.subprocess, "run", provider)
+    result = data.run_iwencai_review("preopen")
+    assert result["status"] == "ok", result["error"]
+    assert result["covered_codes"] == ["CU", "AG", "SA"]
+
+
+def test_iwencai_review_rejects_a_curve_without_main_contracts(monkeypatch):
+    monkeypatch.setattr(data, "refresh_watchlist", lambda: [{"name": "沪铜", "code": "CU"}])
+    monkeypatch.setattr(data, "connect", FakeReviewDB)
+    monkeypatch.setattr(data, "audit", lambda *args, **kwargs: None)
+    rows = [{"品种代码": "CU", "合约代码": f"CU{n}", "是否主力合约": False} for n in range(20)]
+    monkeypatch.setattr(data.subprocess, "run", lambda *a, **kw: data.subprocess.CompletedProcess(
+        a, 0, stdout=json.dumps({"code_count": 130, "datas": rows}), stderr=""))
+    result = data.run_iwencai_review("preopen")
+    assert result["status"] == "error" and "coverage" in result["error"]
+
+
 def test_iwencai_review_fails_on_legal_empty_result(monkeypatch):
     monkeypatch.setattr(data, "refresh_watchlist", lambda: [{"name": "螺纹钢", "code": "RB"}])
     monkeypatch.setattr(data.subprocess, "run", lambda *args, **kwargs: data.subprocess.CompletedProcess(
