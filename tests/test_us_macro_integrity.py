@@ -12,6 +12,15 @@ module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
 
+def test_public_reason_strips_html_delimiters_from_transport_errors():
+    """公开看板契约禁止 HTML 分隔符；urllib 的报错原文带尖括号，入库前必须清掉。"""
+    raw = '<urlopen error TLS/SSL connection has been closed (EOF) (_ssl.c:992)>'
+    cleaned = module.public_reason(raw)
+    assert '<' not in cleaned and '>' not in cleaned
+    assert 'TLS/SSL connection has been closed' in cleaned
+    assert module.public_reason(0) == '0'
+
+
 def test_carry_forward_official_drops_market_copper_mislabeled_as_fed_assets():
     official: dict[str, dict] = {}
     previous_snapshot = {

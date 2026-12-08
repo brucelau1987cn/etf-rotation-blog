@@ -18,6 +18,13 @@ import time
 import urllib.error
 import urllib.request
 import zipfile
+
+HTML_DELIMITER = re.compile(r'[<>]')
+
+
+def public_reason(value: object) -> str:
+    """Public failure text: HTML delimiters are forbidden by the dashboard contract."""
+    return HTML_DELIMITER.sub(' ', str(value)).strip()
 from datetime import date, datetime, timedelta, timezone
 from html.parser import HTMLParser
 from pathlib import Path
@@ -1001,7 +1008,9 @@ def main() -> None:
         "dimensions": dimensions, "liquidity_components": liquidity_components, "fundamentals": fundamentals, "impacts": impacts[:3],
         "events": events,
         "market": market, "official": official,
-        "data_quality": {"failed": len(failures), "failures": failures, "note": "免费公开源；卡片显示各来源的发布/更新日期，观察期单独保存。"},
+        "data_quality": {"failed": len(failures),
+                         "failures": {key: public_reason(value) for key, value in failures.items()},
+                         "note": "免费公开源；卡片显示各来源的发布/更新日期，观察期单独保存。"},
         "sources": ["Yahoo Chart API", "Federal Reserve Bank of New York", "Board of Governors H.4.1", "U.S. Treasury Fiscal Data", "U.S. Department of the Treasury", "U.S. Bureau of Labor Statistics", "Federal Reserve Bank of Atlanta GDPNow", "Federal Reserve FOMC Calendar", "FRED (fallback only)"],
     }
     if len(dimensions) < 4 or (not market and not official):
