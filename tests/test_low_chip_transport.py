@@ -71,8 +71,10 @@ def test_proxy_retains_strict_qfq_conflict(monkeypatch):
     monkeypatch.setenv('LOW_CHIP_TRACKING_TENCENT_PROXY', 'http://127.0.0.1:8899')
     proxy = Mock(open=Mock(return_value=Response(valid_payload())))
     monkeypatch.setattr(mod.urllib.request, 'build_opener', Mock(return_value=proxy))
-    with pytest.raises(RuntimeError, match='incompatible with stored bars'):
+    with pytest.raises(RuntimeError, match=r'incompatible with stored bars \((uniform|mixed|no overlapping)') as exc:
         mod.tencent_daily('000012.SZ', '2026-08-19', '2026-08-20', stored=[{'date': '2026-08-19', 'close': 99}])
+    # The rejection must say how the two series differ, so triage needs no rerun.
+    assert 'overlapping day' in str(exc.value)
 
 
 def host():

@@ -1872,3 +1872,23 @@ def test_chip_list_window_is_anchored_to_first_seen(monkeypatch):
     assert "start_date=" in urls[0]
     anchor = urls[0].split("start_date=")[1].split("&")[0]
     assert int(anchor) == int(datetime.datetime(2026, 7, 31).timestamp() * 1000)
+
+def test_basis_drift_classifies_a_uniform_cash_adjustment():
+    module = load_module()
+    stored = {"2026-12-01": 24.36, "2026-12-02": 24.43, "2026-12-04": 23.39}
+    incoming = {"2026-12-01": 24.26, "2026-12-02": 24.33, "2026-12-04": 23.29}
+    assert module._basis_drift(stored, incoming) == "uniform shift -0.10 over 3 overlapping days"
+
+
+def test_basis_drift_classifies_a_uniform_ratio():
+    module = load_module()
+    stored = {"2026-12-01": 24.36, "2026-12-04": 23.39}
+    incoming = {day: close * 0.9957 for day, close in stored.items()}
+    assert module._basis_drift(stored, incoming).startswith("uniform ratio 0.99570")
+
+
+def test_basis_drift_reports_mixed_bases():
+    module = load_module()
+    stored = {"2026-12-01": 24.36, "2026-12-02": 24.43, "2026-12-04": 23.39}
+    incoming = {"2026-12-01": 24.36, "2026-12-02": 24.43, "2026-12-04": 22.29}
+    assert module._basis_drift(stored, incoming) == "mixed bases: 2/3 overlapping days equal"

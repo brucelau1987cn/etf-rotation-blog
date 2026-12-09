@@ -293,7 +293,8 @@ def tencent_daily(
                     if conflicting_dates:
                         last_error = f"{host}: duplicate Tencent qfq dates disagree"
                     elif stored_closes and not _same_qfq_basis(stored_closes, rows):
-                        last_error = f"{host}: Tencent qfq prices incompatible with stored bars"
+                        last_error = (f"{host}: Tencent qfq prices incompatible with stored bars "
+                                      f"({_basis_drift(stored_closes, rows)})")
                     elif not best_rows or _same_qfq_basis(best_rows, rows):
                         best_rows.update(rows)
                         in_window.update(dates)
@@ -1043,6 +1044,25 @@ def _has_target_or_complete(rec: dict, fetched: list[dict], target_day: str) -> 
 def _same_qfq_basis(left: dict[str, float], right: dict[str, float]) -> bool:
     overlap = left.keys() & right.keys()
     return bool(overlap) and all(left[day] == right[day] for day in overlap)
+
+
+def _basis_drift(stored: dict[str, float], incoming: dict[str, float]) -> str:
+    """Say how a rejected series differs, so the next run needs no re-derivation.
+
+    A uniform shift is one corporate action; a uniform ratio is a multiplicative
+    adjustment; anything else means the stored rows already mix two bases.
+    """
+    days = sorted(stored.keys() & incoming.keys())
+    if not days:
+        return 'no overlapping session'
+    diffs = [round(incoming[day] - stored[day], 4) for day in days]
+    if len(set(diffs)) == 1:
+        return f'uniform shift {diffs[0]:+.2f} over {len(days)} overlapping days'
+    ratios = [incoming[day] / stored[day] for day in days if stored[day]]
+    if ratios and len({round(ratio, 5) for ratio in ratios}) == 1:
+        return f'uniform ratio {ratios[0]:.5f} over {len(days)} overlapping days'
+    equal = sum(1 for diff in diffs if abs(diff) < 5e-5)
+    return f'mixed bases: {equal}/{len(days)} overlapping days equal' 
 
 
 def _merge_prices(stored: list[dict], accepted: list[dict], incoming: list[dict]) -> list[dict]:
