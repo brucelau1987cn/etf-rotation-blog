@@ -548,3 +548,42 @@ def test_backfilled_2026_12_07_and_12_08_reports():
         assert f"rollingDailyReports['{date}']" in page
         alias = f'/rolling/insights/{date}'
         assert [row for row in redirect_rows if row[0] in (alias, alias + '/')] == [[alias, alias + '/', '301']]
+
+
+def test_every_report_is_reachable_from_the_catalog():
+    import re
+    data = (ROOT / 'src/data/rolling-daily-insights.ts').read_text(encoding='utf-8')
+    reports = set(re.findall(r"\n\s*'(20\d\d-\d\d-\d\d)':\s*\{", data))
+    catalog = re.findall(r"tradeDate: '(20\d\d-\d\d-\d\d)', href: '([^']+)'",
+                         data.split('rollingDailyArticleCatalog = [', 1)[1])
+    dates = [date for date, _ in catalog]
+    assert len(dates) == len(set(dates)), [d for d in dates if dates.count(d) > 1]
+    assert reports - set(dates) == set(), sorted(reports - set(dates))
+    for date, href in catalog:
+        if href == '/rolling/insights/':
+            continue
+        assert href == f'/rolling/insights/{date}/', (date, href)
+        assert (ROOT / f'src/pages/rolling/insights/{date}.astro').is_file(), date
+
+
+def test_insights_redirects_have_no_duplicate_or_shadowed_archive_rules():
+    import re
+    rows = [line.split() for line in (ROOT / 'public/_redirects').read_text().splitlines()
+            if line.startswith('/rolling/insights/')]
+    sources = [row[0] for row in rows]
+    assert len(sources) == len(set(sources)), [s for s in sources if sources.count(s) > 1]
+    archive_pages = {p.stem for p in (ROOT / 'src/pages/rolling/insights').glob('*.astro')
+                     if re.fullmatch(r'20\d\d-\d\d-\d\d', p.stem)}
+    for date in sorted(archive_pages):
+        rule = [row for row in rows if row[0] == f'/rolling/insights/{date}']
+        assert rule == [[f'/rolling/insights/{date}', f'/rolling/insights/{date}/', '301']], (date, rule)
+    for source, target, code in rows:
+        date = source.strip('/').rsplit('/', 1)[-1]
+        if not re.fullmatch(r'20\d\d-\d\d-\d\d', date):
+            continue
+        page = ROOT / f'src/pages/rolling/insights/{date}.astro'
+        if not page.is_file():
+            continue
+        assert target != '/rolling/insights/', (source, target)
+        assert target == f'/rolling/insights/{date}/', (source, target)
+        assert source == f'/rolling/insights/{date}', (source, target)

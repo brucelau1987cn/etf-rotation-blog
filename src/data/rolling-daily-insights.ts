@@ -7835,6 +7835,7 @@ export const rollingDailyArticleCatalog = [
   { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-09-21', href: '/rolling/insights/2026-09-21/' },
   { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-09-18', href: '/rolling/insights/2026-09-18/' },
   { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-09-17', href: '/rolling/insights/2026-09-17/' },
+  { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-09-16', href: '/rolling/insights/2026-09-16/' },
   { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-09-15', href: '/rolling/insights/2026-09-15/' },
   { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-09-14', href: '/rolling/insights/2026-09-14/' },
   { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-09-11', href: '/rolling/insights/2026-09-11/' },
