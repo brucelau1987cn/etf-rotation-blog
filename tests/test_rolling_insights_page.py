@@ -522,3 +522,29 @@ def test_insights_2026_11_27():
     first = cat.strip().splitlines()[0]
     assert "tradeDate: '2026-12-09'" in first and "href: '/rolling/insights/'" in first
     assert "/rolling/insights/2026-11-26/" in cat
+
+
+def test_backfilled_2026_12_07_and_12_08_reports():
+    import json
+    data = (ROOT / 'src/data/rolling-daily-insights.ts').read_text(encoding='utf-8')
+    expected = {
+        '2026-12-08': ('12月8日滚动信号收盘复盘', {'002173', '600637', '300077', 'TSLA', 'SI=F'},
+                       {'confirmed': 0, 'reclaimed': 3, 'mixed': 1, 'watch': 1}),
+        '2026-12-07': ('12月7日滚动信号收盘复盘', {'600021', '600703', '000021', '301511', '688041', '688825', 'SI=F'},
+                       {'confirmed': 5, 'reclaimed': 1, 'mixed': 0, 'watch': 1}),
+    }
+    redirect_rows = [line.split() for line in (ROOT / 'public/_redirects').read_text().splitlines()
+                     if line.startswith('/rolling/insights/')]
+    catalog = data.split('rollingDailyArticleCatalog = [', 1)[1]
+    for date, (title, symbols, counts) in expected.items():
+        report = json.JSONDecoder().raw_decode(data.split(f"'{date}': ", 1)[1])[0]
+        assert report['title'] == title
+        assert report['tradeDate'] == date
+        assert {s['symbol'] for s in report['signals']} == symbols
+        assert {k: sum(s['validation'] == k for s in report['signals']) for k in counts} == counts
+        assert f"tradeDate: '{date}', href: '/rolling/insights/{date}/'" in catalog
+        assert (ROOT / f'src/pages/rolling/insights/{date}.astro').is_file()
+        page = (ROOT / f'src/pages/rolling/insights/{date}.astro').read_text(encoding='utf-8')
+        assert f"rollingDailyReports['{date}']" in page
+        alias = f'/rolling/insights/{date}'
+        assert [row for row in redirect_rows if row[0] in (alias, alias + '/')] == [[alias, alias + '/', '301']]
