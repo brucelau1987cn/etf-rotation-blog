@@ -32,6 +32,91 @@ export type DailyInsightReport = {
 };
 
 export const rollingDailyReports = {
+  '2026-12-10': {
+  "tradeDate": "2026-12-10",
+  "shortDate": "12/10",
+  "title": "12月10日滚动信号收盘复盘",
+  "subtitle": "四市场16个启用标的全量核查，7条首次入库、3个信号标的、4个同向近价簇；5条正式多方、2条较早正式空方（白银后被多方重置）。",
+  "cutoff": "北京时间12/10 18:32证据截面；A股当日收盘，港股盘后报价，白银连续现货非结算；纽约12/10常规盘尚未开盘。",
+  "summary": "确认1、收复0、分化0、观察2。长鑫科技41.75仅略高于41.67多方锚，东方明珠7.97未守8.05。白银先空后多，较早卖轮已重置；现货截面低于后续多方锚且品种场次未对齐，仅观察。",
+  "buyRule": "长鑫科技先等41.67回踩站稳，注意高RSI和获利盘；东方明珠需先收回8.05及8.07平均成本再观察。白银先核对同品种同场次，再看46.9826；105m仅观察，不追高。",
+  "sellRule": "多方锚失守且反抽失败或日低破位，按既定持仓风控复核；白银较早空方已被后续正式多方重置，不重复当作当前卖令。缺数据不机械执行。",
+  "discipline": "同标的/同日/同方向按簇内最高价÷最低价不超过1.01聚合；缺价单列，全部首次event与信号价保留。confirmed仅当日价格侧验证，非胜率。1/3/5日前瞻收益、MFE/MAE、基准超额 UNAVAILABLE，独立样本 INSUFFICIENT；研究只读，不改生产权重/仓位/动作。无当日新事件：上海电力 600021、创新医疗 002173、三安光电 600703、深科技 000021、德福科技 301511、民爆光电 301362、海光信息 688041、国民技术 300077、华天科技 002185、中国宏桥 01378、澜起科技 06809、国民技术 02701、特斯拉 TSLA。TSLA最新为纽约2026-12-09常规盘收349.02美元，非纽约12/10收盘。",
+  "signals": [
+    {
+      "name": "东方明珠",
+      "symbol": "600637",
+      "market": "A股",
+      "direction": "BUY",
+      "nodes": "簇1：2.5h BUY（正式）",
+      "signalPrices": "2.5h 8.05（sina-m1）",
+      "close": "7.97 CNY（12/10收盘，不复权）",
+      "change": "+2.18%（供应商前复权涨跌幅）",
+      "validation": "watch",
+      "validationLabel": "未守多方锚，观察",
+      "verdict": "收盘7.97相对2.5h多方锚8.05，未守多方锚，观察；量比1.431，主力净流入+0.435亿元。仍低于8.05且平均成本8.07未收复，RSI6约73.46；上涨不等于当日信号确认。",
+      "support": "7.66（当日日低）；7.67（MA5参考，非必然支撑）",
+      "pressure": "8.05（信号锚）；8.14（当日日高）",
+      "buyPlan": "等待8.05站稳及回踩；先核对日低7.66，不以单节点或短线高RSI追涨。",
+      "sellPlan": "失守8.05且反抽失败，或跌破日低7.66时按原持仓风险预算复核，不自动改权重、仓位或动作。",
+      "evidence": [
+        "D1 首次入库 event_id=evt_1796881507353_1clac1；2.5h BUY；triggered_at=2026-12-10T05:45:07.353Z；received_at=2026-12-10T05:45:07.353Z；price=8.05；source=sina-m1",
+        "iWenCai 20261210 600637.SH：收盘价=7.97；开盘价=7.75；最高价=8.14；最低价=7.66；涨跌幅=2.1795；成交量=82265542；换手率=2.447；量比=1.431；MA5=7.67；MA10=7.546；MA20=7.391；DIF=-0.036；DEA=-0.146；RSI6=73.4553；RSI12=59.4605；主力资金流向=43471693.27；收盘获利=45.219；平均成本=8.07；集中度90=10.66。OHLC不复权，涨跌幅前复权；MA/技术指标按供应商原口径，跨源复权一致性未独立验证。",
+        "A股triggered_at与received_at相同，来源为服务器接收时间回填，不声称独立bar发生时间；首次节点和sina-m1信号价保持不变。"
+      ]
+    },
+    {
+      "name": "长鑫科技",
+      "symbol": "688825",
+      "market": "A股",
+      "direction": "BUY",
+      "nodes": "簇1：2.5h BUY（正式）",
+      "signalPrices": "2.5h 41.67（sina-m1）",
+      "close": "41.75 CNY（12/10收盘，不复权）",
+      "change": "+2.08%（供应商前复权涨跌幅）",
+      "validation": "confirmed",
+      "validationLabel": "价格侧确认（非胜率）",
+      "verdict": "收盘41.75相对2.5h多方锚41.67，价格侧确认（非胜率）；量比1.094，主力净流入+6.388亿元。仅高出锚0.08，RSI6约74.31、获利盘88.42%，不追高；单节点不是独立胜率。",
+      "support": "40.71（当日日低）；40.17（MA5参考，非必然支撑）",
+      "pressure": "41.67（信号锚）；42.46（当日日高）",
+      "buyPlan": "等待41.67站稳及回踩；先核对日低40.71，不以单节点或短线高RSI追涨。",
+      "sellPlan": "失守41.67且反抽失败，或跌破日低40.71时按原持仓风险预算复核，不自动改权重、仓位或动作。",
+      "evidence": [
+        "D1 首次入库 event_id=evt_1796881518368_xady1u；2.5h BUY；triggered_at=2026-12-10T05:45:18.368Z；received_at=2026-12-10T05:45:18.368Z；price=41.67；source=sina-m1",
+        "iWenCai 20261210 688825.SH：收盘价=41.75；开盘价=41.5；最高价=42.46；最低价=40.71；涨跌幅=2.0782；成交量=331607343；换手率=7.364；量比=1.094；MA5=40.17；MA10=39.542；MA20=37.8975；DIF=-0.339；DEA=-1.198；RSI6=74.3092；RSI12=58.9387；主力资金流向=638751889.77；收盘获利=88.415；平均成本=39.49；集中度90=11.047。OHLC不复权，涨跌幅前复权；MA/技术指标按供应商原口径，跨源复权一致性未独立验证。",
+        "A股triggered_at与received_at相同，来源为服务器接收时间回填，不声称独立bar发生时间；首次节点和sina-m1信号价保持不变。"
+      ]
+    },
+    {
+      "name": "白银现货",
+      "symbol": "SI=F",
+      "market": "期货/连续现货",
+      "direction": "MIXED",
+      "nodes": "簇1：10m SELL（正式）、15m SELL（正式） / 簇2：6h BUY（正式）、6.5h BUY（正式）、7h BUY（正式）",
+      "signalPrices": "10m 44.731（webhook） / 15m 44.7204（webhook） / 6h 46.9826（webhook） / 6.5h 46.9826（webhook） / 7h 46.9826（webhook）",
+      "close": "45.4 USD/盎司（12/10 18:32:00 新浪现货截面，非收盘）",
+      "change": "-3.34%（对现货源昨收）",
+      "validation": "watch",
+      "validationLabel": "连续现货观察，非结算",
+      "verdict": "上海12/10凌晨03:10、03:15空方后，06:00出现6h/6.5h/7h正式多方并重置此前卖轮。18:32现货45.40低于46.9826多方锚；不能把较早空方锚已回升当成当前买入确认。品种及场次未独立对齐，仅观察。",
+      "support": "44.85（新浪12/10现货日内低）；44.7204 / 44.731（较早空方锚，不等于当前支撑）",
+      "pressure": "46.9826（后续正式多方锚）；47.08（新浪12/10现货日内高）",
+      "buyPlan": "先核对webhook实际品种、币种和同场次bar；等待46.9826重新站稳，禁止用现货截面替代COMEX期货收盘/结算。",
+      "sellPlan": "较早10m/15m空方已被后续正式多方重置，仅保留历史证据，不同时视为有效卖轮；按实际持仓品种和原风控处理，多方失守不自动生成生产卖出动作。",
+      "evidence": [
+        "D1 首次入库 event_id=evt_1796843406141_8pu6mf；10m SELL；triggered_at=2026-12-09T19:10:00Z；received_at=2026-12-09T19:10:06.141Z；price=44.731；source=webhook",
+        "D1 首次入库 event_id=evt_1796843703823_8nzkkv；15m SELL；triggered_at=2026-12-09T19:15:00Z；received_at=2026-12-09T19:15:03.823Z；price=44.7204；source=webhook",
+        "D1 首次入库 event_id=evt_1796853604406_vwcts4；6h BUY；triggered_at=2026-12-09T22:00:00Z；received_at=2026-12-09T22:00:04.406Z；price=46.9826；source=webhook",
+        "D1 首次入库 event_id=evt_1796853604652_dyl7us；6.5h BUY；triggered_at=2026-12-09T22:00:00Z；received_at=2026-12-09T22:00:04.652Z；price=46.9826；source=webhook",
+        "D1 首次入库 event_id=evt_1796853605059_hk2ntr；7h BUY；triggered_at=2026-12-09T22:00:00Z；received_at=2026-12-09T22:00:05.059Z；price=46.9826；source=webhook",
+        "新浪hf_XAG：date=2026-12-10，time=18:32:00，last=45.40，high=47.08，low=44.85，prev=46.97；GB18030解码，美元/盎司。",
+        "跨UTC日事件按Asia/Shanghai归属12/10，未用UTC日期子串过滤。空方发生于03:10/03:15，多方06:00；较早空方已被后续正式多方重置。",
+        "webhook与伦敦银现货的合约/场次一致性未独立验证；12/10现货日区间不能校验此前全球交易场次的空方锚。最终收盘/结算、MA、RSI、资金及筹码 UNAVAILABLE。"
+      ]
+    }
+  ],
+  "sources": "BaoStock单日日历确认2026-12-10交易日。D1只读7条，公开批量API覆盖16只A/港/美/期货启用标的且全部storage=d1；7/7按event_id、上海交易日、triggered_at、received_at、方向、周期、首次价和来源核对一致。iWenCai多key包装器批量返回9只A股，信号标的2/2日期、代码、名称、交易所核验，复合指标齐全；无新事件的其余A股不推导为无风险。腾讯港股报价覆盖3/3、无当日事件；Yahoo TSLA纽约12/09日bar、无当日事件；新浪hf_XAG为12/10现货截面，非期货结算。"
+},
   '2026-12-09': {
   "tradeDate": "2026-12-09",
   "shortDate": "12/09",
@@ -7785,7 +7870,8 @@ export const rollingDailyReports = {
 };
 
 export const rollingDailyArticleCatalog = [
-  { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-09', href: '/rolling/insights/' },
+  { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-10', href: '/rolling/insights/' },
+  { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-09', href: '/rolling/insights/2026-12-09/' },
   { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-08', href: '/rolling/insights/2026-12-08/' },
   { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-07', href: '/rolling/insights/2026-12-07/' },
   { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-04', href: '/rolling/insights/2026-12-04/' },
