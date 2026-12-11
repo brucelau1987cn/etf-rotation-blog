@@ -8,6 +8,7 @@ const VERSIONS = {
   'opening-momentum-v1': { initial: '09:45 旧版初判', confirm: '10:30 旧版修正' },
 };
 const DIRECTIONS = { up: '涨', down: '跌', flat: '平' };
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const pct = value => Number.isFinite(value) ? `${value.toFixed(2)}%` : '—';
 const stamp = value => {
   const ms = typeof value === 'string' ? Date.parse(value) : NaN;
@@ -72,6 +73,17 @@ export function createPredictionApp(root, fetchImpl = globalThis.fetch) {
     if (className) node.className = className;
     return node;
   };
+  // Stage commentary: one-line transition when the tone continues; full text in a disclosure.
+  const commentary = note => {
+    const { tone, headline, transition, evidence, watch, verdict, continued } = note;
+    const body = el('p', `${continued ? '' : transition}${evidence}${watch}${verdict}`, 'prediction-narrative-body');
+    const title = el('p', headline, `prediction-narrative prediction-verdict ${tone}`);
+    const box = el('details', '', 'prediction-commentary');
+    if (continued) box.append(el('summary', transition), title, body);
+    else box.append(el('summary', '盘面短评'), title, body);
+    box.open = !continued;
+    return box;
+  };
   let payload;
   let inFlight;
   let loadingVersion;
@@ -103,24 +115,21 @@ export function createPredictionApp(root, fetchImpl = globalThis.fetch) {
         if (!row) block.append(el('p', '待阶段记录 · 当前查询范围暂无冻结台账'));
         else if (row.status === 'missing') block.append(el('p', `缺失 · ${row.reason || '当日阶段缺少按时冻结记录'}`));
         else if (row.status === 'frozen' && DIRECTIONS[row.prediction]) {
-          if (payload.rule.version === 'opening-momentum-v2') {
-            const note = openingCommentary(row, prior);
-            if (note) {
-              const { tone, headline, transition, evidence, watch, verdict } = note;
-              block.append(el('p', headline, `prediction-narrative prediction-verdict ${tone}`),
-                el('p', `${transition}${evidence}${watch}${verdict}`, 'prediction-narrative-body'));
-            }
-          }
-          const verdict = el('p');
-          if (payload.rule.version === 'opening-momentum-v2') verdict.append(el('span', '收盘对昨收 · 动量模型：'));
+          const verdict = el('p', '', 'prediction-line');
           verdict.append(el('span', `预测 ${DIRECTIONS[row.prediction]}`, `prediction-verdict ${row.prediction}`));
+          const move = Number.isFinite(row.cutoff_price) && row.previous_close > 0 ? pct((row.cutoff_price / row.previous_close - 1) * 100) : null;
+          if (move) verdict.append(el('span', ` · 截点 ${row.cutoff_price} · 较昨收 ${move}`));
           const actual = (daily ? verified.has(row) : row.actual) ? row.actual : null;
           if (actual) {
-            verdict.append(el('span', ` · `), el('span', `实际 ${DIRECTIONS[actual.direction] || 'UNAVAILABLE'} ${pct(actual.change_pct)}`, `prediction-verdict ${DIRECTIONS[actual.direction] ? actual.direction : 'flat'}`), el('span', ` · ${isScored(row) ? (row.hit ? '命中' : '未命中') : 'UNAVAILABLE（计分证据待核验）'}`));
+            verdict.append(el('span', ` · `), el('span', `实际 ${DIRECTIONS[actual.direction] || 'UNAVAILABLE'} ${pct(actual.change_pct)}`, `prediction-verdict ${DIRECTIONS[actual.direction] ? actual.direction : 'flat'}`), el('span', ` · ${isScored(row) ? (row.hit ? '命中' : '未命中') : 'UNAVAILABLE（计分证据待核验）'}`, 'prediction-hit'));
           } else if (daily && (row.actual !== null || row.hit !== null)) {
             verdict.append(el('span', ' · 实际 UNAVAILABLE（结算证据待核验）'));
           } else verdict.append(el('span', ' · 待结算'));
           block.append(verdict);
+          if (payload.rule.version === 'opening-momentum-v2') {
+            const note = openingCommentary(row, prior);
+            if (note) block.append(commentary(note));
+          }
           const evidence = daily ? el('details') : block;
           if (daily) evidence.append(el('summary', '查看证据'));
           evidence.append(el('p', `冻结 ${stamp(row.frozen_at)} · 截点 ${row.cutoff_price ?? '—'} · 昨收 ${row.previous_close ?? '—'}`));
@@ -143,9 +152,12 @@ export function createPredictionApp(root, fetchImpl = globalThis.fetch) {
     const label = version ? ` · 规则版本 ${payload.rule.version}` : '';
     status.textContent = payload.dates.length ? `冻结台账 ${date.value}${label}` : '台账已启用 · 等待首个交易阶段记录 · 有效样本 0';
   };
-  const load = async (requestedVersion, ticket) => {
+  const load = async (requestedVersion, ticket, selectedDate = '') => {
     try {
-      const query = requestedVersion === 'opening-momentum-v1' ? '?version=opening-momentum-v1' : '';
+      const params = new URLSearchParams();
+      if (requestedVersion === 'opening-momentum-v1') params.set('version', 'opening-momentum-v1');
+      else if (daily) { if (selectedDate) params.set('date', selectedDate); else params.set('latest', '1'); }
+      const query = params.toString() ? `?${params}` : '';
       const response = await fetchImpl(`/api/public/v1/a-index-opening-predictions${query}`, { cache: 'no-store', signal: AbortSignal.timeout(12000) });
       const next = await response.json();
       if (ticket !== generation || currentVersion() !== requestedVersion) return;
@@ -162,6 +174,9 @@ export function createPredictionApp(root, fetchImpl = globalThis.fetch) {
       if (next.records.some(row => row.status === 'frozen' && !validEvidence(row, phases[row.phase], predict))) throw new Error('阶段行情证据无效，台账已隔离');
       if (daily && (next.records.some(row => !Object.hasOwn(NAMES, row.symbol) || !next.dates.includes(row.date) || !['frozen', 'missing'].includes(row.status))
         || new Set(next.records.map(row => JSON.stringify([row.date, row.symbol, row.phase]))).size !== next.records.length)) throw new Error('阶段台账记录重复或无效，台账已隔离');
+      // Only the current v2 view requests a single date; a legacy v1 response legitimately spans many dates.
+      const requestedDate = requestedVersion === 'opening-momentum-v1' ? '' : selectedDate;
+      if (daily && requestedDate && next.records.some(row => row.date !== requestedDate)) throw new Error('台账日期与请求不一致，台账已隔离');
       const selected = date.value;
       payload = next;
       date.replaceChildren(...next.dates.map(value => { const option = el('option', value); option.value = value; return option; }));
@@ -185,12 +200,24 @@ export function createPredictionApp(root, fetchImpl = globalThis.fetch) {
     loadingVersion = requestedVersion;
     status.textContent = '正在查询冻结台账…';
     button.setAttribute('aria-disabled', 'true');
-    const request = load(requestedVersion, ++generation).finally(() => { if (inFlight === request) { inFlight = null; button.setAttribute('aria-disabled', 'false'); } });
+    const request = load(requestedVersion, ++generation, daily && DATE_RE.test(date.value) ? date.value : '').finally(() => { if (inFlight === request) { inFlight = null; button.setAttribute('aria-disabled', 'false'); } });
     inFlight = request;
     return inFlight;
   };
-  date.addEventListener('change', () => { if (payload && payload.dates.includes(date.value)) render(); });
-  version?.addEventListener('change', () => { payload = null; records.replaceChildren(); summary.replaceChildren(); if (daily) daily.textContent = ''; date.disabled = true; return refresh(); });
+  // Current view: a date missing from the loaded payload is fetched on demand instead of pre-loading all 60 days.
+  const selectDate = () => {
+    const value = date.value;
+    if (!DATE_RE.test(value)) return;
+    // Invalidate any in-flight response for another date before re-rendering the loaded one.
+    if (payload?.records.some(row => row.date === value)) { ++generation; render(); return; }
+    status.textContent = '正在查询冻结台账…';
+    load(currentVersion(), ++generation, value);
+  };
+  date.addEventListener('change', () => {
+    if (daily) selectDate();
+    else if (payload && payload.dates.includes(date.value)) render();
+  });
+  version?.addEventListener('change', () => { payload = null; records.replaceChildren(); summary.replaceChildren(); if (daily) daily.textContent = ''; date.replaceChildren(); date.value = ''; date.disabled = true; return refresh(); });
   button.addEventListener('click', refresh);
   refresh();
   return { refresh };

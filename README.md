@@ -95,7 +95,7 @@ Astro 静态页面 (dist/)
 
 ### 开盘预测台账
 
-- `GET /api/public/v1/a-index-opening-predictions` 默认返回 `opening-momentum-v2` 的最近交易日记录与全量累计统计；`?date=YYYY-MM-DD` 查询指定日期，`?version=opening-momentum-v1` 独立读取旧版。日期与版本可组合；各版本历史分开累计。
+- `GET /api/public/v1/a-index-opening-predictions` 默认返回 `opening-momentum-v2` 的最近交易日记录与全量累计统计；`?date=YYYY-MM-DD` 查询指定日期，`?latest=1` 只返回最新日期的记录（页面首屏使用，`dates` 与 `summary` 不变），`?version=opening-momentum-v1` 独立读取旧版。日期与版本可组合；`latest` 不与 `date` 或 `version` 同用；各版本历史分开累计。
 - `opening-momentum-v2` 自 2026-11-30 起生效：以09:30为锚，09:45 `initial` 为3根5分钟线，10:00 `confirm` 为3根10分钟线，11:00 `final` 为3根30分钟线，分别要求连续完整的 3 / 6 / 18 根原始5分钟线。周期OHLC取首开、最高、最低、末收；形态按对应三根聚合线计算，各阶段证据严格截断至本阶段。
 - 各阶段截点收盘相对昨收，高于 +0.20% 为涨，低于 −0.20% 为跌，闭区间 ±0.20% 为平。这是固定开盘动量启发式，八法盘型作为旁证。行情卡片分别展示三阶段形态、截点价和待补原因；90分钟图保留真实结束时间。原09:50–10:30突破区间作为辅助观察。
 - `opening-momentum-v1` 保留09:45初判与旧版10:30修正；原表、原始四条历史回算与证据保留。页面通过旧版选择器读取两阶段台账，旧版回算置于独立折叠区。

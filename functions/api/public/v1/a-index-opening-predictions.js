@@ -142,7 +142,10 @@ export function createPredictionHandlers({now=()=>Date.now(),snapshot=openingSna
   const legacy = createLegacyHandlers({now:()=>Math.min(now(),Date.parse('2026-11-30T23:59:59+08:00')),snapshot});
   async function onRequestGet({request,env}) {
     const url = new URL(request.url);
-    if ([...url.searchParams.keys()].some(key=>!['date','version'].includes(key)) || url.searchParams.getAll('date').length > 1 || (url.searchParams.has('date') && !validDate(url.searchParams.get('date')))) return json({error:'Invalid query'},400);
+    if ([...url.searchParams.keys()].some(key=>!['date','version','latest'].includes(key)) || url.searchParams.getAll('date').length > 1 || (url.searchParams.has('date') && !validDate(url.searchParams.get('date')))) return json({error:'Invalid query'},400);
+    // latest=1 returns only the newest ledger date's rows; the default response shape is unchanged.
+    const latest = url.searchParams.has('latest');
+    if (latest && (url.searchParams.getAll('latest').length > 1 || url.searchParams.get('latest') !== '1' || url.searchParams.has('date') || url.searchParams.has('version'))) return json({error:'Invalid query'},400);
     const versions=url.searchParams.getAll('version');
     if(versions.length>1 || (versions.length && ![RULE.version,'opening-momentum-v1'].includes(versions[0]))) return json({error:'Invalid query'},400);
     if(versions[0]==='opening-momentum-v1') {
@@ -156,6 +159,11 @@ export function createPredictionHandlers({now=()=>Date.now(),snapshot=openingSna
       const keys=new Set(stored.map(row=>`${row.trade_date}/${row.symbol}/${row.phase}`));
       if(stored.length && dates.some(({trade_date:date})=>INDICES.some(index=>Object.entries(PHASES).some(([phase,config])=>
         (date<current.date || current.time>=config.end) && !keys.has(`${date}/${index.symbol}/${phase}`))))) return unavailable('Lifetime evidence coverage unknown; elapsed records require authenticated audit');
+      if (latest) {
+        const full = await readLedger(env.DB,null);
+        const newest = full.dates[0];
+        return json({...full,records:newest ? full.records.filter(row=>row.date===newest) : []});
+      }
       return json(await readLedger(env.DB,url.searchParams.get('date')));
     } catch(error) { return unavailable(error?.message === 'CN_A calendar unknown' ? 'CN_A calendar unknown' : 'Prediction schema unavailable; apply migration 0024'); }
   }

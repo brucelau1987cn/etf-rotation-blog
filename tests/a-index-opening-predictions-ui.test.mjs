@@ -41,16 +41,40 @@ test('current page works without a version selector and reports daily hits separ
   next.records[0] = { ...next.records[0], status: 'missing', reason: '未按时冻结', prediction: null, actual };
   Object.assign(next.records[1], { actual, hit: true });
   const calls = [];
-  const app = createPredictionApp(root, async url => { calls.push(url); return Response.json(next); });
+  const app = createPredictionApp(root, async url => {
+    calls.push(url);
+    // Default load returns the newest date only; a dated request returns that date's rows (none here).
+    return Response.json(new URL(url, 'https://ledger.test').searchParams.has('date') ? { ...next, records: [] } : next);
+  });
   await app.refresh();
-  assert.deepEqual(calls, ['/api/public/v1/a-index-opening-predictions']);
+  assert.deepEqual(calls, ['/api/public/v1/a-index-opening-predictions?latest=1']);
   assert.match(words(nodes.daily), /当日准确率 100\.00%（1\/1）.*缺失 1.*待结算 1/);
   assert.match(words(nodes.records), /未按时冻结.*预测 涨.*实际 涨.*命中.*查看证据/);
   assert.doesNotMatch(words(nodes.records), /当日准确率/);
-  assert.equal(nodes.records.children[0].children[2].children.find(n => n.tag === 'details')?.children[0].textContent, '查看证据');
+  assert.ok(nodes.records.children[0].children[2].children.some(n => n.tag === 'details' && n.children[0]?.textContent === '查看证据'));
   nodes.date.value = '2026-11-27';
   nodes.date.handlers.change();
+  for (let i = 0; i < 3; i++) await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(calls.at(-1), '/api/public/v1/a-index-opening-predictions?date=2026-11-27');
   assert.match(words(nodes.daily), /当日准确率 —（0\/0）/);
+});
+
+test('same-tone confirm folds its commentary to one line while the first phase stays open', async () => {
+  const { createPredictionApp } = await import('../src/lib/a-index-opening-predictions-ui.js');
+  const { root, nodes } = fixture();
+  delete nodes.version;
+  nodes.daily = node();
+  const next = v2Payload();
+  next.records = [frozenRecord('opening-momentum-v2', 'initial', '2026-11-30', 102), frozenRecord('opening-momentum-v2', 'confirm', '2026-11-30', 102)];
+  next.summary = next.summary.filter(row => row.symbol === 'sh000001' && ['initial', 'confirm'].includes(row.phase));
+  const app = createPredictionApp(root, async () => Response.json(next));
+  await app.refresh();
+  const [initialRow, confirmRow] = nodes.records.children[0].children.slice(1);
+  const initialBox = initialRow.children.find(n => n.className === 'prediction-commentary');
+  const confirmBox = confirmRow.children.find(n => n.className === 'prediction-commentary');
+  assert.equal(initialBox.open, true);
+  assert.equal(confirmBox.open, false);
+  assert.match(confirmBox.children[0].textContent, /^维持初判阶段的.+判断。$/);
 });
 
 test('duplicate frozen slots invalidate the daily score and clear the previously displayed result', async () => {
@@ -369,3 +393,58 @@ test('UTC backend timestamps render as Beijing clock with timezone label',async(
 test('empty initialized ledger displays zero-sample state without inventing predictions',async()=>{const {createPredictionApp}=await import('../src/lib/a-index-opening-predictions-ui.js');const {root,nodes}=fixture();const app=createPredictionApp(root,async()=>Response.json({...data,dates:[],records:[],summary:[]}));await app.refresh();assert.equal(nodes.date.disabled,true);assert.match(nodes.status.textContent,/等待首个交易阶段记录.*有效样本 0/);assert.doesNotMatch(words(nodes.records),/预测 涨|预测 跌|预测 平/);});
 
 test('preserves public history when market snapshot is down and clears ledger on failed refresh',async()=>{const {createPredictionApp}=await import('../src/lib/a-index-opening-predictions-ui.js');const {root,nodes}=fixture();let ok=true;const app=createPredictionApp(root,async()=>ok?Response.json(data):Response.json({status:'UNAVAILABLE',reason:'台账数据库暂不可用'},{status:503}));await app.refresh();ok=false;await app.refresh();assert.match(nodes.status.textContent,/UNAVAILABLE.*台账数据库暂不可用/);assert.equal(nodes.records.children.length,0);assert.equal(nodes.summary.children.length,0);});
+
+test('legacy v1 refresh with a daily control accepts multi-date records without a date request', async () => {
+  const { createPredictionApp } = await import('../src/lib/a-index-opening-predictions-ui.js');
+  const { root, nodes } = fixture();
+  nodes.daily = node();
+  nodes.date.value = '2026-11-30';
+  const spanning = { ...data, records: [...data.records, { ...data.records[0], date: '2026-11-27' }] };
+  const calls = [];
+  const app = createPredictionApp(root, async url => { calls.push(url); return Response.json(spanning); });
+  await app.refresh();
+  assert.equal(calls.length, 1);
+  assert.doesNotMatch(calls[0], /date=|latest=/);
+  assert.doesNotMatch(nodes.status.textContent, /隔离/);
+});
+
+test('switching the rule version back to v2 requests the newest date, not the previously selected one', async () => {
+  const { createPredictionApp } = await import('../src/lib/a-index-opening-predictions-ui.js');
+  const { root, nodes } = fixture();
+  nodes.daily = node();
+  nodes.version.value = 'opening-momentum-v2';
+  const calls = [];
+  const app = createPredictionApp(root, async url => { calls.push(url); return Response.json(v2Payload()); });
+  await app.refresh();
+  nodes.date.value = '2026-11-27';
+  nodes.version.value = 'opening-momentum-v1';
+  await nodes.version.handlers.change();
+  nodes.version.value = 'opening-momentum-v2';
+  await nodes.version.handlers.change();
+  assert.equal(calls.at(-1), '/api/public/v1/a-index-opening-predictions?latest=1');
+});
+
+test('a late response for an unloaded date cannot overwrite a date selected from the loaded ledger', async () => {
+  const { createPredictionApp } = await import('../src/lib/a-index-opening-predictions-ui.js');
+  const { root, nodes } = fixture();
+  nodes.daily = node();
+  nodes.version.value = 'opening-momentum-v2';
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  const stale = { ...v2Payload(), dates: ['2026-11-27'], records: [frozenRecord('opening-momentum-v2', 'initial', '2026-11-27', 100)] };
+  const app = createPredictionApp(root, async url => {
+    if (url.includes('date=2026-11-27')) { await held; return Response.json(stale); }
+    return Response.json(v2Payload());
+  });
+  await app.refresh();
+  nodes.date.value = '2026-11-27';
+  nodes.date.handlers.change();
+  nodes.date.value = '2026-11-30';
+  nodes.date.handlers.change();
+  release();
+  await new Promise(resolve => setTimeout(resolve, 10));
+  const shanghai = words(nodes.records.children[0]);
+  assert.match(shanghai, /预测 涨/);
+  assert.doesNotMatch(shanghai, /待阶段记录/);
+});
+

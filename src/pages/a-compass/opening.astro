@@ -33,7 +33,7 @@ for (const symbol of new Set(openingReplayV2.records.map(row => row.symbol))) {
         <div>
           <p class="opening-kicker">A股罗盘 / 盘初复盘</p>
           <h1>开盘八法 · 当前版</h1>
-          <p class="opening-lede">并看上证指数与中证1000：09:45 初判（5分钟 × 3）、10:00 确认（10分钟 × 3）、11:00 终判（30分钟 × 3），15:00另行结算。</p>
+          <p class="opening-lede">并看上证指数与中证1000：09:45 初判（5分钟 × 3）、10:00 确认（10分钟 × 3）、11:00 终判（30分钟 × 3），<span>15:00另行结算</span>。</p>
         </div>
       </div>
       <section class="prediction-ledger card" data-predictions aria-labelledby="prediction-heading">
@@ -110,6 +110,7 @@ for (const symbol of new Set(openingReplayV2.records.map(row => row.symbol))) {
   .opening-kicker { margin: 0 0 .25rem; color: var(--accent-dark); font-size: .78rem; font-weight: 800; }
   .opening-intro h1 { margin-bottom: .3rem; font-size: clamp(1.7rem, 4vw, 2.35rem); }
   .opening-lede { margin: 0; color: rgb(var(--gray)); font-size: .88rem; }
+  .opening-lede span { white-space: nowrap; }
   .opening-actions { align-items: center; margin: .55rem 0; }
   .opening-actions label { font-size: .78rem; font-weight: 800; }
   .opening-controls { display: flex; flex-wrap: wrap; gap: .4rem; }
@@ -142,6 +143,11 @@ for (const symbol of new Set(openingReplayV2.records.map(row => row.symbol))) {
   .prediction-ledger :global(.prediction-verdict.down) { color: var(--market-down); }
   .prediction-ledger :global(.prediction-narrative) { font-size: .9rem; }
   .prediction-ledger :global(.prediction-narrative-body) { line-height: 1.65; overflow-wrap: anywhere; }
+  .prediction-ledger :global(.prediction-line) { margin: .25rem 0; font-size: .86rem; }
+  .prediction-ledger :global(.prediction-line span) { white-space: nowrap; }
+  .prediction-ledger :global(.prediction-hit) { color: #14243b; font-weight: 750; }
+  .prediction-ledger :global(.prediction-commentary) { margin: .3rem 0; }
+  .prediction-ledger :global(.prediction-commentary > summary) { font-size: .78rem; font-weight: 700; color: rgb(var(--gray)); }
   .prediction-ledger :global(.prediction-hash) { overflow-wrap: anywhere; color: rgb(var(--gray)); font: 0.6875rem ui-monospace, monospace; }
   @media (max-width: 760px) {
     .opening-cards, .prediction-records { grid-template-columns: 1fr; }

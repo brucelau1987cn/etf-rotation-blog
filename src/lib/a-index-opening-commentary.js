@@ -66,15 +66,17 @@ export function openingCommentary(row, prior) {
   const current = analyze(row);
   if (!current) return null;
   let transition = '';
+  let continued = false;
   if (prior && prior.phase === priorPhase[row.phase] && prior.date === row.date && prior.symbol === row.symbol) {
     const previous = analyze(prior);
     if (previous) {
       const prefixMatches = row.previous_close === prior.previous_close && prior.evidence.bars.every((bar, i) =>
         OHLC.every(key => bar[key] === row.evidence.bars[i][key]));
+      continued = prefixMatches && previous.tone === current.tone;
       transition = !prefixMatches ? '早段行情有修订，按本阶段证据研判。'
         : previous.tone === current.tone ? `维持${priorName[row.phase]}阶段的${TONE[current.tone]}判断。`
           : `较${priorName[row.phase]}，由${TONE[previous.tone]}转为${TONE[current.tone]}。`;
     }
   }
-  return { ...current, transition };
+  return { ...current, transition, continued };
 }

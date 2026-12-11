@@ -161,3 +161,17 @@ test('v2 settlement original anchor drift and deadline races retain prediction e
   assert.equal((await h.onRequestPost(post(DB,'initial'))).status,200);const initial=sql.prepare("SELECT record_json FROM a_index_opening_predictions_v2 WHERE phase='initial' ORDER BY symbol").all();time='15:14:59';const res=await h.onRequestPost(post(DB,'settle'));assert.equal(res.status,mode==='drift'?503:200);assert.equal(sql.prepare('SELECT count(*) n FROM a_index_opening_settlements_v2').get().n,0);assert.deepEqual(sql.prepare("SELECT record_json FROM a_index_opening_predictions_v2 WHERE phase='initial' ORDER BY symbol").all(),initial);
  }
 });
+
+test('v2 GET latest=1 returns the newest ledger date with the full dates list and lifetime summary', async t => {
+ const {DB}=await fixture(t);
+ const handler=createPredictionHandlers({now:()=>Date.parse('2026-11-30T11:05:00+08:00'),snapshot:()=>{throw Error('late source');}});
+ const posted=await handler.onRequestPost(post(DB,'final'));assert.equal(posted.status,200);
+ const full=await (await handler.onRequestGet({env:{DB},request:new Request(route)})).json();
+ const response=await handler.onRequestGet({env:{DB},request:new Request(route+'?latest=1')});
+ assert.equal(response.status,200);const body=await response.json();
+ assert.equal(body.records.length,6);assert.deepEqual(body.records,full.records.filter(row=>row.date===full.dates[0]));
+ assert.deepEqual(body.dates,full.dates);assert.deepEqual(body.summary,full.summary);
+ for(const query of ['?latest=2','?latest=1&date=2026-11-30','?latest=1&version=opening-momentum-v2','?latest=1&latest=1']) {
+  assert.equal((await handler.onRequestGet({env:{DB},request:new Request(route+query)})).status,400,query);
+ }
+});
