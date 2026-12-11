@@ -84,32 +84,69 @@ function verified(post, get, day) {
   return get;
 }
 
+const ICON = {up: '🔴', down: '🟢', flat: '⚪'};
+const signedPct = value => `${value >= 0 ? '+' : ''}${value.toFixed(2)}%`;
+const pctText = value => value === null ? '—' : `${value.toFixed(2)}%`;
+const clockOf = iso => tz.format(new Date(iso)).split(' ')[1].slice(0, 5);
+
 function report(data, day, phaseName) {
-  const lines = [`ETF 罗盘｜开盘方向预测 ${PHASES[phaseName].title}｜${day}`, '目标：当日收盘相对昨收｜平盘阈值 ±0.2%｜opening-momentum-v2'];
+  const lines = [`📊 ETF 罗盘｜开盘方向预测 ${PHASES[phaseName].title}`,
+    `📅 ${day}｜目标：收盘 vs 昨收｜平盘 ±${data.rule.threshold_pct.toFixed(2)}%｜${data.rule.version}`];
   let complete = true;
   let historicalMissing = false;
+  const verdicts = [];
+  const blocks = [];
   for (const [symbol, name] of SYMBOLS) {
+    const frozen = STAGES.map(stage => data.records.find(r => r.symbol === symbol && r.phase === stage))
+      .filter(row => row?.status === 'frozen');
+    const lead = frozen.at(-1);
+    if (lead) verdicts.push(`${ICON[lead.prediction] ?? '❔'} ${name} ${DIRECTIONS[lead.prediction]}（${TITLES[lead.phase]}）`);
+    const block = [`${lead ? (ICON[lead.prediction] ?? '❔') : '⚠️'} ${name}  ${symbol}`];
+    const settled = data.records.find(row => row.symbol === symbol && row.actual)?.actual;
+    const head = [];
+    if (frozen[0]) head.push(`昨收 ${frozen[0].previous_close.toFixed(2)}`);
+    if (settled) head.push(`收盘 ${settled.close.toFixed(2)}（${signedPct(settled.change_pct)}）${ICON[settled.direction] ?? '❔'} ${DIRECTIONS[settled.direction] ?? '❔'}`);
+    if (head.length) block.push(`   ${head.join('｜')}`);
+    const hitParts = [];
+    const coverParts = [];
+    let missingActual = false;
     for (const stage of STAGES) {
       const row = data.records.find(r => r.symbol === symbol && r.phase === stage);
       const stat = data.summary.find(s => s.symbol === symbol && s.phase === stage);
       if (row?.status === 'frozen') {
-        lines.push(`${name} ${TITLES[stage]}：${DIRECTIONS[row.prediction]}｜冻结 ${row.frozen_at}｜昨收 ${row.previous_close.toFixed(2)}｜${row.cutoff} ${row.cutoff_price.toFixed(2)}`);
+        const move = signedPct((row.cutoff_price - row.previous_close) / row.previous_close * 100);
+        block.push(`   ${TITLES[stage]} ${ICON[row.prediction] ?? '❔'} ${DIRECTIONS[row.prediction]}  ${row.cutoff} ${row.cutoff_price.toFixed(2)}（${move}）｜${clockOf(row.frozen_at)} 冻结`);
       } else if (phaseName === 'settle' && row?.status === 'missing') {
-        lines.push(`${name} ${TITLES[stage]}：MISSING（未按时冻结）`);
+        block.push(`   ${TITLES[stage]} ⚠️ MISSING（未按时冻结）`);
         historicalMissing = true;
       } else {
         const pending = STAGES.indexOf(stage) > STAGES.indexOf(phaseName) && phaseName !== 'settle';
-        lines.push(`${name} ${TITLES[stage]}：${pending ? `待${PHASES[stage].cutoff}冻结` : 'UNAVAILABLE（阶段证据缺失）'}`);
-        if (!pending) complete = false;
+        if (pending) block.push(`   ${TITLES[stage]} ⏳ 待${PHASES[stage].cutoff}冻结`);
+        else {block.push(`   ${TITLES[stage]} ⚠️ UNAVAILABLE（阶段证据缺失）`); complete = false;}
       }
-      if (row?.actual) lines.push(`实际收盘 ${row.actual.close.toFixed(2)}（${row.actual.change_pct.toFixed(2)}%）${DIRECTIONS[row.actual.direction]}｜${TITLES[stage]} ${row.hit === null ? '未计分' : row.hit ? '命中' : '未命中'}`);
-      else if (phaseName === 'settle') {lines.push('实际收盘 UNAVAILABLE（结算待验证）'); complete = false;}
-      lines.push(`累计命中 ${stat.hits}/${stat.settled}（${stat.accuracy === null ? '—' : `${stat.accuracy.toFixed(2)}%`}）｜样本覆盖 ${stat.frozen}/${stat.expected}（${stat.coverage === null ? '—' : `${stat.coverage.toFixed(2)}%`}）`);
+      if (row?.actual) {
+        const verdict = row.hit === null ? '未计分' : row.hit ? '命中 ✅' : '未命中 ❌';
+        block[block.length - 1] += `｜结算 ${verdict}`;
+      } else if (phaseName === 'settle') {
+        missingActual = true;
+        complete = false;
+      }
+      hitParts.push(`${TITLES[stage]} ${stat.hits}/${stat.settled} ${pctText(stat.accuracy)}`);
+      coverParts.push(`${TITLES[stage]} ${stat.frozen}/${stat.expected} ${pctText(stat.coverage)}`);
     }
+    if (missingActual) block.push('   实际收盘 UNAVAILABLE（结算待验证）');
+    block.push(`   📈 累计命中  ${hitParts.join('｜')}`);
+    block.push(`   📦 样本覆盖  ${coverParts.join('｜')}`);
+    blocks.push(block.join('\n'));
   }
-  if (historicalMissing) lines.splice(1, 0, '历史覆盖警示：部分阶段未按时冻结，缺失预测保留且未计分');
-  if (!complete) lines.splice(1, 0, 'STAGING BLOCKER：部分指数阶段或结算证据缺失');
-  lines.push('复盘：https://etf.peekabo.cc/a-compass/opening/');
+  if (verdicts.length) lines.push(`🧭 当前判断：${verdicts.join('　')}`);
+  if (historicalMissing) lines.splice(2, 0, '⚠️ 历史覆盖警示：部分阶段未按时冻结，缺失预测保留且未计分');
+  if (!complete) lines.splice(2, 0, 'STAGING BLOCKER：部分指数阶段或结算证据缺失');
+  lines.push('━━━━━━━━━━━━━━━━━━');
+  lines.push(blocks.join('\n\n'));
+  lines.push('━━━━━━━━━━━━━━━━━━');
+  lines.push('色标：🔴涨 🟢跌 ⚪平（红涨绿跌）');
+  lines.push('🔗 复盘 https://etf.peekabo.cc/a-compass/opening/');
   return {code: complete ? 0 : 1, text: lines.join('\n')};
 }
 

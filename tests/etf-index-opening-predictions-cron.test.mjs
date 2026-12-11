@@ -39,10 +39,11 @@ test('freezes with phase-only authenticated POST and verifies same-day GET befor
   assert.equal(calls[1].url, `${API}?date=${DAY}&version=opening-momentum-v2`);
   assert.equal(calls[1].options.method, 'GET');
   assert.equal(calls[1].options.headers.Authorization, undefined);
-  assert.match(result.text, /上证指数.*初判.*涨/);
-  assert.match(result.text, /中证1000.*确认.*涨/);
-  assert.match(result.text, /0\.2%/);
-  assert.match(result.text, /4\/6.*66\.67%.*8\/10.*80\.00%/);
+  assert.match(result.text, /初判 🔴 涨/);
+  assert.match(result.text, /确认 🔴 涨/);
+  assert.match(result.text, /±0\.20%/);
+  assert.match(result.text, /累计命中  初判 4\/6 66\.67%/);
+  assert.match(result.text, /样本覆盖  初判 8\/10 80\.00%/);
   assert.doesNotMatch(result.text, /test-token/);
 });
 
@@ -138,8 +139,9 @@ test('settlement prints actual direction and the hit of both frozen versions', a
   const result = await run('settle', {now: clock('15:09:00'), readToken: async () => 'test-token', request});
   assert.equal(result.code, 0);
   assert.deepEqual(JSON.parse(calls[0].options.body), {phase: 'settle'});
-  assert.match(result.text, /实际收盘 3020\.00（0\.67%）涨｜初判 命中/);
-  assert.match(result.text, /实际收盘 3020\.00（0\.67%）涨｜确认 命中/);
+  assert.match(result.text, /收盘 3020\.00（\+0\.67%）🔴 涨/);
+  assert.match(result.text, /初判 .*结算 命中 ✅/);
+  assert.match(result.text, /确认 .*结算 命中 ✅/);
 });
 
 test('partial unavailable retains the verified index plus sample coverage', async () => {
@@ -150,8 +152,8 @@ test('partial unavailable retains the verified index plus sample coverage', asyn
   assert.equal(result.code, 1);
   assert.equal(calls.filter(c => c.options.method === 'POST').length, 3);
   assert.match(result.text, /STAGING BLOCKER/);
-  assert.match(result.text, /上证指数 初判：涨/);
-  assert.match(result.text, /中证1000 初判：UNAVAILABLE/);
+  assert.match(result.text, /初判 🔴 涨/);
+  assert.match(result.text, /初判 ⚠️ UNAVAILABLE/);
   assert.match(result.text, /样本覆盖/);
   assert.doesNotMatch(result.text, /private|test-token/);
 });
@@ -163,8 +165,8 @@ test('initial tolerates pending confirmation with null sample accuracy', async (
   const {request} = transport(data);
   const result = await run('initial', {now: clock(), readToken: async () => 'test-token', request});
   assert.equal(result.code, 0);
-  assert.match(result.text, /确认：待10:00冻结/);
-  assert.match(result.text, /累计命中 0\/0（—）/);
+  assert.match(result.text, /确认 ⏳ 待10:00冻结/);
+  assert.match(result.text, /累计命中  初判 0\/0 —/);
 });
 
 test('CLI token reader parses env data without evaluating shell expressions', async () => {
@@ -255,7 +257,7 @@ test('later degraded attempts preserve the strongest verified partial result', a
   }});
   assert.equal(result.code, 1);
   assert.equal(attempt, 3);
-  assert.match(result.text, /上证指数 初判：涨/);
+  assert.match(result.text, /初判 🔴 涨/);
 });
 
 test('sparse initial records permit future confirmation and zero-expected summary groups', async () => {
@@ -266,7 +268,7 @@ test('sparse initial records permit future confirmation and zero-expected summar
   const result = await run('initial', {now: clock(), readToken: async () => 'test-token', request});
   assert.equal(result.code, 0);
   assert.equal(calls.length, 2);
-  assert.match(result.text, /确认：待10:00冻结/);
+  assert.match(result.text, /确认 ⏳ 待10:00冻结/);
 });
 
 test('sparse due-stage records produce verified partial reporting', async () => {
@@ -275,8 +277,8 @@ test('sparse due-stage records produce verified partial reporting', async () => 
   const {request} = transport(data);
   const result = await run('confirm', {now: clock('10:02:00'), readToken: async () => 'test-token', request});
   assert.equal(result.code, 1);
-  assert.match(result.text, /上证指数 确认：涨/);
-  assert.match(result.text, /中证1000 确认：UNAVAILABLE/);
+  assert.match(result.text, /确认 🔴 涨/);
+  assert.match(result.text, /确认 ⚠️ UNAVAILABLE/);
 });
 
 test('API ok skipped flags are silent after one authenticated POST', async () => {
@@ -306,8 +308,8 @@ test('six verified missing predictions with six actuals complete settlement with
   assert.deepEqual(JSON.parse(calls[0].options.body), {phase: 'settle'});
   assert.equal(calls[1].url, `${API}?date=${DAY}&version=opening-momentum-v2`);
   assert.equal((result.text.match(/MISSING（未按时冻结）/g) || []).length, 6);
-  assert.equal((result.text.match(/｜(?:初判|确认|终判) 未计分/g) || []).length, 6);
-  assert.equal((result.text.match(/样本覆盖 0\/1（0\.00%）/g) || []).length, 6);
+  assert.equal((result.text.match(/｜结算 未计分/g) || []).length, 6);
+  assert.equal((result.text.match(/0\/1 0\.00%/g) || []).length, 6);
   assert.match(result.text, /历史覆盖警示/);
   assert.doesNotMatch(result.text, /STAGING BLOCKER/);
 });
@@ -319,7 +321,7 @@ test('mixed frozen and missing rows with all actuals complete verified settlemen
   assert.equal(result.code, 0, result.text);
   assert.equal(calls.length, 2);
   assert.equal((result.text.match(/MISSING（未按时冻结）/g) || []).length, 3);
-  assert.equal((result.text.match(/｜(?:初判|确认|终判) 命中/g) || []).length, 3);
+  assert.equal((result.text.match(/｜结算 命中/g) || []).length, 3);
   assert.match(result.text, /历史覆盖警示/);
   assert.doesNotMatch(result.text, /STAGING BLOCKER/);
 });
@@ -345,7 +347,7 @@ test('settlement with absent row fails even when all remaining actuals validate'
   const result = await run('settle', {now: clock('15:09:00'), readToken: async () => 'test-token', request});
   assert.equal(result.code, 1);
   assert.equal(calls.length, 6);
-  assert.match(result.text, /中证1000 终判：UNAVAILABLE/);
+  assert.match(result.text, /终判 ⚠️ UNAVAILABLE/);
   assert.match(result.text, /STAGING BLOCKER/);
 });
 
@@ -387,8 +389,9 @@ test('missing prediction can carry an actual settlement with null score', async 
   Object.assign(data.records[0], {status: 'missing', prediction: null, previous_close: null, cutoff_price: null, evidence_hash: null, frozen_at: null, reason: 'missing', hit: null});
   const result = await run('settle', {now: clock('15:09:00'), readToken: async () => 'test-token', request: transport(data).request});
   assert.equal(result.code, 0);
-  assert.match(result.text, /实际收盘 3020\.00（0\.67%）涨｜初判 未计分/);
-  assert.match(result.text, /上证指数 确认：涨/);
+  assert.match(result.text, /收盘 3020\.00（\+0\.67%）🔴 涨/);
+  assert.match(result.text, /初判 .*结算 未计分/);
+  assert.match(result.text, /确认 🔴 涨/);
 });
 
 test('sparse readback requires the exact same record set', async () => {
@@ -396,7 +399,7 @@ test('sparse readback requires the exact same record set', async () => {
   for (const get of [{...post, records: post.records.slice(1)}, ledger()]) {
     const result = await run('initial', {now: clock(), readToken: async () => 'test-token', request: transport(post, get).request});
     assert.equal(result.code, 1);
-    assert.doesNotMatch(result.text, /上证指数 初判：涨/);
+    assert.doesNotMatch(result.text, /初判 🔴 涨/);
   }
 });
 
@@ -427,7 +430,7 @@ test('real API to client freezes two initial rows, confirms four, and settles bo
   const app = await apiFixture(t);
   let result = await app.run('initial');
   assert.equal(result.code, 0, result.text);
-  assert.match(result.text, /确认：待10:00冻结/);
+  assert.match(result.text, /确认 ⏳ 待10:00冻结/);
   assert.equal(app.sql.prepare('SELECT count(*) n FROM a_index_opening_predictions_v2').get().n, 2);
   app.setTime('10:02:00'); result = await app.run('confirm');
   assert.equal(result.code, 0, result.text);
@@ -436,9 +439,9 @@ test('real API to client freezes two initial rows, confirms four, and settles bo
   assert.equal(app.sql.prepare('SELECT count(*) n FROM a_index_opening_predictions_v2').get().n, 6);
   app.setTime('15:09:00'); result = await app.run('settle');
   assert.equal(result.code, 0, result.text);
-  assert.match(result.text, /初判 命中/);
-  assert.match(result.text, /确认 命中/);
-  assert.match(result.text, /1\/1（100\.00%）/);
+  assert.match(result.text, /初判 .*结算 命中 ✅/);
+  assert.match(result.text, /确认 .*结算 命中 ✅/);
+  assert.match(result.text, /初判 1\/1 100\.00%/);
   assert.equal(app.calls.length, 8);
   assert.ok(app.calls.filter(call => call.options.method === 'GET').every(call => call.url === `${API}?date=${DAY}&version=opening-momentum-v2`));
 });
@@ -448,15 +451,17 @@ test('real API missing initial predictions retain actual close and null hit thro
   app.setTime('10:02:00');
   let result = await app.run('confirm');
   assert.equal(result.code, 1);
-  assert.match(result.text, /上证指数 初判：UNAVAILABLE/);
-  assert.match(result.text, /上证指数 确认：涨/);
+  assert.match(result.text, /初判 ⚠️ UNAVAILABLE/);
+  assert.match(result.text, /确认 🔴 涨/);
   app.setTime('15:09:00'); result = await app.run('settle');
   assert.equal(result.code, 0);
   assert.match(result.text, /历史覆盖警示/);
   assert.doesNotMatch(result.text, /STAGING BLOCKER/);
-  assert.match(result.text, /实际收盘 101\.00（1\.00%）涨｜初判 未计分/);
-  assert.match(result.text, /实际收盘 101\.00（1\.00%）涨｜确认 命中/);
-  assert.match(result.text, /累计命中 0\/0（—）｜样本覆盖 0\/1（0\.00%）/);
+  assert.match(result.text, /收盘 101\.00（\+1\.00%）🔴 涨/);
+  assert.match(result.text, /初判 .*结算 未计分/);
+  assert.match(result.text, /确认 .*结算 命中 ✅/);
+  assert.match(result.text, /累计命中  初判 0\/0 —/);
+  assert.match(result.text, /样本覆盖  初判 0\/1 0\.00%/);
 });
 
 test('real API closed calendar and server window skip stay silent offline', async t => {
@@ -483,6 +488,23 @@ test('outside each Beijing execution window stays silent and performs zero I/O',
 test('six-group readback accepts 64-128 KiB bounded evidence and labels phase-specific pending stages',async()=>{
  const data=ledger();data.records.forEach(r=>r.evidence={proof:'x'.repeat(12000)});
  assert.ok(Buffer.byteLength(JSON.stringify(data))>65536);assert.ok(Buffer.byteLength(JSON.stringify(data))<=131072);
- const result=await run('final',{now:clock('11:02:00'),readToken:async()=> 'test-token',request:transport(data).request});assert.equal(result.code,0);assert.match(result.text,/opening-momentum-v2/);assert.match(result.text,/中证1000 终判：涨/);
- const pending=ledger();pending.records=pending.records.filter(r=>r.phase!=='final');const confirm=await run('confirm',{now:clock('10:02:00'),readToken:async()=> 'test-token',request:transport(pending).request});assert.equal(confirm.code,0);assert.match(confirm.text,/终判：待11:00冻结/);
+ const result=await run('final',{now:clock('11:02:00'),readToken:async()=> 'test-token',request:transport(data).request});assert.equal(result.code,0);assert.match(result.text,/opening-momentum-v2/);assert.match(result.text,/终判 🔴 涨/);
+ const pending=ledger();pending.records=pending.records.filter(r=>r.phase!=='final');const confirm=await run('confirm',{now:clock('10:02:00'),readToken:async()=> 'test-token',request:transport(pending).request});assert.equal(confirm.code,0);assert.match(confirm.text,/终判 ⏳ 待11:00冻结/);
+});
+
+test('all-missing settlement still prints the verified actual close in each index header', async () => {
+  const {request} = transport(settledLedger());
+  const result = await run('settle', {now: clock('15:09:00'), readToken: async () => 'test-token', request});
+  assert.match(result.text, /收盘 3020\.00（\+0\.67%）🔴 涨/);
+  assert.equal((result.text.match(/收盘 3020\.00/g) || []).length, 2);
+});
+
+test('direction icons follow red up, green down, white flat', async () => {
+  const data = ledger();
+  data.records[0].prediction = 'down';
+  data.records[1].prediction = 'flat';
+  const {request} = transport(data);
+  const result = await run('initial', {now: clock(), readToken: async () => 'test-token', request});
+  assert.match(result.text, /初判 🟢 跌  09:45 3010\.00（\+0\.33%）/);
+  assert.match(result.text, /确认 ⚪ 平/);
 });
