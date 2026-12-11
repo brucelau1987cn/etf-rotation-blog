@@ -1,3 +1,5 @@
+import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -585,3 +587,15 @@ def test_daily_report_component_owns_its_stylesheet():
     component = (ROOT / "src/components/RollingDailyInsightReport.astro").read_text(encoding="utf-8")
     assert "import '../styles/rolling-insights.css';" in component.split("---", 2)[1]
     assert (ROOT / "src/styles/rolling-insights.css").is_file()
+
+
+def test_restored_component_markers_and_plan_range_format_from_previous_contract():
+    # Restored from the 2026-12-10 contract: the refresh had dropped these checks.
+    component = (ROOT / 'src/components/RollingDailyInsightReport.astro').read_text(encoding='utf-8')
+    for marker in ('今日操作结论', '什么时候买', '什么时候卖', '今日信号表', '逐标的计划', '执行纪律'):
+        assert marker in component
+    data = (ROOT / 'src/data/rolling-daily-insights.ts').read_text(encoding='utf-8')
+    report = json.JSONDecoder().raw_decode(data.split("'2026-12-11': ", 1)[1])[0]
+    for sig in report['signals']:
+        for field in ('buyPlan', 'sellPlan'):
+            assert not re.search(r'(?<![\d.])(\d+(?:\.\d+)?)–\1(?![\d.])', sig[field]), (sig['symbol'], field)
