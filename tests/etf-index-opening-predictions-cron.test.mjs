@@ -508,3 +508,11 @@ test('direction icons follow red up, green down, white flat', async () => {
   assert.match(result.text, /初判 🟢 跌  09:45 3010\.00（\+0\.33%）/);
   assert.match(result.text, /确认 ⚪ 平/);
 });
+
+test('no-verdict index renders the unavailable header and never prints undefined', async () => {
+  const {request} = transport(settledLedger());
+  const result = await run('settle', {now: clock('15:09:00'), readToken: async () => 'test-token', request});
+  assert.match(result.text, /⚠️ 上证指数  sh000001/);
+  assert.match(result.text, /⚠️ 中证1000  sh000852/);
+  assert.doesNotMatch(result.text, /undefined/);
+});

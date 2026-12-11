@@ -100,7 +100,7 @@ function report(data, day, phaseName) {
     const frozen = STAGES.map(stage => data.records.find(r => r.symbol === symbol && r.phase === stage))
       .filter(row => row?.status === 'frozen');
     const lead = frozen.at(-1);
-    if (lead) verdicts.push(`${ICON[lead.prediction] ?? '❔'} ${name} ${DIRECTIONS[lead.prediction]}（${TITLES[lead.phase]}）`);
+    if (lead) verdicts.push(`${ICON[lead.prediction] ?? '❔'} ${name} ${DIRECTIONS[lead.prediction] ?? '❔'}（${TITLES[lead.phase]}）`);
     const block = [`${lead ? (ICON[lead.prediction] ?? '❔') : '⚠️'} ${name}  ${symbol}`];
     const settled = data.records.find(row => row.symbol === symbol && row.actual)?.actual;
     const head = [];
@@ -115,7 +115,7 @@ function report(data, day, phaseName) {
       const stat = data.summary.find(s => s.symbol === symbol && s.phase === stage);
       if (row?.status === 'frozen') {
         const move = signedPct((row.cutoff_price - row.previous_close) / row.previous_close * 100);
-        block.push(`   ${TITLES[stage]} ${ICON[row.prediction] ?? '❔'} ${DIRECTIONS[row.prediction]}  ${row.cutoff} ${row.cutoff_price.toFixed(2)}（${move}）｜${clockOf(row.frozen_at)} 冻结`);
+        block.push(`   ${TITLES[stage]} ${ICON[row.prediction] ?? '❔'} ${DIRECTIONS[row.prediction] ?? '❔'}  ${row.cutoff} ${row.cutoff_price.toFixed(2)}（${move}）｜${clockOf(row.frozen_at)} 冻结`);
       } else if (phaseName === 'settle' && row?.status === 'missing') {
         block.push(`   ${TITLES[stage]} ⚠️ MISSING（未按时冻结）`);
         historicalMissing = true;
