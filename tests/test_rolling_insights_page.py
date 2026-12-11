@@ -582,3 +582,11 @@ def test_insights_redirects_have_no_duplicate_or_shadowed_archive_rules():
         assert target != '/rolling/insights/', (source, target)
         assert target == f'/rolling/insights/{date}/', (source, target)
         assert source == f'/rolling/insights/{date}', (source, target)
+
+
+def test_daily_report_component_owns_its_stylesheet():
+    # Daily publishing rewrites the page shells and dropped the page-level css import (2026-08-27),
+    # leaving /rolling/insights/ and dated archives unstyled. The component must import the sheet itself.
+    component = (ROOT / "src/components/RollingDailyInsightReport.astro").read_text(encoding="utf-8")
+    assert "import '../styles/rolling-insights.css';" in component.split("---", 2)[1]
+    assert (ROOT / "src/styles/rolling-insights.css").is_file()
