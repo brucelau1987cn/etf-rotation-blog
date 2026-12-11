@@ -293,5 +293,5 @@ test('uses the shared shell with a primary ledger date and a separate folded cha
   assert.equal((page.match(/<select\b/g) || []).length, 2);
   assert.match(page, /<details class="opening-method card">\s*<summary>分时图与突破观察<\/summary>[\s\S]*?<select[^>]+data-opening-date/);
   const links = Array.from(subnav.matchAll(/href: '([^']+)'/g), (match) => match[1]);
-  assert.deepEqual(links, ['/a-compass/', '/a-compass/opening/', '/a-compass/weekly/', '/a-momentum/', '/a-macro/', '/blog/']);
+  assert.deepEqual(links, ['/a-compass/', '/a-compass/opening/', '/a-momentum/', '/a-macro/', '/blog/']);
 });
