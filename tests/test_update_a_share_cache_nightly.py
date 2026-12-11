@@ -111,3 +111,47 @@ def test_kronos_defaults_keep_96_history_and_256_bar_lookback():
 
     assert kronos.MINIMUM_HISTORY == 96
     assert kronos.LOOKBACK == 256
+
+
+def _kronos_timeouts(inner, times: int):
+    """Wrap a fake runner so the first `times` Kronos calls hit the subprocess timeout."""
+    remaining = {"n": times}
+
+    def run(command, **kwargs):
+        if any(str(part).endswith("generate_kronos_shadow.py") for part in command) and remaining["n"] > 0:
+            remaining["n"] -= 1
+            raise updater.subprocess.TimeoutExpired(command, kwargs.get("timeout"))
+        return inner(command, **kwargs)
+
+    return run
+
+
+def test_kronos_timeout_is_retried_once_and_then_succeeds(tmp_path, etf_pool_rehearsal):
+    db = tmp_path / "etf-compass.db"
+    seed_cache(db, "2026-12-01")
+    inner, calls = fake_runner_factory(95)
+    runner = _kronos_timeouts(inner, times=1)
+
+    result = updater.run_pipeline(
+        root=tmp_path, db_path=db, kronos_python="/opt/kronos/bin/python", runner=runner,
+    )
+
+    assert result == {"trade_date": "2026-12-01", "kronos_universe": 95}
+    kronos_calls = [c for c in calls if any(str(p).endswith("generate_kronos_shadow.py") for p in c)]
+    assert len(kronos_calls) == 1  # only the successful attempt reaches the inner runner
+
+
+def test_kronos_timeout_twice_still_blocks_the_pipeline(tmp_path, etf_pool_rehearsal):
+    db = tmp_path / "etf-compass.db"
+    seed_cache(db, "2026-12-01")
+    inner, _ = fake_runner_factory(95)
+    runner = _kronos_timeouts(inner, times=2)
+
+    with pytest.raises(updater.subprocess.TimeoutExpired):
+        updater.run_pipeline(
+            root=tmp_path, db_path=db, kronos_python="/opt/kronos/bin/python", runner=runner,
+        )
+
+
+def test_kronos_attempt_budget_stays_inside_the_old_window():
+    assert updater.KRONOS_ATTEMPTS * updater.KRONOS_ATTEMPT_SECONDS <= 900

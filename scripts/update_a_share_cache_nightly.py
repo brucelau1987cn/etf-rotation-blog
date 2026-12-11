@@ -25,6 +25,9 @@ else:
     from scripts.path_shadow_public_schema import validate_public_payload
 
 PYTHON = "/usr/bin/python3"
+# Kronos shadow: one bounded retry on timeout only (2 x 420s stays inside the old 900s window).
+KRONOS_ATTEMPTS = 2
+KRONOS_ATTEMPT_SECONDS = 420
 KRONOS_PYTHONS = (
     Path("/root/.cache/etf-kronos/venv/bin/python"),
     Path("/root/.cache/etf-kronos/bin/python"),
@@ -101,10 +104,23 @@ def run_pipeline(*, root: Path, db_path: Path, kronos_python: str, runner=None) 
         raise RuntimeError("model-lab research mode or coverage failed")
     out = root / PATH_SHADOW_FILE
     history = root / "data/local/model-lab/a-share-kronos-shadow-history.jsonl"
-    receipt = last_result(run(
-        "generate_kronos_shadow.py", 900, "--db", str(db_path), "--out", str(out),
-        "--history", str(history), "--expected-qfq-date", trade_date, "--batch-size", "8", python=kronos_python,
-    ))
+    # A healthy run finishes in ~30s; a hang on 2026-12-10 burned the whole 900s budget with no output.
+    # Retry only a timeout, with a per-attempt cap that keeps the total inside the old 900s window.
+    # Writes are atomic, so a killed attempt leaves the previous shadow file intact.
+    kronos_args = ("--db", str(db_path), "--out", str(out), "--history", str(history),
+                   "--expected-qfq-date", trade_date, "--batch-size", "8")
+
+    def kronos_receipt() -> dict:
+        for attempt in range(KRONOS_ATTEMPTS):
+            try:
+                return last_result(run("generate_kronos_shadow.py", KRONOS_ATTEMPT_SECONDS, *kronos_args,
+                                       python=kronos_python))
+            except subprocess.TimeoutExpired:
+                if attempt + 1 == KRONOS_ATTEMPTS:
+                    raise
+        raise RuntimeError("kronos attempts exhausted")
+
+    receipt = kronos_receipt()
     if (receipt.get("status") != "ok" or receipt.get("mode") != "shadow_research_only"
             or receipt.get("trade_date") != trade_date or type(receipt.get("universe")) is not int
             or receipt["universe"] != expected or type(receipt.get("horizon_sessions")) is not int

@@ -64,3 +64,50 @@ def test_freeze_forward_is_append_once(tmp_path):
     assert len(a["snapshots"])==1
     assert len(b["snapshots"])==1
     assert b["snapshots"][0]["frozen_at"]=="x"
+
+
+class _FakeResponse:
+    def __init__(self, body: bytes):
+        self._body = body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def read(self, *args):
+        return self._body
+
+
+def test_fetch_json_retries_transient_transport_fault_then_succeeds(monkeypatch):
+    import json as json_mod
+    import ssl
+    calls = []
+    sleeps = []
+
+    def fake_urlopen(req, timeout):
+        calls.append(timeout)
+        if len(calls) < 3:
+            raise ssl.SSLEOFError("EOF occurred in violation of protocol")
+        return _FakeResponse(json_mod.dumps({"ok": True}).encode())
+
+    monkeypatch.setattr(mod.urllib.request, "urlopen", fake_urlopen)
+    assert mod.fetch_json("https://example.invalid/x", sleep=sleeps.append) == {"ok": True}
+    assert len(calls) == 3
+    assert sleeps == [3, 6]
+
+
+def test_fetch_json_reraises_last_failure_after_bounded_attempts(monkeypatch):
+    import ssl
+    import pytest
+    calls = []
+
+    def always_fail(req, timeout):
+        calls.append(timeout)
+        raise ssl.SSLEOFError("EOF")
+
+    monkeypatch.setattr(mod.urllib.request, "urlopen", always_fail)
+    with pytest.raises(ssl.SSLEOFError):
+        mod.fetch_json("https://example.invalid/x", sleep=lambda s: None)
+    assert len(calls) == mod.FETCH_ATTEMPTS

@@ -35,10 +35,35 @@ def num(v):
     except (TypeError,ValueError): return None
 
 
+FETCH_ATTEMPTS=4
+FETCH_BACKOFF_SECONDS=(3,6,12)
+
+
+def fetch_json(url, *, sleep=None):
+    """GET a JSON document, retrying transient transport faults (SSL EOF, read timeouts, resets).
+
+    Yahoo intermittently drops TLS sessions mid-read; a single failed read used to abort the whole
+    daily refresh. Only OSError (URLError, SSLError, TimeoutError, ConnectionError) and malformed
+    JSON from a truncated body are retried; the last failure is re-raised unchanged.
+    """
+    import time
+    sleep = time.sleep if sleep is None else sleep
+    failures=[]
+    for attempt in range(FETCH_ATTEMPTS):
+        req=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0"})
+        try:
+            with urllib.request.urlopen(req,timeout=25) as response:
+                return json.load(response)
+        except (OSError, json.JSONDecodeError) as exc:
+            failures.append(exc)
+            if attempt+1 < FETCH_ATTEMPTS:
+                sleep(FETCH_BACKOFF_SECONDS[min(attempt,len(FETCH_BACKOFF_SECONDS)-1)])
+    raise failures[-1]
+
+
 def fetch(symbol, period="5y"):
     url=f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?interval=1d&range={period}&events=div%2Csplits"
-    req=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0"})
-    obj=json.load(urllib.request.urlopen(req,timeout=25))["chart"]["result"][0]
+    obj=fetch_json(url)["chart"]["result"][0]
     q=obj["indicators"]["quote"][0]
     adj=(obj["indicators"].get("adjclose") or [{}])[0].get("adjclose") or q["close"]
     out=[]
