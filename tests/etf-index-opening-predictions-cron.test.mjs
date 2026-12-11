@@ -516,3 +516,13 @@ test('no-verdict index renders the unavailable header and never prints undefined
   assert.match(result.text, /⚠️ 中证1000  sh000852/);
   assert.doesNotMatch(result.text, /undefined/);
 });
+
+test('an unknown frozen direction is refused upstream, so no label can render as undefined', async () => {
+  const data = ledger();
+  data.records[0].prediction = 'sideways';
+  const {request} = transport(data);
+  const result = await run('initial', {now: clock(), readToken: async () => 'test-token', request});
+  assert.equal(result.code, 1);
+  assert.match(result.text, /STAGING BLOCKER/);
+  assert.doesNotMatch(result.text, /undefined|sideways/);
+});
