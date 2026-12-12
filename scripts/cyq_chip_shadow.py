@@ -6,7 +6,7 @@ iWenCai 收盘获利（现有生产追踪页口径）的一致性。不接生产
 
 数据源：
   - 标的：public/data/low-chip-tracking.json（追踪池，含当前观察池 intersection 超集）
-  - OHLC+换手率：CF BaoStock 前复权（adjustflag=2），请求失败时回退本地 BaoStock
+  - OHLC+换手率：腾讯前复权日线（fqkline qfq），流通股本取自腾讯 quote；逐只限速 0.2 秒
   - 对照值：追踪池 daily[-1].profit_ratio（iWenCai 收盘获利，百分数）
 
 算法：scripts/reference/a-stock-data/chip_distribution.py 的 chip_distribution()
@@ -21,6 +21,8 @@ import os
 import sys
 import tempfile
 import time
+import urllib.error
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -45,6 +47,16 @@ CN_TZ = timezone(timedelta(hours=8))
 WINDOW_DAYS = 240          # 回溯自然日，约 115~120 个交易日
 DECAY = 1.0                # 换手衰减系数（1.0=真实换手率，标准 CYQ 口径）
 SLEEP = 0.3                # 本地 baostock fallback 逐只串行限速
+TENCENT_QUOTE_URL = "https://qt.gtimg.cn/q="
+TENCENT_KLINE_HOSTS = ("web.ifzq.gtimg.cn", "ifzq.gtimg.cn")
+TENCENT_WAF_STATUSES = frozenset({403, 429, 501})
+TENCENT_SLEEP = 0.2        # 腾讯前复权日线逐只请求间隔（限流）
+TENCENT_QUOTE_BATCH = 40   # 单次 quote 请求覆盖的股票数（流通股本）
+TENCENT_KLINE_COUNT = 320  # 与线上 chip 接口一致的日线条数
+
+
+class TencentRateLimited(RuntimeError):
+    """腾讯 WAF 限流（403/429/501）。命中后立即停止本轮请求，不再尝试其他 host 或股票。"""
 KLINE_FIELDS = ("date", "open", "high", "low", "close", "turn", "tradestatus")
 
 
@@ -199,6 +211,136 @@ def fetch_cf_batch(
     return out
 
 
+def _tencent_symbol(bare_code: str) -> str:
+    if bare_code[:1] == "6":
+        return f"sh{bare_code}"
+    if bare_code[:1] in ("0", "3"):
+        return f"sz{bare_code}"
+    raise ValueError(f"tencent does not serve exchange for {bare_code}")
+
+
+def _tencent_get(url: str, *, timeout: float = 20.0) -> bytes:
+    request = urllib.request.Request(
+        url, headers={"User-Agent": "Mozilla/5.0", "Referer": "https://finance.qq.com/"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return response.read()
+    except urllib.error.HTTPError as exc:
+        if exc.code in TENCENT_WAF_STATUSES:
+            raise TencentRateLimited(f"tencent WAF HTTP {exc.code}") from exc
+        raise RuntimeError(f"tencent HTTP {exc.code}") from exc
+
+
+def fetch_tencent_float_shares(codes: list[str], *, get=_tencent_get) -> dict[str, float]:
+    """bare code -> 流通股本（手）。quote 字段 44 为流通市值（亿），按 40 只一批请求。"""
+    supported = [bare(code) for code in codes if bare(code)[:1] in ("0", "3", "6")]
+    shares: dict[str, float] = {}
+    for start in range(0, len(supported), TENCENT_QUOTE_BATCH):
+        chunk = supported[start:start + TENCENT_QUOTE_BATCH]
+        text = get(TENCENT_QUOTE_URL + ",".join(_tencent_symbol(c) for c in chunk)).decode("gbk", errors="replace")
+        for line in text.split(";"):
+            key, sep, value = line.partition('="')
+            if not sep:
+                continue
+            parts = value.strip().strip('"').split("~")
+            if len(parts) <= 44:
+                continue
+            try:
+                price = float(parts[3])
+                float_mv_yi = float(parts[44])
+            except ValueError:
+                continue
+            if price > 0 and float_mv_yi > 0:
+                shares[key.strip()[len("v_"):][2:]] = float_mv_yi * 1e8 / price / 100
+    return shares
+
+
+def _tencent_kline_rows(bare_code: str, *, get=_tencent_get) -> list:
+    secode = _tencent_symbol(bare_code)
+    last_error = "tencent kline empty"
+    for host in TENCENT_KLINE_HOSTS:
+        url = (f"https://{host}/appstock/app/fqkline/get"
+               f"?param={secode},day,,,{TENCENT_KLINE_COUNT},qfq")
+        try:
+            payload = json.loads(get(url).decode("utf-8"))
+        except TencentRateLimited:
+            raise
+        except (RuntimeError, ValueError) as exc:
+            last_error = f"{host}: {type(exc).__name__}: {exc}"
+            continue
+        rows = (((payload or {}).get("data") or {}).get(secode) or {}).get("qfqday") or []
+        if rows:
+            return rows
+        last_error = f"tencent kline empty on {host}"
+    raise RuntimeError(last_error)
+
+
+def _tencent_frame(rows: list, float_shares: float, start_date: str, end_date: str) -> pd.DataFrame:
+    """腾讯日线 [date, open, close, high, low, volume(手)] → KLINE_FIELDS；turn 为 volume/流通股本(%)。"""
+    records = []
+    for row in rows:
+        date_text = str(row[0])
+        if not (start_date <= date_text <= end_date):
+            continue
+        volume = float(row[5])
+        records.append({
+            "date": date_text,
+            "open": float(row[1]),
+            "high": float(row[3]),
+            "low": float(row[4]),
+            "close": float(row[2]),
+            "turn": min(100.0, volume / float_shares * 100.0),
+            "tradestatus": "1",
+        })
+    return pd.DataFrame(records, columns=KLINE_FIELDS)
+
+
+def fetch_tencent_batch(
+    codes: list[str],
+    start_date: str,
+    end_date: str,
+    *,
+    get=_tencent_get,
+    sleep=time.sleep,
+) -> dict[str, pd.DataFrame]:
+    """腾讯前复权日线 + quote 流通股本；逐只限速，单只失败只标记该只为空。"""
+    try:
+        shares_by_bare = fetch_tencent_float_shares(codes, get=get)
+    except Exception as exc:  # noqa: BLE001
+        print(
+            f"tencent quote unavailable ({type(exc).__name__}: {exc}); marking {len(codes)} symbols empty",
+            file=sys.stderr, flush=True,
+        )
+        return {code: pd.DataFrame() for code in codes}
+    out: dict[str, pd.DataFrame] = {}
+    for index, code in enumerate(codes):
+        if index:
+            sleep(TENCENT_SLEEP)
+        key = bare(code)
+        try:
+            float_shares = shares_by_bare.get(key)
+            if not float_shares:
+                raise RuntimeError("float shares unavailable")
+            rows = _tencent_kline_rows(key, get=get)
+            out[code] = _tencent_frame(rows, float_shares, start_date, end_date)
+        except TencentRateLimited as exc:
+            print(
+                f"tencent rate limited at {code} ({exc}); stopping and marking "
+                f"remaining {len(codes) - index} symbols empty",
+                file=sys.stderr, flush=True,
+            )
+            out.update({rest: pd.DataFrame() for rest in codes[index:]})
+            break
+        except Exception as exc:  # noqa: BLE001
+            print(
+                f"tencent kline unavailable for {code} ({type(exc).__name__}: {exc})",
+                file=sys.stderr, flush=True,
+            )
+            out[code] = pd.DataFrame()
+    return out
+
+
 def fetch_batch(
     codes: list[str],
     start_date: str,
@@ -280,7 +422,7 @@ def main() -> int:
         end_date = now.strftime("%Y-%m-%d")
 
     codes = sorted(names, key=lambda c: bare(c))
-    frames = fetch_batch(codes, start_date, end_date)
+    frames = fetch_tencent_batch(codes, start_date, end_date)
 
     stocks, errors = [], {}
     computed = matched = 0

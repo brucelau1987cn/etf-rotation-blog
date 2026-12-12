@@ -1,4 +1,5 @@
 import importlib.util
+import pytest
 import json
 import sys
 import types
@@ -207,3 +208,145 @@ def test_local_fallback_keeps_adjustflag_two_and_ohlc_turn_semantics(monkeypatch
     }
     assert len(frames["600000.SH"]) == 1
     assert frames["600000.SH"].iloc[0]["open"] == 10.0
+
+def _quote_line(symbol, price, float_mv_yi):
+    parts = [""] * 50
+    parts[1], parts[3], parts[44] = "name", f"{price}", f"{float_mv_yi}"
+    return f'v_{symbol}="' + "~".join(parts) + '";'
+
+
+def _kline_payload(secode, rows):
+    return json.dumps({"code": 0, "data": {secode: {"qfqday": rows}}}).encode("utf-8")
+
+
+def _tencent_fake(quotes, klines, calls=None):
+    """quotes: {secode: (price, float_mv_yi)}; klines: {secode: rows or Exception}."""
+    def get(url):
+        if calls is not None:
+            calls.append(url)
+        if "qt.gtimg.cn" in url:
+            text = "".join(_quote_line(s, p, m) for s, (p, m) in quotes.items())
+            return text.encode("gbk")
+        for secode, value in klines.items():
+            if f"param={secode}," in url:
+                if isinstance(value, Exception):
+                    raise value
+                return _kline_payload(secode, value)
+        raise AssertionError(f"unexpected url {url}")
+    return get
+
+
+def test_tencent_frame_maps_qfq_rows_and_turn_in_window():
+    mod = load_module()
+    # float 20亿 at price 10 => 2,000,000 hands; volume 100,000 hands => turn 5%
+    rows = [
+        ["2026-01-02", "9.0", "9.5", "9.8", "8.9", "100000", {}],
+        ["2026-12-11", "6.49", "6.72", "6.74", "6.46", "100000"],
+        ["2026-12-12", "6.72", "6.72", "6.72", "6.72", "100000"],
+    ]
+    get = _tencent_fake({"sh603101": (10.0, 20.0)}, {"sh603101": rows})
+    frames = mod.fetch_tencent_batch(["603101.SH"], "2026-01-01", "2026-12-11", get=get, sleep=lambda s: None)
+    frame = frames["603101.SH"]
+    assert list(frame.columns) == list(mod.KLINE_FIELDS)
+    assert frame["date"].tolist() == ["2026-01-02", "2026-12-11"]
+    assert frame.loc[frame["date"] == "2026-12-11", "close"].item() == 6.72
+    assert frame.loc[frame["date"] == "2026-12-11", "turn"].item() == pytest.approx(5.0)
+    assert set(frame["tradestatus"]) == {"1"}
+
+
+def test_tencent_batch_throttles_between_kline_requests_only():
+    mod = load_module()
+    codes = ["600000.SH", "000001.SZ", "300750.SZ"]
+    quotes = {"sh600000": (10.0, 20.0), "sz000001": (10.0, 20.0), "sz300750": (10.0, 20.0)}
+    rows = [["2026-12-11", "1", "1", "1", "1", "1000"]]
+    klines = {s: rows for s in quotes}
+    sleeps = []
+    frames = mod.fetch_tencent_batch(codes, "2026-01-01", "2026-12-11",
+                                     get=_tencent_fake(quotes, klines), sleep=sleeps.append)
+    assert sleeps == [mod.TENCENT_SLEEP, mod.TENCENT_SLEEP]
+    assert all(not frames[c].empty for c in codes)
+
+
+def test_tencent_symbol_failure_is_isolated_to_that_symbol():
+    mod = load_module()
+    quotes = {"sh600000": (10.0, 20.0), "sz000001": (10.0, 20.0)}
+    rows = [["2026-12-11", "1", "1", "1", "1", "1000"]]
+    klines = {"sh600000": RuntimeError("tencent HTTP 500"), "sz000001": rows}
+    frames = mod.fetch_tencent_batch(["600000.SH", "000001.SZ"], "2026-01-01", "2026-12-11",
+                                     get=_tencent_fake(quotes, klines), sleep=lambda s: None)
+    assert frames["600000.SH"].empty
+    assert not frames["000001.SZ"].empty
+
+
+def test_tencent_kline_falls_back_to_second_host():
+    mod = load_module()
+    calls = []
+    rows = [["2026-12-11", "1", "1", "1", "1", "1000"]]
+    base = _tencent_fake({"sh600000": (10.0, 20.0)}, {"sh600000": rows}, calls)
+
+    def get(url):
+        if "web.ifzq.gtimg.cn" in url:
+            raise RuntimeError("tencent WAF HTTP 403")
+        return base(url)
+
+    frames = mod.fetch_tencent_batch(["600000.SH"], "2026-01-01", "2026-12-11", get=get, sleep=lambda s: None)
+    assert not frames["600000.SH"].empty
+    assert any("ifzq.gtimg.cn/appstock" in u and "web." not in u for u in calls)
+
+
+def test_tencent_skips_unsupported_exchange_without_kline_request():
+    mod = load_module()
+    calls = []
+    frames = mod.fetch_tencent_batch(["830001.BJ"], "2026-01-01", "2026-12-11",
+                                     get=_tencent_fake({}, {}, calls), sleep=lambda s: None)
+    assert frames["830001.BJ"].empty
+    assert all("fqkline" not in u for u in calls)
+
+
+def test_tencent_quote_failure_marks_all_symbols_empty():
+    mod = load_module()
+
+    def get(url):
+        raise RuntimeError("tencent WAF HTTP 403")
+
+    frames = mod.fetch_tencent_batch(["600000.SH", "000001.SZ"], "2026-01-01", "2026-12-11",
+                                     get=get, sleep=lambda s: None)
+    assert set(frames) == {"600000.SH", "000001.SZ"}
+    assert all(frame.empty for frame in frames.values())
+
+
+def test_tencent_rate_limit_stops_further_requests_and_marks_rest_empty():
+    mod = load_module()
+    codes = ["600000.SH", "600001.SH", "600002.SH", "600003.SH"]
+    quotes = {f"sh{c.split('.')[0]}": (10.0, 20.0) for c in codes}
+    rows = [["2026-12-11", "1", "1", "1", "1", "1000"]]
+    klines = {
+        "sh600000": rows,
+        "sh600001": mod.TencentRateLimited("tencent WAF HTTP 501"),
+        "sh600002": rows,
+        "sh600003": rows,
+    }
+    calls = []
+    frames = mod.fetch_tencent_batch(codes, "2026-01-01", "2026-12-11",
+                                     get=_tencent_fake(quotes, klines, calls), sleep=lambda s: None)
+    assert not frames["600000.SH"].empty
+    assert frames["600001.SH"].empty
+    assert frames["600002.SH"].empty
+    assert frames["600003.SH"].empty
+    requested = [u for u in calls if "fqkline" in u]
+    assert not any("sh600002" in u or "sh600003" in u for u in requested)
+    assert sum(1 for u in requested if "web.ifzq" in u or "ifzq.gtimg" in u) == 2
+
+
+def test_tencent_rate_limit_on_quote_does_not_try_kline():
+    mod = load_module()
+    calls = []
+
+    def get(url):
+        calls.append(url)
+        raise mod.TencentRateLimited("tencent WAF HTTP 403")
+
+    frames = mod.fetch_tencent_batch(["600000.SH", "600001.SH"], "2026-01-01", "2026-12-11",
+                                     get=get, sleep=lambda s: None)
+    assert all(frame.empty for frame in frames.values())
+    assert len(calls) == 1
