@@ -350,3 +350,132 @@ def test_tencent_rate_limit_on_quote_does_not_try_kline():
                                      get=get, sleep=lambda s: None)
     assert all(frame.empty for frame in frames.values())
     assert len(calls) == 1
+
+
+def _iwencai_payload(codes, dates=("20261210", "20261211"), drop_turn_for=None):
+    rows = []
+    for code in codes:
+        row = {"股票代码": code, "股票简称": "x"}
+        for index, day in enumerate(dates):
+            row[f"开盘价[{day}]"] = 10.0 + index
+            row[f"最高价[{day}]"] = 11.0 + index
+            row[f"最低价[{day}]"] = 9.0 + index
+            row[f"收盘价[{day}]"] = 10.5 + index
+            if code != drop_turn_for:
+                row[f"换手率[{day}]"] = 1.5 + index
+        rows.append(row)
+    return {"success": True, "code_count": len(codes), "datas": rows}
+
+
+def test_iwencai_query_uses_verified_phrasing_with_suffixed_codes():
+    mod = load_module()
+    query = mod.iwencai_query(["600104.SH", "000090.SZ"], "2026-11-18", "2026-12-11")
+    assert query == ("600104.SH 000090.SZ 2026年11月18日至2026年12月11日 每日 前复权 "
+                     "开盘价 最高价 最低价 收盘价 换手率")
+
+
+def test_iwencai_frames_parse_daily_ohlc_turn_and_drop_incomplete_days():
+    mod = load_module()
+    payload = _iwencai_payload(["600104.SH"], dates=("20261210", "20261211"), drop_turn_for=None)
+    # add one incomplete day (no turnover) which must be dropped
+    payload["datas"][0]["开盘价[20261209]"] = 9.0
+    payload["datas"][0]["最高价[20261209]"] = 9.0
+    payload["datas"][0]["最低价[20261209]"] = 9.0
+    payload["datas"][0]["收盘价[20261209]"] = 9.0
+    frames = mod.fetch_iwencai_frames(["600104.SH"], "2026-12-10", "2026-12-11",
+                                      run=lambda query, limit: payload)
+    frame = frames["600104.SH"]
+    assert frame["date"].tolist() == ["2026-12-10", "2026-12-11"]
+    assert frame.loc[frame["date"] == "2026-12-11", ["open", "high", "low", "close", "turn"]].values.tolist() == [
+        [11.0, 12.0, 10.0, 11.5, 2.5]]
+    assert set(frame["tradestatus"]) == {"1"}
+
+
+def test_iwencai_frames_reject_batches_over_limit():
+    mod = load_module()
+    codes = [f"6000{i:02d}.SH" for i in range(21)]
+    try:
+        mod.fetch_iwencai_frames(codes, "2026-11-18", "2026-12-11", run=lambda q, l: {"datas": []})
+    except ValueError as exc:
+        assert "1..20" in str(exc)
+    else:
+        raise AssertionError("expected ValueError for 21 codes")
+
+
+def test_hybrid_routes_observation_codes_to_iwencai_and_rest_to_tencent():
+    mod = load_module()
+    observe = frozenset({"600104.SH", "000090.SZ"})
+    codes = ["600104.SH", "000090.SZ", "600000.SH"]
+    iw_calls = []
+
+    def run(query, limit):
+        iw_calls.append((query, limit))
+        return _iwencai_payload(["600104.SH", "000090.SZ"])
+
+    tencent_urls = []
+    quotes = {"sh600000": (10.0, 20.0)}
+    rows = [["2026-12-11", "1", "1", "1", "1", "1000"]]
+    frames = mod.fetch_hybrid_batch(codes, "2026-12-10", "2026-12-11", observe=observe, iwencai_run=run,
+                                    get=_tencent_fake(quotes, {"sh600000": rows}, tencent_urls),
+                                    sleep=lambda s: None)
+    assert len(iw_calls) == 1 and iw_calls[0][1] == 2
+    assert all("600104" not in u and "000090" not in u for u in tencent_urls)
+    assert not frames["600104.SH"].empty and not frames["000090.SZ"].empty
+    assert not frames["600000.SH"].empty
+
+
+def test_hybrid_splits_observation_pool_into_batches_of_twenty():
+    mod = load_module()
+    observe = frozenset(f"6000{i:02d}.SH" for i in range(25))
+    sizes = []
+
+    def run(query, limit):
+        sizes.append(limit)
+        return _iwencai_payload(query.split(" 2026年")[0].split(" "))
+
+    frames = mod.fetch_hybrid_batch(sorted(observe), "2026-12-10", "2026-12-11", observe=observe,
+                                    iwencai_run=run, get=_tencent_fake({}, {}), sleep=lambda s: None)
+    assert sizes == [20, 5]
+    assert len(frames) == 25
+
+
+def test_hybrid_falls_back_to_tencent_when_iwencai_batch_fails():
+    mod = load_module()
+    observe = frozenset({"600104.SH"})
+    tencent_urls = []
+    quotes = {"sh600104": (10.0, 20.0)}
+    rows = [["2026-12-10", "1", "1", "1", "1", "1000"], ["2026-12-11", "1", "1", "1", "1", "1000"]]
+
+    def run(query, limit):
+        raise RuntimeError("iwencai quota exhausted")
+
+    frames = mod.fetch_hybrid_batch(["600104.SH"], "2026-12-10", "2026-12-11", observe=observe,
+                                    iwencai_run=run,
+                                    get=_tencent_fake(quotes, {"sh600104": rows}, tencent_urls),
+                                    sleep=lambda s: None)
+    assert not frames["600104.SH"].empty
+    assert any("sh600104" in u for u in tencent_urls)
+
+
+def test_hybrid_falls_back_when_iwencai_returns_no_rows_for_a_code():
+    mod = load_module()
+    observe = frozenset({"600104.SH", "000090.SZ"})
+    tencent_urls = []
+    quotes = {"sh600104": (10.0, 20.0), "sz000090": (10.0, 20.0)}
+    rows = [["2026-12-10", "1", "1", "1", "1", "1000"]]
+    # iWenCai answers only for 000090.SZ; 600104.SH must come back through Tencent
+    frames = mod.fetch_hybrid_batch(["600104.SH", "000090.SZ"], "2026-12-10", "2026-12-11", observe=observe,
+                                    iwencai_run=lambda q, l: _iwencai_payload(["000090.SZ"]),
+                                    get=_tencent_fake(quotes, {"sh600104": rows, "sz000090": rows}, tencent_urls),
+                                    sleep=lambda s: None)
+    assert not frames["000090.SZ"].empty and not frames["600104.SH"].empty
+    assert any("sh600104" in u for u in tencent_urls)
+    assert not any("sz000090" in u for u in tencent_urls)
+
+
+def test_observation_codes_reads_intersection(tmp_path, monkeypatch):
+    mod = load_module()
+    source = tmp_path / "a-low-chip-stocks.json"
+    source.write_text(json.dumps({"intersection": ["600104.SH", "000090.SZ"]}), encoding="utf-8")
+    monkeypatch.setattr(mod, "OBSERVE", source)
+    assert mod._observation_codes() == frozenset({"600104.SH", "000090.SZ"})

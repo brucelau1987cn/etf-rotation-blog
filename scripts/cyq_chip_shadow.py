@@ -6,7 +6,8 @@ iWenCai 收盘获利（现有生产追踪页口径）的一致性。不接生产
 
 数据源：
   - 标的：public/data/low-chip-tracking.json（追踪池，含当前观察池 intersection 超集）
-  - OHLC+换手率：腾讯前复权日线（fqkline qfq），流通股本取自腾讯 quote；逐只限速 0.2 秒
+  - OHLC+换手率：观察池交集走 iWenCai 批量查询（每批 ≤20 只，一次查询）；其余及 iWenCai 失败的
+    股票走腾讯前复权日线（fqkline qfq），流通股本取自腾讯 quote，逐只限速 0.5 秒，命中 WAF 即停止
   - 对照值：追踪池 daily[-1].profit_ratio（iWenCai 收盘获利，百分数）
 
 算法：scripts/reference/a-stock-data/chip_distribution.py 的 chip_distribution()
@@ -18,6 +19,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import subprocess
 import sys
 import tempfile
 import time
@@ -50,9 +53,13 @@ SLEEP = 0.3                # 本地 baostock fallback 逐只串行限速
 TENCENT_QUOTE_URL = "https://qt.gtimg.cn/q="
 TENCENT_KLINE_HOSTS = ("web.ifzq.gtimg.cn", "ifzq.gtimg.cn")
 TENCENT_WAF_STATUSES = frozenset({403, 429, 501})
-TENCENT_SLEEP = 0.2        # 腾讯前复权日线逐只请求间隔（限流）
+TENCENT_SLEEP = 0.5        # 腾讯前复权日线逐只请求间隔（限流；0.2s 实测触发 WAF）
 TENCENT_QUOTE_BATCH = 40   # 单次 quote 请求覆盖的股票数（流通股本）
 TENCENT_KLINE_COUNT = 320  # 与线上 chip 接口一致的日线条数
+IWENCAI_WRAPPER = Path("/root/.hermes/scripts/iwencai-market-query")
+IWENCAI_BATCH = 20         # 单次查询上限：超过 20 只时 iWenCai 把日线解析成区间值（实测 50/100 只失效）
+IWENCAI_FIELDS = "开盘价 最高价 最低价 收盘价 换手率"
+IWENCAI_DAILY_KEYS = re.compile(r"^(开盘价|最高价|最低价|收盘价|换手率)\[(\d{8})\]$")
 
 
 class TencentRateLimited(RuntimeError):
@@ -341,6 +348,109 @@ def fetch_tencent_batch(
     return out
 
 
+def _cn_date(iso: str) -> str:
+    year, month, day = iso.split("-")
+    return f"{int(year)}年{int(month)}月{int(day)}日"
+
+
+def iwencai_query(codes: list[str], start_date: str, end_date: str) -> str:
+    return f"{' '.join(codes)} {_cn_date(start_date)}至{_cn_date(end_date)} 每日 前复权 {IWENCAI_FIELDS}"
+
+
+def _run_iwencai(query: str, limit: int) -> dict:
+    """通过 hub 包装器查询（包装器内部轮换 key）。配额耗尽时返回空 datas，由调用方回退。"""
+    proc = subprocess.run(
+        [str(IWENCAI_WRAPPER), "-q", query, "--limit", str(limit), "--timeout", "200"],
+        capture_output=True, text=True, check=False, timeout=260,
+    )
+    text = proc.stdout
+    start = text.find("{")
+    if start < 0:
+        raise RuntimeError(f"iwencai returned no JSON (rc={proc.returncode})")
+    payload = json.loads(text[start:])
+    if not isinstance(payload, dict) or not payload.get("success"):
+        raise RuntimeError("iwencai query unsuccessful")
+    return payload
+
+
+def fetch_iwencai_frames(codes: list[str], start_date: str, end_date: str, *, run=_run_iwencai) -> dict[str, pd.DataFrame]:
+    """一次查询取一批（≤20 只）前复权逐日 OHLC+换手率。缺失日期的记录直接丢弃。"""
+    if not 0 < len(codes) <= IWENCAI_BATCH:
+        raise ValueError(f"iwencai batch size must be 1..{IWENCAI_BATCH}, got {len(codes)}")
+    payload = run(iwencai_query(codes, start_date, end_date), len(codes))
+    out: dict[str, pd.DataFrame] = {}
+    wanted = set(codes)
+    for row in payload.get("datas") or []:
+        code = str(row.get("股票代码") or "").strip()
+        if code not in wanted or code in out:
+            continue
+        per_date: dict[str, dict[str, float]] = {}
+        for key, value in row.items():
+            match = IWENCAI_DAILY_KEYS.match(str(key))
+            if not match or value is None:
+                continue
+            iso = f"{match.group(2)[:4]}-{match.group(2)[4:6]}-{match.group(2)[6:]}"
+            per_date.setdefault(iso, {})[match.group(1)] = float(value)
+        records = []
+        for iso in sorted(per_date):
+            fields = per_date[iso]
+            if iso < start_date or iso > end_date or len(fields) != 5:
+                continue
+            records.append({
+                "date": iso, "open": fields["开盘价"], "high": fields["最高价"],
+                "low": fields["最低价"], "close": fields["收盘价"], "turn": fields["换手率"],
+                "tradestatus": "1",
+            })
+        out[code] = pd.DataFrame(records, columns=KLINE_FIELDS)
+    return out
+
+
+def _observation_codes() -> frozenset[str]:
+    """观察池交集（a-low-chip-stocks）：这些股票走 iWenCai 批量取数，其余走腾讯限流。"""
+    try:
+        payload = json.loads(OBSERVE.read_text(encoding="utf-8")) or {}
+    except (OSError, ValueError):
+        return frozenset()
+    return frozenset(str(code) for code in payload.get("intersection") or [])
+
+
+def fetch_hybrid_batch(
+    codes: list[str],
+    start_date: str,
+    end_date: str,
+    *,
+    observe: frozenset[str] = frozenset(),
+    iwencai_run=_run_iwencai,
+    get=_tencent_get,
+    sleep=time.sleep,
+) -> dict[str, pd.DataFrame]:
+    """观察池走 iWenCai（每批 ≤20 只，一批一次查询）；其余及 iWenCai 失败的股票走腾讯。"""
+    obs = [code for code in codes if code in observe]
+    rest = [code for code in codes if code not in observe]
+    out: dict[str, pd.DataFrame] = {}
+    for offset in range(0, len(obs), IWENCAI_BATCH):
+        chunk = obs[offset:offset + IWENCAI_BATCH]
+        try:
+            frames = fetch_iwencai_frames(chunk, start_date, end_date, run=iwencai_run)
+        except Exception as exc:  # noqa: BLE001
+            print(
+                f"iwencai batch unavailable ({type(exc).__name__}: {exc}); "
+                f"falling back to tencent for {len(chunk)} symbols",
+                file=sys.stderr, flush=True,
+            )
+            rest.extend(chunk)
+            continue
+        for code in chunk:
+            frame = frames.get(code)
+            if frame is not None and not frame.empty:
+                out[code] = frame
+            else:
+                rest.append(code)
+    if rest:
+        out.update(fetch_tencent_batch(rest, start_date, end_date, get=get, sleep=sleep))
+    return out
+
+
 def fetch_batch(
     codes: list[str],
     start_date: str,
@@ -422,7 +532,7 @@ def main() -> int:
         end_date = now.strftime("%Y-%m-%d")
 
     codes = sorted(names, key=lambda c: bare(c))
-    frames = fetch_tencent_batch(codes, start_date, end_date)
+    frames = fetch_hybrid_batch(codes, start_date, end_date, observe=_observation_codes())
 
     stocks, errors = [], {}
     computed = matched = 0
