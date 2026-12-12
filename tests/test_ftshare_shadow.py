@@ -177,7 +177,7 @@ def test_collect_low_chip_marks_incomplete_holder_pagination():
 
 def test_collect_market_uses_full_sdk_results():
     mod = load_module()
-    result = mod.collect_market(FakeSDK(), "20260824", auction_page_size=200)
+    result = mod.collect_market(FakeSDK(), "20260824", auction_page_size=200, enabled=True)
     assert result["summary"] == {
         "limit_up_returned": 64,
         "limit_up_break_returned": 16,
@@ -287,3 +287,40 @@ def test_cli_and_output_are_sdk_shadow_only():
     assert "parse_sse_json" not in text
     assert "--max-symbols" in text
     assert "--output" in text
+
+
+class NoPoolSDK(FakeSDK):
+    def _forbidden(self, **kwargs):
+        raise AssertionError("market pool route must not be called while disabled")
+
+    limit_up_pool = limit_up_break_pool = limit_down_pool = auction_results = _forbidden
+
+
+def test_collect_market_is_skipped_by_default_without_pool_calls():
+    mod = load_module()
+    result = mod.collect_market(NoPoolSDK(), "20260824")
+    assert result["errors"] == {}
+    assert result["summary"] == {}
+    assert "limit_up" not in result
+    assert result["skipped"] == {"reason": "market_pool_routes_unavailable", "routes": list(mod.MARKET_POOL_ROUTES)}
+
+
+def test_main_low_chip_only_snapshot_is_ok_when_market_pools_disabled(tmp_path, monkeypatch):
+    mod = load_module()
+    source = tmp_path / "low-chip.json"
+    output = tmp_path / "shadow.json"
+    source.write_text(json.dumps({"data_as_of": "2026-08-24", "intersection": ["000001.SZ"], "enrichments": {}}),
+                      encoding="utf-8")
+    calendar_gate = mod.shadow_calendar_gate
+    monkeypatch.setattr(
+        mod, "shadow_calendar_gate",
+        lambda day: calendar_gate(day, lookup=lambda _: (True, "fixture")),
+    )
+    monkeypatch.setattr(mod, "create_sdk_client", lambda *args, **kwargs: NoPoolSDK())
+    monkeypatch.setenv("LOW_CHIP_TRADE_DATE", "2026-08-24")
+    monkeypatch.setattr("sys.argv", ["ftshare_shadow.py", "--input", str(source), "--output", str(output),
+                                     "--sleep-seconds", "0"])
+    assert mod.main() == 0
+    payload = json.loads(output.read_text(encoding="utf-8"))
+    assert payload["status"] == "ok"
+    assert payload["market"]["skipped"]["reason"] == "market_pool_routes_unavailable"

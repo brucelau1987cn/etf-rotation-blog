@@ -21,6 +21,11 @@ DEFAULT_INPUT = ROOT / "public/data/a-low-chip-stocks.json"
 DEFAULT_OUTPUT = ROOT / "public/data/ftshare-shadow.json"
 SDK_BASE_URL = "https://market.ft.tech/gateway/"
 SDK_VERSION = "0.1.1"
+# Probed 2026-12-12: limit-up-pool returns 404 for all three configured keys and 403 (route_not_allowed)
+# anonymously. The 打板层 snapshot is produced by limit_up_snapshot.py, so the pool routes stay off here
+# instead of marking every run degraded. Set True only after the routes are verified live again.
+MARKET_POOLS_ENABLED = False
+MARKET_POOL_ROUTES = ("limit-up-pool", "limit-up-break-pool", "limit-down-pool", "auction-results")
 CN = ZoneInfo("Asia/Shanghai")
 
 
@@ -259,8 +264,17 @@ def collect_low_chip(client: Any, symbols: list[str], sleep_seconds: float = 0.1
     }
 
 
-def collect_market(client: Any, trade_date: str, auction_page_size: int = 200) -> dict[str, Any]:
+def collect_market(
+    client: Any,
+    trade_date: str,
+    auction_page_size: int = 200,
+    enabled: bool = MARKET_POOLS_ENABLED,
+) -> dict[str, Any]:
     output: dict[str, Any] = {"trade_date": trade_date, "errors": {}}
+    if not enabled:
+        output["skipped"] = {"reason": "market_pool_routes_unavailable", "routes": list(MARKET_POOL_ROUTES)}
+        output["summary"] = {}
+        return output
     calls = {
         "limit_up": lambda: client.limit_up_pool(trade_date=trade_date, raw=True),
         "limit_up_break": lambda: client.limit_up_break_pool(trade_date=trade_date, raw=True),
