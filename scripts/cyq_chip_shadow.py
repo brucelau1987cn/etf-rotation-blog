@@ -443,9 +443,12 @@ def fetch_hybrid_batch(
             )
             rest.extend(chunk)
             continue
+        # A batch row can carry only part of the window (observed 1, 13, 17 of 18 days);
+        # accept only frames that match the batch's full day count, else fall back to Tencent.
+        expected_days = max((len(f) for f in frames.values()), default=0)
         for code in chunk:
             frame = frames.get(code)
-            if frame is not None and not frame.empty:
+            if frame is not None and not frame.empty and len(frame) == expected_days:
                 out[code] = frame
             else:
                 rest.append(code)

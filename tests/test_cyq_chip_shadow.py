@@ -504,3 +504,22 @@ def test_hybrid_falls_back_to_tencent_when_iwencai_returns_empty_datas(tmp_path)
                                     sleep=lambda s: None)
     assert not frames["600104.SH"].empty
     assert any("sh600104" in u for u in tencent_urls)
+
+
+def test_hybrid_rejects_partial_iwencai_rows_and_falls_back_to_tencent():
+    mod = load_module()
+    observe = frozenset({"600104.SH", "000090.SZ"})
+    tencent_urls = []
+    quotes = {"sh600104": (10.0, 20.0), "sz000090": (10.0, 20.0)}
+    rows = [["2026-12-10", "1", "1", "1", "1", "1000"], ["2026-12-11", "1", "1", "1", "1", "1000"]]
+    full = _iwencai_payload(["600104.SH"], dates=("20261210", "20261211"))
+    partial = _iwencai_payload(["000090.SZ"], dates=("20261211",))
+    payload = {"success": True, "datas": full["datas"] + partial["datas"]}
+    frames = mod.fetch_hybrid_batch(["600104.SH", "000090.SZ"], "2026-12-10", "2026-12-11", observe=observe,
+                                    iwencai_run=lambda q, l: payload,
+                                    get=_tencent_fake(quotes, {"sh600104": rows, "sz000090": rows}, tencent_urls),
+                                    sleep=lambda s: None)
+    assert len(frames["600104.SH"]) == 2
+    assert any("sz000090" in u for u in tencent_urls)
+    assert not any("sh600104" in u for u in tencent_urls)
+    assert len(frames["000090.SZ"]) == 2
