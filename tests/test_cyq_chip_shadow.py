@@ -479,3 +479,28 @@ def test_observation_codes_reads_intersection(tmp_path, monkeypatch):
     source.write_text(json.dumps({"intersection": ["600104.SH", "000090.SZ"]}), encoding="utf-8")
     monkeypatch.setattr(mod, "OBSERVE", source)
     assert mod._observation_codes() == frozenset({"600104.SH", "000090.SZ"})
+
+
+def test_iwencai_empty_datas_raises_instead_of_silent_empty_frames():
+    mod = load_module()
+    try:
+        mod.fetch_iwencai_frames(["600104.SH"], "2026-11-18", "2026-12-11",
+                                 run=lambda q, l: {"success": True, "datas": []})
+    except RuntimeError as exc:
+        assert "no rows" in str(exc)
+    else:
+        raise AssertionError("expected RuntimeError for empty datas")
+
+
+def test_hybrid_falls_back_to_tencent_when_iwencai_returns_empty_datas(tmp_path):
+    mod = load_module()
+    observe = frozenset({"600104.SH"})
+    tencent_urls = []
+    quotes = {"sh600104": (10.0, 20.0)}
+    rows = [["2026-12-10", "1", "1", "1", "1", "1000"]]
+    frames = mod.fetch_hybrid_batch(["600104.SH"], "2026-12-10", "2026-12-11", observe=observe,
+                                    iwencai_run=lambda q, l: {"success": True, "datas": []},
+                                    get=_tencent_fake(quotes, {"sh600104": rows}, tencent_urls),
+                                    sleep=lambda s: None)
+    assert not frames["600104.SH"].empty
+    assert any("sh600104" in u for u in tencent_urls)

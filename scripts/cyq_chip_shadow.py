@@ -378,6 +378,9 @@ def fetch_iwencai_frames(codes: list[str], start_date: str, end_date: str, *, ru
     if not 0 < len(codes) <= IWENCAI_BATCH:
         raise ValueError(f"iwencai batch size must be 1..{IWENCAI_BATCH}, got {len(codes)}")
     payload = run(iwencai_query(codes, start_date, end_date), len(codes))
+    if not payload.get("datas"):
+        # success=true with no rows is a quota/transport symptom, not "no data": fail loudly
+        raise RuntimeError(f"iwencai returned no rows for a {len(codes)}-symbol batch")
     out: dict[str, pd.DataFrame] = {}
     wanted = set(codes)
     for row in payload.get("datas") or []:
