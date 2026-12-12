@@ -551,3 +551,45 @@ def test_main_daily_scope_is_observation_pool_only(tmp_path, monkeypatch):
     assert seen["codes"] == ["600104.SH"]
     payload = json.loads(out.read_text(encoding="utf-8"))
     assert payload["summary"]["total_symbols"] == 1
+
+
+def _ths_body(day="20261211"):
+    return {"data": {"list": {day: {
+        "summary": {"close_price": "10", "average_cost": "9.5"},
+        "curve_data": {"list": [{"price": "9", "jeton": "30"}, {"price": "10", "jeton": "20"},
+                                {"price": "11", "jeton": "50"}]},
+    }}}}
+
+
+def test_fetch_ths_chip_recomputes_profit_with_less_or_equal_close_bucket():
+    mod = load_module()
+    seen = []
+
+    def get(url):
+        seen.append(url)
+        return json.dumps(_ths_body()).encode("utf-8")
+
+    out = mod.fetch_ths_chip("600104.SH", "2026-12-11", get=get)
+    assert out["profit_ratio_pct"] == 50.0  # (30 + 20) / 100, close bucket included
+    assert out["avg_cost"] == 9.5 and out["close"] == 10.0
+    assert "stock_code=600104" in seen[0] and "stock_market=17" in seen[0]
+    assert "chip_type=all" in seen[0]
+
+
+def test_fetch_ths_chip_uses_shenzhen_market_code():
+    mod = load_module()
+    seen = []
+    mod.fetch_ths_chip("000090.SZ", "2026-12-11",
+                       get=lambda url: (seen.append(url), json.dumps(_ths_body()).encode())[1])
+    assert "stock_market=33" in seen[0]
+
+
+def test_fetch_ths_chip_missing_day_raises():
+    mod = load_module()
+    try:
+        mod.fetch_ths_chip("600104.SH", "2026-12-11",
+                           get=lambda url: json.dumps(_ths_body("20261210")).encode())
+    except RuntimeError as exc:
+        assert "无 2026-12-11" in str(exc)
+    else:
+        raise AssertionError("expected RuntimeError when the requested day is absent")

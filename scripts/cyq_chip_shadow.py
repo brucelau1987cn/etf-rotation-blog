@@ -8,7 +8,8 @@ iWenCai 收盘获利（现有生产追踪页口径）的一致性。不接生产
   - 标的：public/data/low-chip-tracking.json（追踪池，含当前观察池 intersection 超集）
   - OHLC+换手率：观察池交集走 iWenCai 批量查询（每批 ≤20 只，一次查询）；其余及 iWenCai 失败的
     股票走腾讯前复权日线（fqkline qfq），流通股本取自腾讯 quote，逐只限速 0.5 秒，命中 WAF 即停止
-  - 对照值：追踪池 daily[-1].profit_ratio（iWenCai 收盘获利，百分数）
+  - 对照值：同花顺 chip_list 单日曲线复算收盘获利（sum(jeton<=close)/sum(jeton)），
+    与同花顺 App 同源底层（2026-08-13 对 605016 与 App 精确一致）；iWenCai 收盘获利仅作参考列
 
 算法：scripts/reference/a-stock-data/chip_distribution.py 的 chip_distribution()
 （三角分布峰值在均价 (high+low+close)/3，换手率衰减 decay=1.0，初始播种为首日全部流通盘）。
@@ -56,6 +57,9 @@ TENCENT_WAF_STATUSES = frozenset({403, 429, 501})
 TENCENT_SLEEP = 0.5        # 腾讯前复权日线逐只请求间隔（限流；0.2s 实测触发 WAF）
 TENCENT_QUOTE_BATCH = 40   # 单次 quote 请求覆盖的股票数（流通股本）
 TENCENT_KLINE_COUNT = 320  # 与线上 chip 接口一致的日线条数
+THS_CHIP_URL = "https://dq.10jqka.com.cn/fuyao/chip_shape_stock_selection/stock/v1/chip_list"
+THS_MARKET = {"SH": 17, "SZ": 33}
+THS_SLEEP = 0.5           # 同花顺 chip_list 为单标的接口，逐只限速
 IWENCAI_WRAPPER = Path("/root/.hermes/scripts/iwencai-market-query")
 IWENCAI_BATCH = 20         # 单次查询上限：超过 20 只时 iWenCai 把日线解析成区间值（实测 50/100 只失效）
 IWENCAI_FIELDS = "开盘价 最高价 最低价 收盘价 换手率"
@@ -506,6 +510,40 @@ def fetch_batch(
     return out
 
 
+def _ths_get(url: str, *, timeout: float = 20.0) -> bytes:
+    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return response.read()
+
+
+def fetch_ths_chip(code: str, trade_date: str, *, get=_ths_get) -> dict:
+    """同花顺 chip_list 单日曲线：收盘获利按 sum(jeton<=close)/sum(jeton) 复算。"""
+    bare_code, suffix = code.split(".")
+    market = THS_MARKET[suffix]
+    day = datetime.strptime(trade_date, "%Y-%m-%d").replace(tzinfo=CN_TZ)
+    start = int(day.replace(hour=9, minute=30).timestamp() * 1000)
+    end = int(day.replace(hour=15, minute=0).timestamp() * 1000)
+    url = (f"{THS_CHIP_URL}?chip_type=all&stock_code={bare_code}&stock_market={market}"
+           f"&start_date={start}&end_date={end}")
+    payload = json.loads(get(url).decode("utf-8"))
+    day_data = ((payload.get("data") or {}).get("list") or {}).get(trade_date.replace("-", ""))
+    if not day_data:
+        raise RuntimeError(f"chip_list 无 {trade_date} 数据")
+    summary = day_data["summary"]
+    close = float(summary["close_price"])
+    curve = day_data["curve_data"]["list"]
+    total = sum(float(x["jeton"]) for x in curve)
+    if total <= 0:
+        raise RuntimeError("chip_list 筹码总量为 0")
+    profit = sum(float(x["jeton"]) for x in curve if float(x["price"]) <= close) / total * 100.0
+    return {
+        "profit_ratio_pct": round(profit, 4),
+        "avg_cost": float(summary["average_cost"]),
+        "close": close,
+        "bins": len(curve),
+    }
+
+
 def bare(code: str) -> str:
     return code.split(".")[0].zfill(6)
 
@@ -545,7 +583,7 @@ def main() -> int:
     frames = fetch_hybrid_batch(codes, start_date, end_date, observe=observe)
 
     stocks, errors = [], {}
-    computed = matched = 0
+    computed = matched = ths_unavailable = 0
     for code in codes:
         df = frames.get(code)
         if df is None or df.empty:
@@ -557,15 +595,23 @@ def main() -> int:
             errors[code] = f"{type(exc).__name__}: {exc}"
             continue
         computed += 1
-        iwc = iwencai.get(code)
+        cyq_pct = round(r["profit_ratio"] * 100.0, 4)
+        ths, ths_error = None, None
+        try:
+            ths = fetch_ths_chip(code, end_date)
+        except Exception as exc:  # noqa: BLE001
+            ths_error = f"{type(exc).__name__}: {exc}"
+            ths_unavailable += 1
+        time.sleep(THS_SLEEP)
         diff = None
-        if iwc is not None:
-            diff = round(r["profit_ratio"] * 100.0 - iwc, 4)
+        if ths is not None:
+            diff = round(cyq_pct - ths["profit_ratio_pct"], 4)
             matched += 1
+        iwc = iwencai.get(code)
         stocks.append({
             "code": code,
             "name": names.get(code, ""),
-            "cyq_profit_ratio_pct": round(r["profit_ratio"] * 100.0, 4),
+            "cyq_profit_ratio_pct": cyq_pct,
             "cyq_avg_cost": round(r["avg_cost"], 4),
             "cyq_cost_90": [round(x, 4) for x in r["cost_90"]],
             "cyq_cost_70": [round(x, 4) for x in r["cost_70"]],
@@ -574,6 +620,10 @@ def main() -> int:
             "cyq_concentration_70_pct": (round(r["concentration_70"] * 100.0, 4)
                                          if r["concentration_70"] is not None else None),
             "cyq_peak_price": round(r["peak_price"], 4),
+            "ths_profit_ratio_pct": ths["profit_ratio_pct"] if ths else None,
+            "ths_avg_cost": ths["avg_cost"] if ths else None,
+            "ths_close": ths["close"] if ths else None,
+            "ths_error": ths_error,
             "iwencai_profit_ratio_pct": iwc,
             "diff_pct_points": diff,
             "window_bars": int(len(df)),
@@ -584,7 +634,8 @@ def main() -> int:
         "total_symbols": len(codes),
         "computed": computed,
         "failed": len(errors),
-        "matched_with_iwencai": matched,
+        "matched_with_ths": matched,
+        "ths_unavailable": ths_unavailable,
     }
     if diffs:
         diffs_sorted = sorted(diffs)
@@ -611,7 +662,7 @@ def main() -> int:
         "summary": summary,
         "stocks": stocks,
         "errors": errors,
-        "disclaimer": "影子快照：本地 CYQ 三角分布推演，与 iWenCai 收盘获利对照，未接入生产筛选/展示。",
+        "disclaimer": "影子快照：本地 CYQ 三角分布推演，与同花顺 chip_list 收盘获利对照，未接入生产筛选/展示。",
     }
 
     payload["data_as_of"] = data_as_of
@@ -620,7 +671,7 @@ def main() -> int:
     atomic_write_json(OUT, payload)
 
     s = payload["summary"]
-    line = f"CYQ影子 {status}｜标的{s['total_symbols']} 计算{s['computed']} 失败{s['failed']} 对照{s['matched_with_iwencai']}"
+    line = f"CYQ影子 {status}｜标的{s['total_symbols']} 计算{s['computed']} 失败{s['failed']} 对照同花顺{s['matched_with_ths']}"
     if diffs:
         line += (f"｜差值均值{s['diff_mean_points']} 中位{s['diff_median_points']} "
                  f"≤5pt {s['diff_within_5pts']}/{len(diffs)} ≤10pt {s['diff_within_10pts']}/{len(diffs)}")
