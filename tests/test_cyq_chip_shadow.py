@@ -523,3 +523,31 @@ def test_hybrid_rejects_partial_iwencai_rows_and_falls_back_to_tencent():
     assert any("sz000090" in u for u in tencent_urls)
     assert not any("sh600104" in u for u in tencent_urls)
     assert len(frames["000090.SZ"]) == 2
+
+
+def test_main_daily_scope_is_observation_pool_only(tmp_path, monkeypatch):
+    mod = load_module()
+    tracking = tmp_path / "low-chip-tracking.json"
+    observe = tmp_path / "a-low-chip-stocks.json"
+    out = tmp_path / "cyq-chip-shadow.json"
+    tracking.write_text(json.dumps({"stocks": {
+        "600104.SH": {"name": "a", "daily": [{"date": "2026-12-11", "profit_ratio": 50.0}]},
+        "600000.SH": {"name": "b", "daily": [{"date": "2026-12-11", "profit_ratio": 40.0}]},
+    }}), encoding="utf-8")
+    observe.write_text(json.dumps({"data_as_of": "2026-12-11", "intersection": ["600104.SH"]}), encoding="utf-8")
+    monkeypatch.setattr(mod, "TRACKING", tracking)
+    monkeypatch.setattr(mod, "OBSERVE", observe)
+    monkeypatch.setattr(mod, "OUT", out)
+    monkeypatch.setattr(mod, "shadow_calendar_gate", lambda day, lookup=None: {"status": "run", "trade_date": day})
+    monkeypatch.setenv("LOW_CHIP_TRADE_DATE", "2026-12-11")
+    seen = {}
+
+    def fake_hybrid(codes, start, end, *, observe=frozenset(), **kwargs):
+        seen["codes"] = list(codes)
+        return {code: pd.DataFrame() for code in codes}
+
+    monkeypatch.setattr(mod, "fetch_hybrid_batch", fake_hybrid)
+    assert mod.main() == 0
+    assert seen["codes"] == ["600104.SH"]
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    assert payload["summary"]["total_symbols"] == 1

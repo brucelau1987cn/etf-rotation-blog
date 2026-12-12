@@ -537,8 +537,12 @@ def main() -> int:
         start_date = (now - timedelta(days=WINDOW_DAYS)).strftime("%Y-%m-%d")
         end_date = now.strftime("%Y-%m-%d")
 
-    codes = sorted(names, key=lambda c: bare(c))
-    frames = fetch_hybrid_batch(codes, start_date, end_date, observe=_observation_codes())
+    # Daily scope is the observation intersection only (one iWenCai query per day).
+    # The full tracking universe is not refreshed daily: iWenCai batches are unreliable
+    # beyond the observation pool, and Tencent is WAF-limited for the rest.
+    observe = _observation_codes()
+    codes = sorted((code for code in names if code in observe), key=lambda c: bare(c))
+    frames = fetch_hybrid_batch(codes, start_date, end_date, observe=observe)
 
     stocks, errors = [], {}
     computed = matched = 0
