@@ -1254,7 +1254,9 @@ def main(*, target_day: str | None = None, skip_iwencai: bool = False,
         except ValueError as exc:
             print(f"  {symbol}: {source} {exc}", flush=True)
 
-    for symbol in sorted(stocks.keys() | seen.keys()):
+    # Contract symbols fetch first: Tencent's WAF breaker is process-wide and would
+    # otherwise be tripped by earlier symbols before the reviewed contract is fetched.
+    for symbol in sorted(stocks.keys() | seen.keys(), key=lambda s: (s not in contracts, s)):
         dates = seen.get(symbol)
         if not dates:
             previous = stocks[symbol]

@@ -382,3 +382,36 @@ def test_cli_contract_file_rejects_non_object_entry(tmp_path):
     path.write_text(json.dumps({'000582.SZ': 'not-a-contract'}))
     with pytest.raises(ValueError, match='contract must be an object'):
         m.load_qfq_rebase_contracts(path, '2026-11-23')
+
+
+def test_contract_symbol_fetches_tencent_before_other_symbols(monkeypatch, tmp_path):
+    """Tencent's WAF breaker is process-wide; the contract symbol must fetch before others."""
+    m = load_module()
+    rec, bars, contract = inputs(provider='Tencent')
+    other = copy.deepcopy(rec)
+    other['daily'] = [copy.deepcopy(rec['daily'][0])]
+    path = tmp_path / 'tracking.json'
+    path.write_text(json.dumps({'stocks': {'000582.SZ': rec, '000001.SZ': other}}))
+    monkeypatch.setattr(m, 'DATA', path)
+    monkeypatch.setattr(m, 'HISTORY_DIR', tmp_path / 'snapshots')
+    monkeypatch.setattr(m, 'load_history_dates', lambda: {'000582.SZ': [rec['first_seen']],
+                                                          '000001.SZ': [rec['first_seen']]})
+    monkeypatch.setattr(m.time, 'sleep', lambda *_: None)
+    calls = []
+
+    def tencent(symbol, *args, **kwargs):
+        calls.append(symbol)
+        return copy.deepcopy(bars) if symbol == '000582.SZ' else []
+
+    monkeypatch.setattr(m, 'tencent_daily', tencent)
+    monkeypatch.setattr(m, 'ths_daily', lambda *args, **kwargs: [])
+    monkeypatch.setattr(m, 'baostock_daily_batch', lambda *args, **kwargs: {})
+    monkeypatch.setattr(m, 'chip_list_profit_ratios', lambda *args, **kwargs: {})
+    monkeypatch.setattr(m, 'confirmed_suspensions', lambda *_: {})
+    monkeypatch.setattr(m, 'load_entry_enrichment', lambda *args: ({'financials': {'new': 0}}, {}))
+    monkeypatch.setattr(m, 'resolve_entry_snapshot', lambda *args: None)
+    try:
+        m.main(target_day='2026-11-23', skip_iwencai=True, qfq_rebase_contracts={'000582.SZ': contract})
+    except Exception:
+        pass
+    assert calls[0] == '000582.SZ'
