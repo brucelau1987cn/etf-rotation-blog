@@ -1501,9 +1501,33 @@ def main(*, target_day: str | None = None, skip_iwencai: bool = False,
     return 0
 
 
+def load_qfq_rebase_contracts(path, target_day: str) -> dict[str, dict]:
+    """Load reviewed rebase contracts from a JSON file mapping symbol to contract.
+
+    Only contracts whose basis_as_of equals target_day apply. Contracts for other
+    sessions are ignored, so later runs use the normal exact-overlap path once the
+    stored history sits on the replacement basis.
+    """
+    payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError("QFQ rebase contract file must map symbols to contracts")
+    for symbol, contract in payload.items():
+        if not isinstance(contract, dict):
+            raise ValueError(f"QFQ rebase contract must be an object: {symbol}")
+    return {symbol: contract for symbol, contract in payload.items()
+            if contract.get("basis_as_of") == target_day}
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target-day", help="closed trading session (YYYY-MM-DD); default: Shanghai date")
     parser.add_argument("--skip-iwencai", action="store_true", help="skip iWenCai calls and preserve existing year-profit fields")
+    parser.add_argument("--qfq-rebase-contract", type=Path,
+                        help="reviewed contract JSON {symbol: contract}; applies only to contracts with basis_as_of == --target-day")
     options = parser.parse_args()
-    sys.exit(main(target_day=options.target_day, skip_iwencai=options.skip_iwencai))
+    if options.qfq_rebase_contract is not None and options.target_day is None:
+        parser.error("--qfq-rebase-contract requires --target-day")
+    contracts = (load_qfq_rebase_contracts(options.qfq_rebase_contract, options.target_day)
+                 if options.qfq_rebase_contract is not None else None)
+    sys.exit(main(target_day=options.target_day, skip_iwencai=options.skip_iwencai,
+                  qfq_rebase_contracts=contracts))

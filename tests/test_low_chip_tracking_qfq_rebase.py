@@ -357,3 +357,28 @@ def test_ex_date_before_cutoff_still_rejected():
     contract['corporate_actions']['rows'][0]['dividOperateDate'] = day_before_cutoff
     with pytest.raises(ValueError, match='corporate action outside basis interval'):
         m.validated_qfq_rebase('000582.SZ', rec, bars, 'THS', '2026-11-23', contract)
+
+
+def test_cli_contract_file_applies_only_to_its_basis_day(tmp_path):
+    m = load_module()
+    rec, bars, contract = inputs()
+    path = tmp_path / 'contracts.json'
+    path.write_text(json.dumps({'000582.SZ': contract}))
+    assert m.load_qfq_rebase_contracts(path, '2026-11-23') == {'000582.SZ': contract}
+    assert m.load_qfq_rebase_contracts(path, '2026-11-24') == {}
+
+
+def test_cli_contract_file_rejects_non_object(tmp_path):
+    m = load_module()
+    path = tmp_path / 'contracts.json'
+    path.write_text(json.dumps([1, 2]))
+    with pytest.raises(ValueError, match='must map symbols to contracts'):
+        m.load_qfq_rebase_contracts(path, '2026-11-23')
+
+
+def test_cli_contract_file_rejects_non_object_entry(tmp_path):
+    m = load_module()
+    path = tmp_path / 'contracts.json'
+    path.write_text(json.dumps({'000582.SZ': 'not-a-contract'}))
+    with pytest.raises(ValueError, match='contract must be an object'):
+        m.load_qfq_rebase_contracts(path, '2026-11-23')
