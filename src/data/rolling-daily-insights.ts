@@ -32,6 +32,104 @@ export type DailyInsightReport = {
 };
 
 export const rollingDailyReports = {
+  '2026-12-14': {
+  "tradeDate": "2026-12-14",
+  "shortDate": "12/14",
+  "title": "12月14日滚动信号收盘复盘",
+  "subtitle": "四市场16个启用标的全量核查，4条当日首次入库、4个信号标的、4个同向近价簇；1个观察节点、3个正式空方。",
+  "cutoff": "北京时间12/14 18:50证据截面；A股使用当日收盘，港股为盘后行情截面，美股无当日新节点，白银为连续现货截面而非结算。",
+  "summary": "确认3、收复0、分化0、观察1。上海电力105m观察节点收盘站上锚但不升级为正式买点；德福科技、东方明珠、国民技术空方节点均获价格侧确认。",
+  "buyRule": "今日没有正式多方。上海电力仅有105m观察节点，须等待正式多方与回踩确认；其余标的先收复空方锚，不以反弹、低RSI或单日涨幅替代买点。",
+  "sellRule": "德福科技关注54.26与52.88，东方明珠关注8.01/8.00，国民技术关注19.41与18.61；上海电力跌回10.93下方时复核观察失效。不自动改权重、仓位或动作。",
+  "discipline": "同标的/同日/同方向按簇内最高价÷最低价不超过1.01聚合，保留首次event与信号点股价；观察节点不升级为正式信号。confirmed仅价格侧验证，贴价不等于胜率或买点。1/3/5日前瞻收益、MFE/MAE、基准超额 UNAVAILABLE，独立样本 INSUFFICIENT；只读研究。",
+  "signals": [
+    {
+      "name": "上海电力",
+      "symbol": "600021",
+      "market": "A股",
+      "direction": "BUY",
+      "nodes": "1h45m BUY（观察节点，105m）",
+      "signalPrices": "1h45m 10.93（sina-m1）",
+      "close": "11.01 CNY（2026-12-14收盘；复权口径未明确）",
+      "change": "+2.61%（iWenCai当日口径）",
+      "validation": "watch",
+      "validationLabel": "105m观察节点，收盘站上锚（非正式买点）",
+      "verdict": "收盘11.01站上10.93观察锚，价格侧确认但该节点仍是105m观察，不升级为正式BUY。量比2.313，主力资金净流入约+0.239亿元；MA5 10.708、RSI6 66.724。",
+      "support": "10.93（观察锚）；10.70（日低）",
+      "pressure": "11.07（日高）；10.7555（MA20）",
+      "buyPlan": "等待正式多方节点与回踩不破10.93，再核对11.07附近的放量承接；不因观察节点单独追价。",
+      "sellPlan": "跌回10.93下方且反抽失败，或失守10.70日低时复核风险；不自动改权重、仓位或动作。",
+      "evidence": [
+        "D1 首次入库 event_id=evt_1797219015937_6khuou；1h45m BUY；triggered_at=2026-12-14T03:30:15.937Z；received_at=2026-12-14T03:30:15.937Z；trigger_price=10.93（sina-m1）。",
+        "iWenCai 600021.SH：收盘11.01，开10.71、高11.07、低10.70；换手率1.545%，量比2.313，MA5/10/20=10.708/10.711/10.7555，DIF/DEA=-0.220/-0.297，RSI6=66.724，平均成本13.50，90%筹码集中度19.6%。"
+      ]
+    },
+    {
+      "name": "德福科技",
+      "symbol": "301511",
+      "market": "A股",
+      "direction": "SELL",
+      "nodes": "10m SELL（正式节点）",
+      "signalPrices": "10m 54.26（sina-m1）",
+      "close": "53.90 CNY（2026-12-14收盘；复权口径未明确）",
+      "change": "-5.70%（iWenCai当日口径）",
+      "validation": "confirmed",
+      "validationLabel": "空方价格侧确认（非胜率）",
+      "verdict": "收盘53.90低于54.26空方锚，价格侧确认。量比1.073，主力资金净流出约-0.954亿元；MA5 54.986、RSI6 45.099，收盘低于平均成本55.26。",
+      "support": "52.88（日低）；53.03（MA20）",
+      "pressure": "54.26（空方锚）；54.99（MA5）",
+      "buyPlan": "不因单日大跌抄底；先看54.26上方收复并回踩不破，再等正式多方证据。",
+      "sellPlan": "反抽54.26附近受阻或再破52.88时按原风控复核；不把收盘价当作新增信号。",
+      "evidence": [
+        "D1 首次入库 event_id=evt_1797216319484_4m1unp；10m SELL；triggered_at=2026-12-14T02:45:19.484Z；received_at=2026-12-14T02:45:19.484Z；trigger_price=54.26（sina-m1）。",
+        "iWenCai 301511.SZ：收盘53.90，开57.37、高57.77、低52.88；换手率10.233%，量比1.073，MA5/10/20=54.986/56.556/53.0305，DIF/DEA=-1.433/-2.440，RSI6=45.099，平均成本55.26，90%筹码集中度13.1%。"
+      ]
+    },
+    {
+      "name": "东方明珠",
+      "symbol": "600637",
+      "market": "A股",
+      "direction": "SELL",
+      "nodes": "10m SELL（正式节点）",
+      "signalPrices": "10m 8.01（tencent-minute）",
+      "close": "8.01 CNY（2026-12-14收盘；复权口径未明确）",
+      "change": "+2.56%（iWenCai当日口径）",
+      "validation": "confirmed",
+      "validationLabel": "空方锚贴价确认（非胜率）",
+      "verdict": "收盘8.01与8.01空方锚贴价，按价格侧规则确认，不能解读为趋势转强。量比2.525，主力资金净流出约-1.079亿元；MA5 7.85、RSI6 69.137，收盘略低于平均成本8.10。",
+      "support": "8.00（日低）；7.85（MA5）",
+      "pressure": "8.01（空方锚）；8.59（日高）",
+      "buyPlan": "等待站稳8.01并回踩不破，且出现正式多方；放量上涨不替代节点确认，不追价。",
+      "sellPlan": "跌破8.01且反抽失败，或失守8.00日低时按原风控复核；确认不等于买入信号。",
+      "evidence": [
+        "D1 首次入库 event_id=evt_1797232621739_xpvi6h；10m SELL；triggered_at=2026-12-14T07:17:01.739Z；received_at=2026-12-14T07:17:01.739Z；trigger_price=8.01（tencent-minute）。",
+        "iWenCai 600637.SH：收盘8.01，开8.32、高8.59、低8.00；换手率4.883%，量比2.525，MA5/10/20=7.850/7.648/7.3875，DIF/DEA=0.020/-0.092，RSI6=69.137，平均成本8.10，90%筹码集中度10.5%。"
+      ]
+    },
+    {
+      "name": "国民技术",
+      "symbol": "300077",
+      "market": "A股",
+      "direction": "SELL",
+      "nodes": "10m SELL（正式节点）",
+      "signalPrices": "10m 19.41（sina-m1）",
+      "close": "19.40 CNY（2026-12-14收盘；复权口径未明确）",
+      "change": "-3.48%（iWenCai当日口径）",
+      "validation": "confirmed",
+      "validationLabel": "空方价格侧确认（非胜率）",
+      "verdict": "收盘19.40低于19.41空方锚，价格侧确认。量比0.802，主力资金净流出约-0.549亿元；MA5 19.416、RSI6 66.506，收盘高于平均成本18.97但未收复空方锚。",
+      "support": "18.61（日低）；18.97（平均成本）",
+      "pressure": "19.41（空方锚）；19.416（MA5）",
+      "buyPlan": "先收复19.41并回踩不破，再等待正式多方；不以低点反弹或RSI替代买入条件。",
+      "sellPlan": "反抽19.41—19.42受阻或跌破18.61时按原风控复核；不自动调整仓位。",
+      "evidence": [
+        "D1 首次入库 event_id=evt_1797213907501_twgwm2；10m SELL；triggered_at=2026-12-14T02:05:07.501Z；received_at=2026-12-14T02:05:07.501Z；trigger_price=19.41（sina-m1）。",
+        "iWenCai 300077.SZ：收盘19.40，开20.08、高20.47、低18.61；换手率15.478%，量比0.802，MA5/10/20=19.416/18.206/16.282，DIF/DEA=0.984/0.397，RSI6=66.506，平均成本18.97，90%筹码集中度16.2%。"
+      ]
+    }
+  ],
+  "sources": "BaoStock单日日历确认2026-12-14为交易日。D1只读4条；公开批量API覆盖16/16启用标的，4/4 event_id、上海交易日、triggered_at、received_at、方向、周期、首次价和来源核对一致。iWenCai多key包装器批量覆盖11/11 A股并返回收盘、OHLC、换手、量比、MA、DIF/DEA、RSI、资金与筹码字段；港股腾讯报价为12/14盘后截面；TSLA无当日新信号，当前行情未用作纽约收盘；新浪hf_XAG为18:50连续现货截面，非期货结算。"
+},
   '2026-12-11': {
   "tradeDate": "2026-12-11",
   "shortDate": "12/11",
@@ -8136,7 +8234,8 @@ export const rollingDailyReports = {
 };
 
 export const rollingDailyArticleCatalog = [
-  { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-11', href: '/rolling/insights/' },
+  { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-14', href: '/rolling/insights/' },
+  { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-11', href: '/rolling/insights/2026-12-11/' },
   { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-10', href: '/rolling/insights/2026-12-10/' },
   { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-09', href: '/rolling/insights/2026-12-09/' },
   { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-08', href: '/rolling/insights/2026-12-08/' },
