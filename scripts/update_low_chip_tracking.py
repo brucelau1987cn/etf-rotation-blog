@@ -1164,7 +1164,8 @@ def validated_qfq_rebase(symbol: str, rec: dict, incoming: object, provider: str
     for action in actions:
         require(isinstance(action, dict) and action.get("code") == expected_code, "corporate action symbol")
         action_day = date(action.get("dividOperateDate"))
-        require(previous < action_day <= basis, "corporate action outside basis interval")
+        # An ex-date on the cutoff is accepted only when the cutoff close agrees (checked below).
+        require(previous <= action_day <= basis, "corporate action outside basis interval")
         for field in ("foreAdjustFactor", "backAdjustFactor", "adjustFactor"):
             value = action.get(field)
             try:
@@ -1174,6 +1175,11 @@ def validated_qfq_rebase(symbol: str, rec: dict, incoming: object, provider: str
                 raise ValueError("QFQ rebase rejected: invalid action factor") from exc
         action_dates.append(action_day)
     require(len(action_dates) == len(set(action_dates)), "duplicate corporate actions")
+    if previous in action_dates:
+        # Cutoff ex-date: the stored cutoff bar must already sit on the response basis.
+        incoming_cutoff = {row["date"]: float(row["close"]) for row in clean}.get(previous)
+        require(incoming_cutoff is not None and float(old[previous]["close"]) == incoming_cutoff,
+                "cutoff close disagrees")
     result = []
     prev = None
     for row in clean:

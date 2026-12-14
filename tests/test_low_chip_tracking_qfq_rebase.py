@@ -316,3 +316,44 @@ def test_tencent_parser_gate_bypassed_only_with_downstream_contract():
     assert [r['close'] for r in result] == [r['close'] for r in bars]
     with pytest.raises(ValueError, match='explicit contract missing'):
         m.validated_qfq_rebase('000582.SZ', rec, incoming, 'Tencent', '2026-11-23', None)
+
+
+def cutoff_ex_date_inputs(cutoff_close_matches=True):
+    """Ex-date equal to the cutoff: the stored cutoff bar is already on the new basis."""
+    rec, bars, contract = inputs()
+    cutoff = rec['daily'][-1]['date']
+    if cutoff_close_matches:
+        for row in bars:
+            if row['date'] == cutoff:
+                row['close'] = rec['daily'][-1]['close']
+    contract['corporate_actions']['rows'][0]['dividOperateDate'] = cutoff
+    contract['prices_sha256'] = digest(bars)
+    return rec, bars, contract
+
+
+def test_ex_date_on_cutoff_accepted_when_cutoff_close_matches():
+    m = load_module()
+    rec, bars, contract = cutoff_ex_date_inputs(cutoff_close_matches=True)
+    result, provenance = m.validated_qfq_rebase('000582.SZ', rec, bars, 'THS', '2026-11-23', contract)
+    cutoff = rec['daily'][-1]['date']
+    assert [r['close'] for r in result] == [r['close'] for r in bars]
+    assert next(r for r in result if r['date'] == cutoff)['close'] == rec['daily'][-1]['close']
+    assert provenance['rebase']['corporate_actions']['rows'][0]['dividOperateDate'] == cutoff
+
+
+def test_ex_date_on_cutoff_rejected_when_cutoff_close_disagrees():
+    m = load_module()
+    rec, bars, contract = cutoff_ex_date_inputs(cutoff_close_matches=False)
+    before = copy.deepcopy(rec)
+    with pytest.raises(ValueError, match='QFQ rebase rejected: cutoff close disagrees'):
+        m.validated_qfq_rebase('000582.SZ', rec, bars, 'THS', '2026-11-23', contract)
+    assert rec == before
+
+
+def test_ex_date_before_cutoff_still_rejected():
+    m = load_module()
+    rec, bars, contract = inputs()
+    day_before_cutoff = rec['daily'][-2]['date']
+    contract['corporate_actions']['rows'][0]['dividOperateDate'] = day_before_cutoff
+    with pytest.raises(ValueError, match='corporate action outside basis interval'):
+        m.validated_qfq_rebase('000582.SZ', rec, bars, 'THS', '2026-11-23', contract)
