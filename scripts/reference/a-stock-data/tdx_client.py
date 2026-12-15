@@ -48,7 +48,7 @@ def _probe(ip: str, port: int, timeout: float = 2.0) -> bool:
 def _validate(client, market: str = 'std', check: str = 'bars') -> bool:
     """真实取数验活（坏服务器可 TCP 握手通过却回空 body）。
 
-    check='bars'    ：用日线验活（frequency=4；9 是兼容别名）；
+    check='bars'    ：用日线验活（frequency=9，与上游 a-stock-data V3.11.1 一致；4 同为日线）；
     check='finance' ：财务快照 + F10「最新提示」类别表与正文都要取到才算活——
                       只验财务会选中「财务正常、F10 为空」的节点，F10 随后静默给空文本。
     非 std 市场（如扩展行情 'ext'）用 000001 必然取不到数，会把正常节点全判死，故跳过验活。
@@ -65,7 +65,7 @@ def _validate(client, market: str = 'std', check: str = 'bars') -> bool:
                 return False
             df = client.finance(symbol='000001')
         else:
-            df = client.bars(symbol='000001', frequency=4, offset=1)
+            df = client.bars(symbol='000001', frequency=9, offset=1)
         return df is not None and not df.empty
     except Exception:
         return False

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import random
+import threading
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -44,18 +45,21 @@ except Exception:
 
 EM_MIN_INTERVAL = 1.0          # 两次东财请求最小间隔(秒)；批量建议调大到 1.5~2
 _em_last_call = [0.0]
+_em_lock = threading.Lock()  # 多线程共用：等待、请求、记时间要连着做完，才真的是一次一个
 
 
 def em_get(url: str, params: dict | None = None, headers: dict | None = None,
            timeout: int = 15, **kwargs):
-    """东财统一请求入口：自动节流 + 复用 session + 默认 UA。"""
-    wait = EM_MIN_INTERVAL - (time.time() - _em_last_call[0])
-    if wait > 0:
-        time.sleep(wait + random.uniform(0.1, 0.5))
-    try:
-        return EM_SESSION.get(url, params=params, headers=headers, timeout=timeout, **kwargs)
-    finally:
-        _em_last_call[0] = time.time()
+    """东财统一请求入口：自动节流 + 复用 session + 默认 UA。
+    整个请求期间占着锁：不要传 stream=True，也不要在 hooks 回调里再调 em_get（会卡死）。"""
+    with _em_lock:
+        wait = EM_MIN_INTERVAL - (time.time() - _em_last_call[0])
+        if wait > 0:
+            time.sleep(wait + random.uniform(0.1, 0.5))
+        try:
+            return EM_SESSION.get(url, params=params, headers=headers, timeout=timeout, **kwargs)
+        finally:
+            _em_last_call[0] = time.time()
 
 
 # ──────────────────────────────────────────────────────────────────────────
@@ -229,8 +233,12 @@ ANOMALY_RULES = {
 
 
 def _anomaly_market(code, m, board=None) -> str:
+    """异动记录 → 交易所。
+    ⚠️ 不能只看 m：东财体系里北交所与深市同为 m=0（拉北交所清单用的就是 m:0+t:81），
+       只按 m==1 else "SZ" 会把北交所标的错标成 SZ；异动规则码 8 是北交所专用，
+       说明北交所记录确实会出现在本接口。代码号段无歧义，优先用它判。"""
     c = str(code or "")
-    if c.startswith("920") or c[:2] in ("43", "83", "87") or board == 8:
+    if c.startswith(("4", "8", "92")) or board == 8:   # 上游 get_prefix() 同款号段规则（upstream #51）
         return "BJ"
     return "SH" if m == 1 else "SZ"
 
