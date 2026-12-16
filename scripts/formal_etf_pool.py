@@ -58,7 +58,7 @@ _PINNED_THEMES = {"159869": "游戏", "159852": "软件", "588200": "科创芯�
 # Legacy cache labels do not attest the returned adjustment mode.
 # Tencent newfqkline/get returns a plain `day` key (never `qfqday`) for these codes, which
 # Tencent reports as having no adjustment series. Admitted per code only; evidence in docs/etf-pool-data-cutover.md.
-TENCENT_NO_EXRIGHTS_CODES = frozenset({"159723", "563230", "515170"})
+TENCENT_NO_EXRIGHTS_CODES = frozenset({"159723", "563230", "515170", "159949"})
 VERIFIED_QFQ_SOURCES = (
     "tencent-qfqday", "cf-baostock-flag2", "local-baostock-flag2", "eastmoney-qfq", "iwencai-explicit-qfq",
     "tencent-day-no-exrights",

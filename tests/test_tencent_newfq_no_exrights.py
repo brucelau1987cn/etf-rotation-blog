@@ -4,7 +4,7 @@
 - 只有 159723 / 563230 / 515170 可以把 `day` 键当作无除权序列；其它代码一律拒绝。
 - 显式 `qfqday` 键始终按复权处理（来源标记 tencent-qfqday）。
 - 确定性错误（状态、身份、缺键、空结果）直接抛出，不重试；传输错误与 WAF 才回退主机。
-- 旧 fqkline 路径对 `day` 键的严格拒绝保持不变；159949 的东财准入保持不变。
+- 旧 fqkline 路径对 `day` 键的严格拒绝保持不变；159949 的东财准入保持不变（腾讯 day 键对 159949 另行准入，东财仍作为后备）。
 """
 from __future__ import annotations
 
@@ -97,9 +97,9 @@ def _install_bodies(monkeypatch, bodies_by_host: dict):
 
 
 def test_sources_admit_day_label_only_for_scoped_codes():
-    for code in ("159723", "563230", "515170"):
+    for code in ("159723", "563230", "515170", "159949"):
         assert "tencent-day-no-exrights" in POOL.qfq_sources(code), code
-    for code in ("159949", "510300", "159663", "588200"):
+    for code in ("510300", "159663", "588200"):
         assert "tencent-day-no-exrights" not in POOL.qfq_sources(code), code
 
 
@@ -129,9 +129,9 @@ def test_explicit_qfqday_is_labelled_adjusted(monkeypatch):
 
 
 def test_day_key_rejected_for_non_admitted_code(monkeypatch):
-    _install(monkeypatch, "sz159949", {"day": DAY_ROWS})
+    _install(monkeypatch, "sh510300", {"day": DAY_ROWS})
     with pytest.raises(ValueError):
-        U.fetch_tencent_newfq_history({"code": "159949", "market": "XSHE"}, 3)
+        U.fetch_tencent_newfq_history({"code": "510300", "market": "XSHG"}, 3)
 
 
 def test_exchange_mismatch_rejected(monkeypatch):
