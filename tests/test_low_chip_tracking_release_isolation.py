@@ -447,7 +447,14 @@ def test_producer_gets_previous_completed_session_chosen_by_gate(pipeline, monke
     assert mod.main() == 0
     assert dates == ['2026-11-18', DAY]
     producer = next(args for _, args in calls if 'scripts/update_low_chip_tracking.py' in args)
-    assert producer[2:] == ['--target-day', DAY]
+    assert producer[2:4] == ['--target-day', DAY]
+    # The wrapper may also forward a reviewed QFQ rebase contract; the producer
+    # itself ignores contracts whose basis_as_of differs from the target day.
+    extra = producer[4:]
+    assert extra == [] or (
+        len(extra) == 2 and extra[0] == '--qfq-rebase-contract'
+        and extra[1].startswith('docs/low-chip-qfq-rebase/') and extra[1].endswith('.json')
+    )
 
 
 def test_pipeline_collects_validates_builds_in_detached_checkout(pipeline):
