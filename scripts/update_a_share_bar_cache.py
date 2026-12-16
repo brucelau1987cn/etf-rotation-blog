@@ -30,12 +30,12 @@ if __package__:
     from . import check_a_share_cron_gate as calendar
     from .cf_baostock_client import CFBaoStockClient, CFBaoStockError, MAX_KLINE_SYMBOLS
     from .etf_bar_cache import DEFAULT_DB, audit, connect, get_bars, upsert_bars, upsert_instruments, utc_now, verified_window
-    from .formal_etf_pool import ALL_NEW_MEMBERS, LATEST_POOL_SIZE, MINIMUM_MODEL_BARS, KRONOS_MINIMUM_HISTORY, KRONOS_LOOKBACK, SECOND_ADDITIONS, THIRD_ADDITIONS, formal_rows_at, iso_day, require_pool_rows
+    from .formal_etf_pool import ALL_NEW_MEMBERS, LATEST_POOL_SIZE, MINIMUM_MODEL_BARS, KRONOS_MINIMUM_HISTORY, KRONOS_LOOKBACK, SECOND_ADDITIONS, THIRD_ADDITIONS, TENCENT_NO_EXRIGHTS_CODES, formal_rows_at, iso_day, require_pool_rows
 else:
     import check_a_share_cron_gate as calendar
     from cf_baostock_client import CFBaoStockClient, CFBaoStockError, MAX_KLINE_SYMBOLS
     from etf_bar_cache import DEFAULT_DB, audit, connect, get_bars, upsert_bars, upsert_instruments, utc_now, verified_window
-    from formal_etf_pool import ALL_NEW_MEMBERS, LATEST_POOL_SIZE, MINIMUM_MODEL_BARS, KRONOS_MINIMUM_HISTORY, KRONOS_LOOKBACK, SECOND_ADDITIONS, THIRD_ADDITIONS, formal_rows_at, iso_day, require_pool_rows
+    from formal_etf_pool import ALL_NEW_MEMBERS, LATEST_POOL_SIZE, MINIMUM_MODEL_BARS, KRONOS_MINIMUM_HISTORY, KRONOS_LOOKBACK, SECOND_ADDITIONS, THIRD_ADDITIONS, TENCENT_NO_EXRIGHTS_CODES, formal_rows_at, iso_day, require_pool_rows
 
 FIELD_RE = re.compile(r"^(?:基金@)?(开盘价|最高价|最低价|收盘价|成交量|成交额)(?:(?:_|:)前复权)?\[(\d{8})\]$")
 FIELD_MAP = {"开盘价": "open", "最高价": "high", "最低价": "low", "收盘价": "close", "成交量": "volume", "成交额": "amount"}
@@ -330,6 +330,85 @@ def fetch_tencent_history(item: dict[str, str], count: int) -> list[dict[str, An
     if last_error:
         raise last_error
     return []
+
+
+class _DeterministicSourceError(RuntimeError):
+    """The source answered with invalid content; retrying the same request cannot change the answer."""
+
+
+def fetch_tencent_newfq_history(item: dict[str, str], count: int) -> list[dict[str, Any]]:
+    """Tencent newfqkline/get for codes in TENCENT_NO_EXRIGHTS_CODES.
+
+    An explicit `qfqday` key is taken as adjusted. A plain `day` key is accepted only for
+    admitted codes, on the observed basis that Tencent returned no adjusted series for them.
+    Corporate-action coverage is not independently verified (see docs/etf-pool-data-cutover.md).
+    """
+    code, market = item["code"], item["market"]
+    if code not in TENCENT_NO_EXRIGHTS_CODES or ALL_NEW_MEMBERS.get(code, (None,))[0] != market:
+        raise ValueError(f"Tencent newfqkline route is not admitted for {code}.{market}")
+    symbol = ("sh" if market == "XSHG" else "sz") + code
+    last_error: Exception | None = None
+    # web.ifzq.gtimg.cn is tried first; ifzq.gtimg.cn is the fallback host, as in the legacy route.
+    for host in ("web.ifzq.gtimg.cn", "ifzq.gtimg.cn"):
+        with _TENCENT_LOCK:
+            if host in _TENCENT_BLOCKED_HOSTS:
+                last_error = RuntimeError(f"{symbol}: {host} disabled after WAF block")
+                continue
+        url = f"https://{host}/appstock/app/newfqkline/get?param={symbol},day,,,{count},qfq"
+        for attempt in range(3):
+            try:
+                # Referer gu.qq.com is the one observed to serve newfqkline for these codes.
+                request = urllib.request.Request(
+                    url, headers={"User-Agent": "Mozilla/5.0", "Referer": "https://gu.qq.com/"},
+                )
+                with urllib.request.urlopen(request, timeout=30) as response:
+                    body = response.read()
+                    if response.geturl() != url:
+                        raise _DeterministicSourceError(f"{symbol}: Tencent newfqkline response URL differs from request")
+                if WAF_MARKER.encode() in body:
+                    with _TENCENT_LOCK:
+                        _TENCENT_BLOCKED_HOSTS.add(host)
+                    last_error = RuntimeError(f"{symbol}: {host} returned Tencent WAF redirect")
+                    break
+                payload = json.loads(body.decode("utf-8"))
+                if not isinstance(payload, dict) or type(payload.get("code")) is not int or payload["code"] != 0:
+                    raise _DeterministicSourceError(f"{symbol}: Tencent newfqkline response status invalid")
+                data = payload.get("data")
+                if not isinstance(data, dict) or set(data) != {symbol}:
+                    raise _DeterministicSourceError(f"{symbol}: Tencent newfqkline response identity differs from request")
+                node = data[symbol] or {}
+                if isinstance(node.get("qfqday"), list):
+                    raw_rows, source = node["qfqday"], "tencent-qfqday"
+                elif isinstance(node.get("day"), list):
+                    raw_rows, source = node["day"], "tencent-day-no-exrights"
+                else:
+                    raise _DeterministicSourceError(f"{symbol}: Tencent newfqkline returned neither qfqday nor day")
+                normalized = [{"date": row[0], "open": row[1], "close": row[2], "high": row[3], "low": row[4],
+                               "volume": row[5]}
+                              for row in raw_rows if isinstance(row, list) and len(row) >= 6]
+                if not normalized:
+                    raise _DeterministicSourceError(f"{symbol}: Tencent newfqkline returned no bars")
+                rows = parse_stock_api_rows(normalized, item, source=source)
+                if not rows:
+                    raise _DeterministicSourceError(f"{symbol}: Tencent newfqkline bars failed validation")
+                return rows
+            except _DeterministicSourceError:
+                raise
+            except urllib.error.HTTPError as exc:
+                last_error = exc
+                if exc.code in WAF_STATUSES:
+                    with _TENCENT_LOCK:
+                        _TENCENT_BLOCKED_HOSTS.add(host)
+                    break
+                if attempt < 2:
+                    time.sleep(1 * (attempt + 1))
+            except Exception as exc:  # noqa: BLE001 - transient transport errors fall through to host fallback
+                last_error = exc
+                if attempt < 2:
+                    time.sleep(1 * (attempt + 1))
+    if last_error:
+        raise last_error
+    raise RuntimeError(f"{symbol}: Tencent newfqkline unavailable")
 
 
 def fetch_eastmoney_history(item: dict[str, str], count: int, *, end: str | None = None) -> list[dict[str, Any]]:
@@ -670,6 +749,8 @@ def fetch_verified_history(item: dict[str, str], count: int, *, end: str | None 
         # selector still requires the requested model minimum and exact end.
         iwencai_window = min(window, 120 if item["code"] in SECOND_ADDITIONS else 260)
         providers.append(("iWenCai explicit qfq", lambda: fetch_intake_iwencai(item, iwencai_window)))
+    if item["code"] in TENCENT_NO_EXRIGHTS_CODES:
+        providers.append(("Tencent newfqkline", lambda: fetch_tencent_newfq_history(item, window)))
     if item["code"] == "159949":
         providers.append(("Eastmoney fqt=1", lambda: fetch_eastmoney_history(item, window, end=end)))
     providers.extend([("CF BaoStock", lambda: fetch_cf_baostock_history(item, window, client=client)),

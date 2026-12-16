@@ -56,14 +56,19 @@ _LEGACY_GROUPS = {
 LEGACY_MEMBERS = {code: identity for identity, codes in _LEGACY_GROUPS.items() for code in codes.split()}
 _PINNED_THEMES = {"159869": "游戏", "159852": "软件", "588200": "科创芯片", "159949": "创业板50", "159845": "中证1000"}
 # Legacy cache labels do not attest the returned adjustment mode.
+# Tencent newfqkline/get returns a plain `day` key (never `qfqday`) for these codes, which
+# Tencent reports as having no adjustment series. Admitted per code only; evidence in docs/etf-pool-data-cutover.md.
+TENCENT_NO_EXRIGHTS_CODES = frozenset({"159723", "563230", "515170"})
 VERIFIED_QFQ_SOURCES = (
     "tencent-qfqday", "cf-baostock-flag2", "local-baostock-flag2", "eastmoney-qfq", "iwencai-explicit-qfq",
+    "tencent-day-no-exrights",
 )
 
 
 def qfq_sources(code: str) -> tuple[str, ...]:
     return tuple(source for source in VERIFIED_QFQ_SOURCES
-                 if source != "eastmoney-qfq" or code == "159949")
+                 if (source != "eastmoney-qfq" or code == "159949")
+                 and (source != "tencent-day-no-exrights" or code in TENCENT_NO_EXRIGHTS_CODES))
 
 
 def positive_price(value: Any) -> bool:

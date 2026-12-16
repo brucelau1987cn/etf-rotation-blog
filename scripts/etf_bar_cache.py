@@ -141,7 +141,7 @@ def verified_window(rows: Iterable[dict[str, Any]], market: str, symbol: str, *,
 def get_bars(db: sqlite3.Connection, market: str, symbol: str, adjustment: str = "qfq", limit: int = 90,
              *, as_of: str | None = None, exact_end: bool = False, minimum: int = 1) -> list[dict[str, Any]]:
     # Trade-date cutoff; this schema cannot reconstruct past revisions.
-    priority = """CASE source WHEN 'tencent' THEN 1 WHEN 'tencent-qfqday' THEN 1
+    priority = """CASE source WHEN 'tencent' THEN 1 WHEN 'tencent-qfqday' THEN 1 WHEN 'tencent-day-no-exrights' THEN 2
                   WHEN 'cf-baostock' THEN 2 WHEN 'cf-baostock-flag2' THEN 2
                   WHEN 'local-baostock' THEN 3 WHEN 'local-baostock-flag2' THEN 3 WHEN 'baostock' THEN 3
                   WHEN 'iwencai' THEN 4 WHEN 'stock-api' THEN 5 WHEN 'eastmoney-qfq' THEN 5 ELSE 9 END"""
