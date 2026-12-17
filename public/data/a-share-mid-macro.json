@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated_at": "2026-12-17 11:48:21 CST",
+  "generated_at": "2026-12-17 14:54:30 CST",
   "timezone": "Asia/Shanghai",
   "market": "CN",
   "model_version": "A-share Macro & Financial Conditions v2",
@@ -85,9 +85,9 @@
         {
           "key": "bond_equity_5d",
           "title": "固收相对权益5日",
-          "value": 0.62,
+          "value": 0.64,
           "unit": "pp",
-          "display": "0.62pp",
+          "display": "0.64pp",
           "as_of": "2026-12-17",
           "frequency": "日频",
           "source": "公开前复权行情",
@@ -100,7 +100,7 @@
       ],
       "state": "观察",
       "score": 1.0,
-      "headline": "固收5日相对转强+0.62pp",
+      "headline": "固收5日相对转强+0.64pp",
       "as_of": "2026-12-17"
     },
     {
@@ -372,14 +372,14 @@
         {
           "key": "overseas_5d",
           "title": "海外映射ETF 5日",
-          "value": -0.4,
+          "value": 0.35,
           "unit": "%",
-          "display": "-0.40%",
+          "display": "0.35%",
           "as_of": "2026-12-17",
           "frequency": "日频",
           "source": "境内QDII行情",
           "source_url": "https://www.chinamoney.com.cn/chinese/bkccpr/",
-          "detail": "20日 -0.13% · 汇率与溢折价会扰动",
+          "detail": "20日 +0.61% · 汇率与溢折价会扰动",
           "change": null,
           "change_label": "较上期",
           "tone": "neutral"
@@ -402,7 +402,7 @@
       ],
       "state": "中性",
       "score": 0.25,
-      "headline": "海外映射ETF 5日-0.40%",
+      "headline": "海外映射ETF 5日+0.35%",
       "as_of": "2026-12-17"
     },
     {
@@ -494,9 +494,9 @@
       "label": "固收相对权益强弱",
       "state": "观察",
       "score": 1.0,
-      "headline": "固收5日相对转强+0.62pp",
+      "headline": "固收5日相对转强+0.64pp",
       "reasons": [
-        "固收5日相对转强+0.62pp"
+        "固收5日相对转强+0.64pp"
       ],
       "status": "ok",
       "quality": "market_proxy",
@@ -509,30 +509,30 @@
         "信用利差"
       ],
       "metrics": {
-        "bond_ret5": 0.06,
-        "bond_ret20": 0.42,
+        "bond_ret5": 0.08,
+        "bond_ret20": 0.43,
         "equity_ret5": -0.56,
         "equity_ret20": 0.25,
-        "bond_vs_equity_5d_pp": 0.62,
-        "bond_vs_equity_20d_pp": 0.17
+        "bond_vs_equity_5d_pp": 0.64,
+        "bond_vs_equity_20d_pp": 0.18
       },
       "details": {
         "511260": {
-          "ret5": 0.22,
-          "ret20": 0.7,
-          "last": 137.03,
+          "ret5": 0.29,
+          "ret20": 0.77,
+          "last": 137.13,
           "date": "2026-12-17"
         },
         "511010": {
-          "ret5": 0.2,
-          "ret20": 0.49,
-          "last": 142.11,
+          "ret5": 0.22,
+          "ret20": 0.52,
+          "last": 142.14,
           "date": "2026-12-17"
         },
         "511110": {
-          "ret5": -0.23,
-          "ret20": 0.06,
-          "last": 101.24,
+          "ret5": -0.28,
+          "ret20": 0.01,
+          "last": 101.19,
           "date": "2026-12-17"
         },
         "510300": {
@@ -549,9 +549,9 @@
       "label": "海外风险映射压力",
       "state": "中性",
       "score": 0.25,
-      "headline": "海外映射ETF 5日-0.40%",
+      "headline": "海外映射ETF 5日+0.35%",
       "reasons": [
-        "海外映射ETF 5日-0.40%",
+        "海外映射ETF 5日+0.35%",
         "海外相关池弱化占比88%（确认项）"
       ],
       "status": "ok",
@@ -565,35 +565,35 @@
         "行业集中度"
       ],
       "metrics": {
-        "proxy_ret5_avg": -0.4,
-        "proxy_ret20_avg": -0.13,
+        "proxy_ret5_avg": 0.35,
+        "proxy_ret20_avg": 0.61,
         "proxy_weak_count_5d": 0,
         "overseas_pool_count": 8,
         "overseas_weak_share": 0.875
       },
       "details": {
         "159941": {
-          "ret5": 0.32,
-          "ret20": -3.11,
-          "last": 1.56,
+          "ret5": 0.96,
+          "ret20": -2.48,
+          "last": 1.57,
           "date": "2026-12-17"
         },
         "513500": {
-          "ret5": -1.41,
-          "ret20": -2.33,
-          "last": 2.51,
+          "ret5": -1.02,
+          "ret20": -1.95,
+          "last": 2.52,
           "date": "2026-12-17"
         },
         "159502": {
-          "ret5": -0.25,
-          "ret20": 6.68,
-          "last": 1.596,
+          "ret5": 0.0,
+          "ret20": 6.95,
+          "last": 1.6,
           "date": "2026-12-17"
         },
         "513520": {
-          "ret5": -0.25,
-          "ret20": -1.77,
-          "last": 1.996,
+          "ret5": 1.45,
+          "ret20": -0.1,
+          "last": 2.03,
           "date": "2026-12-17"
         }
       },
