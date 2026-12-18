@@ -79,6 +79,18 @@ TERMINAL_MARKERS = (
 FETCH_ATTEMPTS = 4
 FETCH_BACKOFF_S = 3.0
 
+# Pagination integrity retries: iWenCai sheds load for tens of seconds at a
+# time. 2026-12-18 page 1 declared 630 rows and a later page answered 152; the
+# old three linear retries (3+6s) all landed inside the same window and killed
+# the release. Exponential backoff (3/6/12/24/48s, 93s total) rides out the
+# window while the cap bounds a genuinely broken upstream.
+INTEGRITY_ATTEMPTS = 6
+INTEGRITY_BACKOFF_CAP_S = 60.0
+
+
+def _integrity_backoff_s(attempt: int) -> float:
+    return min(FETCH_BACKOFF_S * 2 ** (attempt - 1), INTEGRITY_BACKOFF_CAP_S)
+
 
 class PeriodFieldPageError(SystemExit):
     """A page exhausted its metric retries; paginate may retry its integrity."""
@@ -145,13 +157,13 @@ def paginate(query, *, require_rows=False):
     while True:
         # Separate integrity budget: each attempt re-fetches this page while
         # accepted rows and their declared total remain unchanged.
-        for attempt in range(1, 4):
+        for attempt in range(1, INTEGRITY_ATTEMPTS + 1):
             try:
                 d = fetch(query, p)
             except PeriodFieldPageError:
-                if attempt == 3:
+                if attempt == INTEGRITY_ATTEMPTS:
                     raise
-                time.sleep(FETCH_BACKOFF_S * attempt)
+                time.sleep(_integrity_backoff_s(attempt))
                 continue
             page_total = d.get('code_count')
             page_rows = d.get('datas') or []
@@ -191,15 +203,16 @@ def paginate(query, *, require_rows=False):
                 if not d.get('has_more'):
                     return rows, len(rows)
                 break
-            if attempt == 3:
+            if attempt == INTEGRITY_ATTEMPTS:
                 raise SystemExit(blocker)
             # iWenCai answers a page it is still willing to serve with an empty
             # envelope (code_count=0, has_more=false) while it is shedding load.
-            # Three back-to-back refetches land inside the same bad window, so
-            # the integrity retry must back off exactly like the transport
-            # retry above — 2026-10-30 died on "pagination total changed
-            # 2379->0" after three no-wait attempts.
-            time.sleep(FETCH_BACKOFF_S * attempt)
+            # Back-to-back refetches land inside the same bad window, so the
+            # integrity retry must back off exactly like the transport retry
+            # above — 2026-10-30 died on "pagination total changed 2379->0"
+            # after three no-wait attempts, and 2026-12-18 on 630->152 after
+            # three linear ones.
+            time.sleep(_integrity_backoff_s(attempt))
         p += 1
         if p > MAX_PAGES:
             raise SystemExit(

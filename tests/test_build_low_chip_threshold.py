@@ -14,7 +14,7 @@ SCRIPT = ROOT / "scripts/build_low_chip_base.py"
 def _no_retry_backoff_sleep(monkeypatch):
     """Retry backoff is real elapsed time; the assertions are not.
 
-    paginate() sleeps FETCH_BACKOFF_S * attempt between integrity retries, and
+    paginate() sleeps through _integrity_backoff_s() between integrity retries, and
     every module instance here shares the global `time` module, so patch it once
     for the whole file. Without this the pagination-retry tests add minutes to
     the suite (and to the nightly candidate gate, which runs the full suite).
@@ -144,10 +144,18 @@ def test_month_metric_exhaustion_retries_same_page_integrity_budget(monkeypatch,
     else:
         with pytest.raises(SystemExit, match='STAGING BLOCKER: missing explicit 月线收盘获利 on page 2'):
             module.paginate('A股 月线收盘获利小于1.5%')
-        assert calls == [1] + [2] * 12
+        assert calls == [1] + [2] * (4 * module.INTEGRITY_ATTEMPTS)
         assert len(writes) == 1
-    # Each four-attempt fetch sleeps 3/6/9 seconds; the outer budget sleeps 3/6.
-    assert sleeps == [3.0, 6.0, 9.0, 3.0, 3.0, 6.0, 9.0, 6.0] + ([] if recovers else [3.0, 6.0, 9.0])
+    # Each four-attempt fetch sleeps 3/6/9 seconds; the outer budget backs off
+    # exponentially (3/6/12/24/48s) so a load-shedding window can expire.
+    per_fetch_failure = [3.0, 6.0, 9.0]
+    integrity_backoffs = [3.0, 6.0, 12.0, 24.0, 48.0]
+    expected_sleeps = []
+    for backoff in integrity_backoffs[:2 if recovers else module.INTEGRITY_ATTEMPTS - 1]:
+        expected_sleeps += per_fetch_failure + [backoff]
+    if not recovers:
+        expected_sleeps += per_fetch_failure
+    assert sleeps == expected_sleeps
     assert not module.DATA.exists()
 
 
@@ -205,6 +213,18 @@ def test_max_pages_is_far_above_any_real_result_set():
     """The cap only bounds a runaway loop; a real selloff exceeds 1000 rows."""
     module = load_module()
     assert module.MAX_PAGES >= 100
+
+
+def test_pagination_integrity_backoff_grows_and_is_bounded():
+    """2026-12-18: a load-shedding window outlasted the old 3+6s budget, so the
+    integrity retry backs off exponentially over a wider, still bounded window."""
+    module = load_module()
+    assert module.INTEGRITY_ATTEMPTS >= 5
+    backoffs = [module._integrity_backoff_s(n) for n in range(1, module.INTEGRITY_ATTEMPTS)]
+    assert backoffs == sorted(backoffs)
+    assert backoffs[-1] > 6.0
+    assert all(b <= module.INTEGRITY_BACKOFF_CAP_S for b in backoffs)
+    assert sum(backoffs) == 93.0
 
 
 def test_pagination_blocks_early_empty_page_with_declared_total(monkeypatch):
@@ -305,7 +325,7 @@ def test_pagination_rejects_empty_universe_for_period_queries(monkeypatch):
     monkeypatch.setattr(module.time, 'sleep', lambda *a: None)
     with pytest.raises(SystemExit, match='STAGING BLOCKER.*empty universe'):
         module.paginate('q', require_rows=True)
-    assert calls == [1, 1, 1]
+    assert calls == [1] * module.INTEGRITY_ATTEMPTS
 
 
 def test_pagination_keeps_empty_result_when_not_required(monkeypatch):
@@ -328,7 +348,7 @@ def test_pagination_integrity_budget_exhaustion_blocks_without_restart(monkeypat
     monkeypatch.setattr(module, 'fetch', fetch)
     with pytest.raises(SystemExit, match='STAGING BLOCKER.*pagination'):
         module.paginate('q')
-    assert calls == [1, 2, 2, 2]
+    assert calls == [1] + [2] * module.INTEGRITY_ATTEMPTS
 
 
 @pytest.mark.parametrize('recovers', [True, False])
@@ -354,7 +374,7 @@ def test_real_fetch_non_dictionary_row_reaches_same_page_retry(monkeypatch, reco
     else:
         with pytest.raises(SystemExit, match='STAGING BLOCKER.*invalid stock code'):
             module.paginate('A股 季线收盘获利小于1.5%')
-    assert calls == ['1', '1', '1']
+    assert calls == ['1'] * (3 if recovers else module.INTEGRITY_ATTEMPTS)
 
 
 # ============ transient upstream failures are retried ============
