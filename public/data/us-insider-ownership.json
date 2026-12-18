@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-12-15T22:02:51.933990+00:00",
+  "generated_at": "2026-12-17T22:03:09.201610+00:00",
   "data_source": "SEC EDGAR",
   "schema_version": "us-insider-ownership-v2",
-  "shadow_status": "ok",
+  "shadow_status": "degraded",
   "coverage": {
     "stocks": {
       "requested": 13,
-      "succeeded": 13,
-      "failed": 0
+      "succeeded": 12,
+      "failed": 1
     },
     "institutions": {
       "requested": 20,
@@ -15,7 +15,14 @@
       "failed": 0
     }
   },
-  "errors": [],
+  "errors": [
+    {
+      "scope": "stock_insider",
+      "ticker": "MSTR",
+      "cik": "0001050446",
+      "error": "TimeoutError: The read operation timed out"
+    }
+  ],
   "universe": [
     "AAPL",
     "MSFT",
@@ -329,6 +336,46 @@
       "cik": "0000789019",
       "insider_transactions": [
         {
+          "owner_name": "Jolla Alice L.",
+          "owner_cik": "0001819285",
+          "title": "Chief Accounting Officer",
+          "relationship": {
+            "is_director": false,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "MSFT",
+          "code": "F",
+          "code_label": "税扣",
+          "acquired_disposed": "D",
+          "shares": "123.166",
+          "price": "428.19",
+          "date": "2026-12-15",
+          "shares_after": "80553.5486",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Coleman Amy",
+          "owner_cik": "0002062356",
+          "title": "EVP, Chief Human Resources Off",
+          "relationship": {
+            "is_director": false,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "MSFT",
+          "code": "F",
+          "code_label": "税扣",
+          "acquired_disposed": "D",
+          "shares": "35.943",
+          "price": "428.19",
+          "date": "2026-12-15",
+          "shares_after": "50351.2151",
+          "kind": "direct"
+        },
+        {
           "owner_name": "Walmsley Emma N",
           "owner_cik": "0001795429",
           "title": null,
@@ -386,46 +433,6 @@
           "price": "0",
           "date": "2026-12-10",
           "shares_after": "14801.267",
-          "kind": "derivative"
-        },
-        {
-          "owner_name": "PETERSON SANDRA E",
-          "owner_cik": "0001192752",
-          "title": null,
-          "relationship": {
-            "is_director": true,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "MSFT",
-          "code": "A",
-          "code_label": "授予",
-          "acquired_disposed": "A",
-          "shares": "59.39",
-          "price": "0",
-          "date": "2026-12-10",
-          "shares_after": "26822.117",
-          "kind": "derivative"
-        },
-        {
-          "owner_name": "Mason Mark",
-          "owner_cik": "0001487290",
-          "title": null,
-          "relationship": {
-            "is_director": true,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "MSFT",
-          "code": "A",
-          "code_label": "授予",
-          "acquired_disposed": "A",
-          "shares": "1.42",
-          "price": "0",
-          "date": "2026-12-10",
-          "shares_after": "641.743",
           "kind": "derivative"
         }
       ],
@@ -580,6 +587,66 @@
       "cik": "0001045810",
       "insider_transactions": [
         {
+          "owner_name": "Teter Timothy S.",
+          "owner_cik": "0001696841",
+          "title": "EVP, General Counsel and Sec",
+          "relationship": {
+            "is_director": false,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "NVDA",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "4629",
+          "price": "127.2796",
+          "date": "2026-12-14",
+          "shares_after": "2683494",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Teter Timothy S.",
+          "owner_cik": "0001696841",
+          "title": "EVP, General Counsel and Sec",
+          "relationship": {
+            "is_director": false,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "NVDA",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "16700",
+          "price": "128.5293",
+          "date": "2026-12-14",
+          "shares_after": "2666794",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Teter Timothy S.",
+          "owner_cik": "0001696841",
+          "title": "EVP, General Counsel and Sec",
+          "relationship": {
+            "is_director": false,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "NVDA",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "9134",
+          "price": "129.1612",
+          "date": "2026-12-14",
+          "shares_after": "2657660",
+          "kind": "direct"
+        },
+        {
           "owner_name": "GAWEL SCOTT",
           "owner_cik": "0001243821",
           "title": "Principal Accounting Officer",
@@ -717,26 +784,6 @@
           "price": "129.86",
           "date": "2026-12-09",
           "shares_after": "354393",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Teter Timothy S.",
-          "owner_cik": "0001696841",
-          "title": "EVP, General Counsel and Sec",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "NVDA",
-          "code": "F",
-          "code_label": "税扣",
-          "acquired_disposed": "D",
-          "shares": "35742",
-          "price": "129.86",
-          "date": "2026-12-09",
-          "shares_after": "322473",
           "kind": "direct"
         }
       ],
@@ -891,8 +938,8 @@
       "cik": "0001652044",
       "insider_transactions": [
         {
-          "owner_name": "Sergey Brin",
-          "owner_cik": "0001295032",
+          "owner_name": "Washington Robin L",
+          "owner_cik": "0001327145",
           "title": null,
           "relationship": {
             "is_director": false,
@@ -901,18 +948,18 @@
             "is_other": false
           },
           "symbol": "GOOGL",
-          "code": "C",
-          "code_label": "转换",
+          "code": "A",
+          "code_label": "授予",
           "acquired_disposed": "A",
-          "shares": "58220",
+          "shares": "0.4",
           "price": "0",
-          "date": "2026-11-30",
-          "shares_after": "95689",
+          "date": "2026-12-14",
+          "shares_after": "419",
           "kind": "direct"
         },
         {
-          "owner_name": "Sergey Brin",
-          "owner_cik": "0001295032",
+          "owner_name": "Washington Robin L",
+          "owner_cik": "0001327145",
           "title": null,
           "relationship": {
             "is_director": false,
@@ -921,139 +968,19 @@
             "is_other": false
           },
           "symbol": "GOOGL",
-          "code": "G",
-          "code_label": "赠予",
-          "acquired_disposed": "D",
-          "shares": "58220",
-          "price": "0",
-          "date": "2026-11-30",
-          "shares_after": "37469",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Sergey Brin",
-          "owner_cik": "0001295032",
-          "title": null,
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "GOOGL",
-          "code": "G",
-          "code_label": "赠予",
-          "acquired_disposed": "D",
-          "shares": "58220",
-          "price": "0",
-          "date": "2026-11-30",
-          "shares_after": "359101692",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Sergey Brin",
-          "owner_cik": "0001295032",
-          "title": null,
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "GOOGL",
-          "code": "C",
-          "code_label": "转换",
-          "acquired_disposed": "D",
-          "shares": "58220",
-          "price": "0",
-          "date": "2026-11-30",
-          "shares_after": "357863158",
-          "kind": "derivative"
-        },
-        {
-          "owner_name": "ARNOLD FRANCES",
-          "owner_cik": "0001665419",
-          "title": null,
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "GOOGL",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "82",
-          "price": "291.67",
-          "date": "2026-12-01",
-          "shares_after": "19075",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Schindler Philipp",
-          "owner_cik": "0001837573",
-          "title": "SVP, Chief Business Officer",
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "GOOGL",
-          "code": "C",
-          "code_label": "转换",
-          "acquired_disposed": "D",
-          "shares": "1997",
-          "price": "0",
-          "date": "2026-11-25",
-          "shares_after": "64272",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Schindler Philipp",
-          "owner_cik": "0001837573",
-          "title": "SVP, Chief Business Officer",
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "GOOGL",
-          "code": "F",
-          "code_label": "税扣",
-          "acquired_disposed": "D",
-          "shares": "2016",
-          "price": "276.58",
-          "date": "2026-11-25",
-          "shares_after": "62256",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Schindler Philipp",
-          "owner_cik": "0001837573",
-          "title": "SVP, Chief Business Officer",
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "GOOGL",
-          "code": "C",
-          "code_label": "转换",
+          "code": "A",
+          "code_label": "授予",
           "acquired_disposed": "A",
-          "shares": "1998",
+          "shares": "1",
           "price": "0",
-          "date": "2026-11-25",
-          "shares_after": "942462",
+          "date": "2026-12-14",
+          "shares_after": "781",
           "kind": "direct"
         },
         {
-          "owner_name": "Pichai Sundar",
-          "owner_cik": "0001534753",
-          "title": "Chief Executive Officer",
+          "owner_name": "Washington Robin L",
+          "owner_cik": "0001327145",
+          "title": null,
           "relationship": {
             "is_director": false,
             "is_officer": false,
@@ -1061,59 +988,19 @@
             "is_other": false
           },
           "symbol": "GOOGL",
-          "code": "C",
-          "code_label": "转换",
-          "acquired_disposed": "D",
-          "shares": "3671",
-          "price": "0",
-          "date": "2026-11-25",
-          "shares_after": "188088",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Pichai Sundar",
-          "owner_cik": "0001534753",
-          "title": "Chief Executive Officer",
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "GOOGL",
-          "code": "F",
-          "code_label": "税扣",
-          "acquired_disposed": "D",
-          "shares": "3705",
-          "price": "278.58",
-          "date": "2026-11-25",
-          "shares_after": "184384",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Pichai Sundar",
-          "owner_cik": "0001534753",
-          "title": "Chief Executive Officer",
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "GOOGL",
-          "code": "C",
-          "code_label": "转换",
+          "code": "A",
+          "code_label": "授予",
           "acquired_disposed": "A",
-          "shares": "3671",
+          "shares": "1",
           "price": "0",
-          "date": "2026-11-25",
-          "shares_after": "1682408",
+          "date": "2026-12-14",
+          "shares_after": "1308",
           "kind": "direct"
         },
         {
-          "owner_name": "WALKER JOHN KENT",
-          "owner_cik": "0001238734",
-          "title": "President, Global Affairs, CLO",
+          "owner_name": "Washington Robin L",
+          "owner_cik": "0001327145",
+          "title": null,
           "relationship": {
             "is_director": false,
             "is_officer": false,
@@ -1121,53 +1008,333 @@
             "is_other": false
           },
           "symbol": "GOOGL",
-          "code": "C",
-          "code_label": "转换",
-          "acquired_disposed": "D",
-          "shares": "1626",
-          "price": "0",
-          "date": "2026-11-25",
-          "shares_after": "49709",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "WALKER JOHN KENT",
-          "owner_cik": "0001238734",
-          "title": "President, Global Affairs, CLO",
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "GOOGL",
-          "code": "F",
-          "code_label": "税扣",
-          "acquired_disposed": "D",
-          "shares": "1641",
-          "price": "276.58",
-          "date": "2026-11-25",
-          "shares_after": "48068",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "WALKER JOHN KENT",
-          "owner_cik": "0001238734",
-          "title": "President, Global Affairs, CLO",
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "GOOGL",
-          "code": "C",
-          "code_label": "转换",
+          "code": "A",
+          "code_label": "授予",
           "acquired_disposed": "A",
-          "shares": "1626",
+          "shares": "1",
           "price": "0",
-          "date": "2026-11-25",
-          "shares_after": "25275",
+          "date": "2026-12-14",
+          "shares_after": "879",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Hennessy John L.",
+          "owner_cik": "0001198046",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "GOOGL",
+          "code": "A",
+          "code_label": "授予",
+          "acquired_disposed": "A",
+          "shares": "1",
+          "price": "0",
+          "date": "2026-12-14",
+          "shares_after": "598",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Hennessy John L.",
+          "owner_cik": "0001198046",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "GOOGL",
+          "code": "A",
+          "code_label": "授予",
+          "acquired_disposed": "A",
+          "shares": "1",
+          "price": "0",
+          "date": "2026-12-14",
+          "shares_after": "1115",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Hennessy John L.",
+          "owner_cik": "0001198046",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "GOOGL",
+          "code": "A",
+          "code_label": "授予",
+          "acquired_disposed": "A",
+          "shares": "2",
+          "price": "0",
+          "date": "2026-12-14",
+          "shares_after": "1868",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Hennessy John L.",
+          "owner_cik": "0001198046",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "GOOGL",
+          "code": "A",
+          "code_label": "授予",
+          "acquired_disposed": "A",
+          "shares": "1",
+          "price": "0",
+          "date": "2026-12-14",
+          "shares_after": "1257",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "DOERR L JOHN",
+          "owner_cik": "0001032455",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "GOOGL",
+          "code": "A",
+          "code_label": "授予",
+          "acquired_disposed": "A",
+          "shares": "0.4",
+          "price": "0",
+          "date": "2026-12-14",
+          "shares_after": "419",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "DOERR L JOHN",
+          "owner_cik": "0001032455",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "GOOGL",
+          "code": "A",
+          "code_label": "授予",
+          "acquired_disposed": "A",
+          "shares": "1",
+          "price": "0",
+          "date": "2026-12-14",
+          "shares_after": "781",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "DOERR L JOHN",
+          "owner_cik": "0001032455",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "GOOGL",
+          "code": "A",
+          "code_label": "授予",
+          "acquired_disposed": "A",
+          "shares": "1",
+          "price": "0",
+          "date": "2026-12-14",
+          "shares_after": "1308",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "DOERR L JOHN",
+          "owner_cik": "0001032455",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "GOOGL",
+          "code": "A",
+          "code_label": "授予",
+          "acquired_disposed": "A",
+          "shares": "1",
+          "price": "0",
+          "date": "2026-12-14",
+          "shares_after": "879",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Ferguson Roger W. Jr.",
+          "owner_cik": "0001487637",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "GOOGL",
+          "code": "A",
+          "code_label": "授予",
+          "acquired_disposed": "A",
+          "shares": "0.4",
+          "price": "0",
+          "date": "2026-12-14",
+          "shares_after": "419",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Ferguson Roger W. Jr.",
+          "owner_cik": "0001487637",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "GOOGL",
+          "code": "A",
+          "code_label": "授予",
+          "acquired_disposed": "A",
+          "shares": "1",
+          "price": "0",
+          "date": "2026-12-14",
+          "shares_after": "781",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Ferguson Roger W. Jr.",
+          "owner_cik": "0001487637",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "GOOGL",
+          "code": "A",
+          "code_label": "授予",
+          "acquired_disposed": "A",
+          "shares": "1",
+          "price": "0",
+          "date": "2026-12-14",
+          "shares_after": "879",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Ferguson Roger W. Jr.",
+          "owner_cik": "0001487637",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "GOOGL",
+          "code": "A",
+          "code_label": "授予",
+          "acquired_disposed": "A",
+          "shares": "1",
+          "price": "0",
+          "date": "2026-12-14",
+          "shares_after": "1308",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "CHAVEZ R. MARTIN",
+          "owner_cik": "0001157983",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "GOOGL",
+          "code": "A",
+          "code_label": "授予",
+          "acquired_disposed": "A",
+          "shares": "0.4",
+          "price": "0",
+          "date": "2026-12-14",
+          "shares_after": "419",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "CHAVEZ R. MARTIN",
+          "owner_cik": "0001157983",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "GOOGL",
+          "code": "A",
+          "code_label": "授予",
+          "acquired_disposed": "A",
+          "shares": "1",
+          "price": "0",
+          "date": "2026-12-14",
+          "shares_after": "781",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "CHAVEZ R. MARTIN",
+          "owner_cik": "0001157983",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "GOOGL",
+          "code": "A",
+          "code_label": "授予",
+          "acquired_disposed": "A",
+          "shares": "1",
+          "price": "0",
+          "date": "2026-12-14",
+          "shares_after": "1308",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "CHAVEZ R. MARTIN",
+          "owner_cik": "0001157983",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "GOOGL",
+          "code": "A",
+          "code_label": "授予",
+          "acquired_disposed": "A",
+          "shares": "1",
+          "price": "0",
+          "date": "2026-12-14",
+          "shares_after": "879",
           "kind": "direct"
         }
       ],
@@ -2635,6 +2802,86 @@
           "code_label": "卖出",
           "acquired_disposed": "D",
           "shares": "837",
+          "price": "686.82",
+          "date": "2026-12-14",
+          "shares_after": "7505",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Olivan Javier",
+          "owner_cik": "0001564475",
+          "title": "Chief Operating Officer",
+          "relationship": {
+            "is_director": false,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "META",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "82",
+          "price": "686.82",
+          "date": "2026-12-14",
+          "shares_after": "5014",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Olivan Javier",
+          "owner_cik": "0001564475",
+          "title": "Chief Operating Officer",
+          "relationship": {
+            "is_director": false,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "META",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "57",
+          "price": "686.82",
+          "date": "2026-12-14",
+          "shares_after": "491",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Olivan Javier",
+          "owner_cik": "0001564475",
+          "title": "Chief Operating Officer",
+          "relationship": {
+            "is_director": false,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "META",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "408",
+          "price": "686.82",
+          "date": "2026-12-14",
+          "shares_after": "72541",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Olivan Javier",
+          "owner_cik": "0001564475",
+          "title": "Chief Operating Officer",
+          "relationship": {
+            "is_director": false,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "META",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "837",
           "price": "638.48",
           "date": "2026-12-07",
           "shares_after": "8342",
@@ -2999,26 +3246,6 @@
           "date": "2026-11-17",
           "shares_after": "13186",
           "kind": "direct"
-        },
-        {
-          "owner_name": "Mahoney Curtis J.",
-          "owner_cik": "0002105423",
-          "title": "Chief Legal Officer",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "META",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "1559",
-          "price": "625",
-          "date": "2026-11-17",
-          "shares_after": "2796",
-          "kind": "direct"
         }
       ],
       "institutional_holders": [
@@ -3171,6 +3398,126 @@
     "TSLA": {
       "cik": "0001318605",
       "insider_transactions": [
+        {
+          "owner_name": "Zhu Xiaotong",
+          "owner_cik": "0001972928",
+          "title": "SVP",
+          "relationship": {
+            "is_director": false,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "TSLA",
+          "code": "M",
+          "code_label": "期权行权",
+          "acquired_disposed": "A",
+          "shares": "50000.00",
+          "price": "143.610",
+          "date": "2026-12-14",
+          "shares_after": "70000.00",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Zhu Xiaotong",
+          "owner_cik": "0001972928",
+          "title": "SVP",
+          "relationship": {
+            "is_director": false,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "TSLA",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "19970.00",
+          "price": "363.701",
+          "date": "2026-12-14",
+          "shares_after": "50030.00",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Zhu Xiaotong",
+          "owner_cik": "0001972928",
+          "title": "SVP",
+          "relationship": {
+            "is_director": false,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "TSLA",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "13000.00",
+          "price": "366.149",
+          "date": "2026-12-14",
+          "shares_after": "34599.75",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Zhu Xiaotong",
+          "owner_cik": "0001972928",
+          "title": "SVP",
+          "relationship": {
+            "is_director": false,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "TSLA",
+          "code": "M",
+          "code_label": "期权行权",
+          "acquired_disposed": "D",
+          "shares": "50000.00",
+          "price": "0.000",
+          "date": "2026-12-14",
+          "shares_after": "566377.00",
+          "kind": "derivative"
+        },
+        {
+          "owner_name": "DENHOLM ROBYN M",
+          "owner_cik": "0001242782",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "TSLA",
+          "code": "M",
+          "code_label": "期权行权",
+          "acquired_disposed": "A",
+          "shares": "49387",
+          "price": "125.81",
+          "date": "2026-12-11",
+          "shares_after": "134387",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "DENHOLM ROBYN M",
+          "owner_cik": "0001242782",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "TSLA",
+          "code": "M",
+          "code_label": "期权行权",
+          "acquired_disposed": "D",
+          "shares": "49387",
+          "price": "0.000",
+          "date": "2026-12-11",
+          "shares_after": "0",
+          "kind": "derivative"
+        },
         {
           "owner_name": "Taneja Vaibhav",
           "owner_cik": "0001771340",
@@ -3350,166 +3697,6 @@
           "date": "2026-06-16",
           "shares_after": "0",
           "kind": "derivative"
-        },
-        {
-          "owner_name": "Taneja Vaibhav",
-          "owner_cik": "0001771340",
-          "title": "Chief Financial Officer",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "TSLA",
-          "code": "M",
-          "code_label": "期权行权",
-          "acquired_disposed": "A",
-          "shares": "6538",
-          "price": "0.0",
-          "date": "2026-06-05",
-          "shares_after": "24644.5",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Taneja Vaibhav",
-          "owner_cik": "0001771340",
-          "title": "Chief Financial Officer",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "TSLA",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "2605.5",
-          "price": "402.197",
-          "date": "2026-06-08",
-          "shares_after": "22039",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Taneja Vaibhav",
-          "owner_cik": "0001771340",
-          "title": "Chief Financial Officer",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "TSLA",
-          "code": "M",
-          "code_label": "期权行权",
-          "acquired_disposed": "D",
-          "shares": "6538",
-          "price": "0.000",
-          "date": "2026-06-05",
-          "shares_after": "58844",
-          "kind": "derivative"
-        },
-        {
-          "owner_name": "Taneja Vaibhav",
-          "owner_cik": "0001771340",
-          "title": "Chief Financial Officer",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "TSLA",
-          "code": "M",
-          "code_label": "期权行权",
-          "acquired_disposed": "A",
-          "shares": "1000",
-          "price": "18.440",
-          "date": "2026-05-13",
-          "shares_after": "19106.5",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Taneja Vaibhav",
-          "owner_cik": "0001771340",
-          "title": "Chief Financial Officer",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "TSLA",
-          "code": "M",
-          "code_label": "期权行权",
-          "acquired_disposed": "A",
-          "shares": "2000",
-          "price": "18.220",
-          "date": "2026-05-13",
-          "shares_after": "21106.5",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Taneja Vaibhav",
-          "owner_cik": "0001771340",
-          "title": "Chief Financial Officer",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "TSLA",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "3000",
-          "price": "450",
-          "date": "2026-05-13",
-          "shares_after": "18106.5",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Taneja Vaibhav",
-          "owner_cik": "0001771340",
-          "title": "Chief Financial Officer",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "TSLA",
-          "code": "M",
-          "code_label": "期权行权",
-          "acquired_disposed": "D",
-          "shares": "1000",
-          "price": "0.000",
-          "date": "2026-05-13",
-          "shares_after": "2390",
-          "kind": "derivative"
-        },
-        {
-          "owner_name": "Taneja Vaibhav",
-          "owner_cik": "0001771340",
-          "title": "Chief Financial Officer",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "TSLA",
-          "code": "M",
-          "code_label": "期权行权",
-          "acquired_disposed": "D",
-          "shares": "2000",
-          "price": "0.000",
-          "date": "2026-05-13",
-          "shares_after": "711920",
-          "kind": "derivative"
         }
       ],
       "institutional_holders": [
@@ -3673,6 +3860,226 @@
             "is_other": false
           },
           "symbol": "AMD",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "7920",
+          "price": "410.05",
+          "date": "2026-12-15",
+          "shares_after": "2918344",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Su Lisa T",
+          "owner_cik": "0001405109",
+          "title": "Chair, President & CEO",
+          "relationship": {
+            "is_director": true,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AMD",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "32080",
+          "price": "411.08",
+          "date": "2026-12-15",
+          "shares_after": "2886264",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Norrod Forrest Eugene",
+          "owner_cik": "0001622864",
+          "title": "EVP,Networking & Systems Strat",
+          "relationship": {
+            "is_director": false,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AMD",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "480",
+          "price": "410.53",
+          "date": "2026-12-15",
+          "shares_after": "343207",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Norrod Forrest Eugene",
+          "owner_cik": "0001622864",
+          "title": "EVP,Networking & Systems Strat",
+          "relationship": {
+            "is_director": false,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AMD",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "2080",
+          "price": "411.10",
+          "date": "2026-12-15",
+          "shares_after": "341127",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Norrod Forrest Eugene",
+          "owner_cik": "0001622864",
+          "title": "EVP,Networking & Systems Strat",
+          "relationship": {
+            "is_director": false,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AMD",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "120",
+          "price": "412.80",
+          "date": "2026-12-15",
+          "shares_after": "341007",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Norrod Forrest Eugene",
+          "owner_cik": "0001622864",
+          "title": "EVP,Networking & Systems Strat",
+          "relationship": {
+            "is_director": false,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AMD",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "242",
+          "price": "413.77",
+          "date": "2026-12-15",
+          "shares_after": "340765",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Norrod Forrest Eugene",
+          "owner_cik": "0001622864",
+          "title": "EVP,Networking & Systems Strat",
+          "relationship": {
+            "is_director": false,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AMD",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "80",
+          "price": "414.72",
+          "date": "2026-12-15",
+          "shares_after": "340685",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Norrod Forrest Eugene",
+          "owner_cik": "0001622864",
+          "title": "EVP,Networking & Systems Strat",
+          "relationship": {
+            "is_director": false,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AMD",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "800",
+          "price": "416.94",
+          "date": "2026-12-15",
+          "shares_after": "339885",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Norrod Forrest Eugene",
+          "owner_cik": "0001622864",
+          "title": "EVP,Networking & Systems Strat",
+          "relationship": {
+            "is_director": false,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AMD",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "1760",
+          "price": "418.16",
+          "date": "2026-12-15",
+          "shares_after": "338125",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Norrod Forrest Eugene",
+          "owner_cik": "0001622864",
+          "title": "EVP,Networking & Systems Strat",
+          "relationship": {
+            "is_director": false,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AMD",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "4238",
+          "price": "419.27",
+          "date": "2026-12-15",
+          "shares_after": "333887",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Norrod Forrest Eugene",
+          "owner_cik": "0001622864",
+          "title": "EVP,Networking & Systems Strat",
+          "relationship": {
+            "is_director": false,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AMD",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "200",
+          "price": "419.68",
+          "date": "2026-12-15",
+          "shares_after": "333687",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Su Lisa T",
+          "owner_cik": "0001405109",
+          "title": "Chair, President & CEO",
+          "relationship": {
+            "is_director": true,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AMD",
           "code": "G",
           "code_label": "赠予",
           "acquired_disposed": "D",
@@ -3721,646 +4128,6 @@
           "date": "2026-11-17",
           "shares_after": "26723",
           "kind": "direct"
-        },
-        {
-          "owner_name": "Su Lisa T",
-          "owner_cik": "0001405109",
-          "title": "Chair, President & CEO",
-          "relationship": {
-            "is_director": true,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "880",
-          "price": "502.06",
-          "date": "2026-11-16",
-          "shares_after": "3020666",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Su Lisa T",
-          "owner_cik": "0001405109",
-          "title": "Chair, President & CEO",
-          "relationship": {
-            "is_director": true,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "31761",
-          "price": "503.41",
-          "date": "2026-11-16",
-          "shares_after": "2988905",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Su Lisa T",
-          "owner_cik": "0001405109",
-          "title": "Chair, President & CEO",
-          "relationship": {
-            "is_director": true,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "3201",
-          "price": "504.28",
-          "date": "2026-11-16",
-          "shares_after": "2985704",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Su Lisa T",
-          "owner_cik": "0001405109",
-          "title": "Chair, President & CEO",
-          "relationship": {
-            "is_director": true,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "3749",
-          "price": "505.21",
-          "date": "2026-11-16",
-          "shares_after": "2981955",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Su Lisa T",
-          "owner_cik": "0001405109",
-          "title": "Chair, President & CEO",
-          "relationship": {
-            "is_director": true,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "4361",
-          "price": "506.31",
-          "date": "2026-11-16",
-          "shares_after": "2977594",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Su Lisa T",
-          "owner_cik": "0001405109",
-          "title": "Chair, President & CEO",
-          "relationship": {
-            "is_director": true,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "2890",
-          "price": "507.28",
-          "date": "2026-11-16",
-          "shares_after": "2974704",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Su Lisa T",
-          "owner_cik": "0001405109",
-          "title": "Chair, President & CEO",
-          "relationship": {
-            "is_director": true,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "4902",
-          "price": "508.29",
-          "date": "2026-11-16",
-          "shares_after": "2969802",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Su Lisa T",
-          "owner_cik": "0001405109",
-          "title": "Chair, President & CEO",
-          "relationship": {
-            "is_director": true,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "4216",
-          "price": "509.28",
-          "date": "2026-11-16",
-          "shares_after": "2965586",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Su Lisa T",
-          "owner_cik": "0001405109",
-          "title": "Chair, President & CEO",
-          "relationship": {
-            "is_director": true,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "3622",
-          "price": "510.32",
-          "date": "2026-11-16",
-          "shares_after": "2961964",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Su Lisa T",
-          "owner_cik": "0001405109",
-          "title": "Chair, President & CEO",
-          "relationship": {
-            "is_director": true,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "2338",
-          "price": "511.16",
-          "date": "2026-11-16",
-          "shares_after": "2959626",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Su Lisa T",
-          "owner_cik": "0001405109",
-          "title": "Chair, President & CEO",
-          "relationship": {
-            "is_director": true,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "560",
-          "price": "512.30",
-          "date": "2026-11-16",
-          "shares_after": "2959066",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Su Lisa T",
-          "owner_cik": "0001405109",
-          "title": "Chair, President & CEO",
-          "relationship": {
-            "is_director": true,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "1278",
-          "price": "513.49",
-          "date": "2026-11-16",
-          "shares_after": "2957788",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Su Lisa T",
-          "owner_cik": "0001405109",
-          "title": "Chair, President & CEO",
-          "relationship": {
-            "is_director": true,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "642",
-          "price": "514.20",
-          "date": "2026-11-16",
-          "shares_after": "2957146",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Su Lisa T",
-          "owner_cik": "0001405109",
-          "title": "Chair, President & CEO",
-          "relationship": {
-            "is_director": true,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "240",
-          "price": "516.14",
-          "date": "2026-11-16",
-          "shares_after": "2956906",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Su Lisa T",
-          "owner_cik": "0001405109",
-          "title": "Chair, President & CEO",
-          "relationship": {
-            "is_director": true,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "80",
-          "price": "517.02",
-          "date": "2026-11-16",
-          "shares_after": "2956826",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Su Lisa T",
-          "owner_cik": "0001405109",
-          "title": "Chair, President & CEO",
-          "relationship": {
-            "is_director": true,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "480",
-          "price": "518.53",
-          "date": "2026-11-16",
-          "shares_after": "2956346",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Su Lisa T",
-          "owner_cik": "0001405109",
-          "title": "Chair, President & CEO",
-          "relationship": {
-            "is_director": true,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "560",
-          "price": "519.54",
-          "date": "2026-11-16",
-          "shares_after": "2955786",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Su Lisa T",
-          "owner_cik": "0001405109",
-          "title": "Chair, President & CEO",
-          "relationship": {
-            "is_director": true,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "800",
-          "price": "520.71",
-          "date": "2026-11-16",
-          "shares_after": "2954986",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Su Lisa T",
-          "owner_cik": "0001405109",
-          "title": "Chair, President & CEO",
-          "relationship": {
-            "is_director": true,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "680",
-          "price": "521.62",
-          "date": "2026-11-16",
-          "shares_after": "2954306",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Su Lisa T",
-          "owner_cik": "0001405109",
-          "title": "Chair, President & CEO",
-          "relationship": {
-            "is_director": true,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "1200",
-          "price": "522.91",
-          "date": "2026-11-16",
-          "shares_after": "2953106",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Su Lisa T",
-          "owner_cik": "0001405109",
-          "title": "Chair, President & CEO",
-          "relationship": {
-            "is_director": true,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "1040",
-          "price": "523.74",
-          "date": "2026-11-16",
-          "shares_after": "2952066",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Su Lisa T",
-          "owner_cik": "0001405109",
-          "title": "Chair, President & CEO",
-          "relationship": {
-            "is_director": true,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "440",
-          "price": "524.82",
-          "date": "2026-11-16",
-          "shares_after": "2951626",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Su Lisa T",
-          "owner_cik": "0001405109",
-          "title": "Chair, President & CEO",
-          "relationship": {
-            "is_director": true,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "80",
-          "price": "525.94",
-          "date": "2026-11-16",
-          "shares_after": "2951546",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Norrod Forrest Eugene",
-          "owner_cik": "0001622864",
-          "title": "EVP & GM DSG",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "M",
-          "code_label": "期权行权",
-          "acquired_disposed": "A",
-          "shares": "611",
-          "price": "0",
-          "date": "2026-11-15",
-          "shares_after": "353928",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Norrod Forrest Eugene",
-          "owner_cik": "0001622864",
-          "title": "EVP & GM DSG",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "F",
-          "code_label": "税扣",
-          "acquired_disposed": "D",
-          "shares": "241",
-          "price": "534.06",
-          "date": "2026-11-15",
-          "shares_after": "353687",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Norrod Forrest Eugene",
-          "owner_cik": "0001622864",
-          "title": "EVP & GM DSG",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "2400",
-          "price": "503.40",
-          "date": "2026-11-16",
-          "shares_after": "351287",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Norrod Forrest Eugene",
-          "owner_cik": "0001622864",
-          "title": "EVP & GM DSG",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "239",
-          "price": "504.41",
-          "date": "2026-11-16",
-          "shares_after": "351048",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Norrod Forrest Eugene",
-          "owner_cik": "0001622864",
-          "title": "EVP & GM DSG",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "465",
-          "price": "505.70",
-          "date": "2026-11-16",
-          "shares_after": "350583",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Norrod Forrest Eugene",
-          "owner_cik": "0001622864",
-          "title": "EVP & GM DSG",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "5974",
-          "price": "507",
-          "date": "2026-11-16",
-          "shares_after": "344609",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Norrod Forrest Eugene",
-          "owner_cik": "0001622864",
-          "title": "EVP & GM DSG",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "842",
-          "price": "507.50",
-          "date": "2026-11-16",
-          "shares_after": "343767",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Norrod Forrest Eugene",
-          "owner_cik": "0001622864",
-          "title": "EVP & GM DSG",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "80",
-          "price": "508.20",
-          "date": "2026-11-16",
-          "shares_after": "343687",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Norrod Forrest Eugene",
-          "owner_cik": "0001622864",
-          "title": "EVP & GM DSG",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AMD",
-          "code": "M",
-          "code_label": "期权行权",
-          "acquired_disposed": "D",
-          "shares": "611",
-          "price": "0",
-          "date": "2026-11-15",
-          "shares_after": "6723",
-          "kind": "derivative"
         }
       ],
       "institutional_holders": [
@@ -4505,6 +4272,686 @@
     "AVGO": {
       "cik": "0001730168",
       "insider_transactions": [
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "25271",
+          "price": "349.35",
+          "date": "2026-12-14",
+          "shares_after": "35784953",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "50182",
+          "price": "350.57",
+          "date": "2026-12-14",
+          "shares_after": "35734771",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "54983",
+          "price": "351.47",
+          "date": "2026-12-14",
+          "shares_after": "35679788",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "65157",
+          "price": "352.64",
+          "date": "2026-12-14",
+          "shares_after": "35614631",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "111993",
+          "price": "353.51",
+          "date": "2026-12-14",
+          "shares_after": "35502638",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "49040",
+          "price": "354.33",
+          "date": "2026-12-14",
+          "shares_after": "35453598",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "18298",
+          "price": "355.33",
+          "date": "2026-12-14",
+          "shares_after": "35435300",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "5970",
+          "price": "356.7",
+          "date": "2026-12-14",
+          "shares_after": "35429330",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "12252",
+          "price": "357.46",
+          "date": "2026-12-14",
+          "shares_after": "35417078",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "5097",
+          "price": "359.16",
+          "date": "2026-12-14",
+          "shares_after": "35411981",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "22250",
+          "price": "360.01",
+          "date": "2026-12-14",
+          "shares_after": "35389731",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "68020",
+          "price": "361.16",
+          "date": "2026-12-14",
+          "shares_after": "35321711",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "90693",
+          "price": "362.02",
+          "date": "2026-12-14",
+          "shares_after": "35231018",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "31767",
+          "price": "362.95",
+          "date": "2026-12-14",
+          "shares_after": "35199251",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "4926",
+          "price": "363.93",
+          "date": "2026-12-14",
+          "shares_after": "35194325",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "15285",
+          "price": "365.18",
+          "date": "2026-12-14",
+          "shares_after": "35179040",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "440",
+          "price": "365.77",
+          "date": "2026-12-14",
+          "shares_after": "35178600",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "G",
+          "code_label": "赠予",
+          "acquired_disposed": "D",
+          "shares": "75313",
+          "price": "0",
+          "date": "2026-12-14",
+          "shares_after": "35103287",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "2431",
+          "price": "349.46",
+          "date": "2026-12-14",
+          "shares_after": "29911391",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "6773",
+          "price": "350.65",
+          "date": "2026-12-14",
+          "shares_after": "29904618",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "5857",
+          "price": "351.58",
+          "date": "2026-12-14",
+          "shares_after": "29898761",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "8347",
+          "price": "352.77",
+          "date": "2026-12-14",
+          "shares_after": "29890414",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "12168",
+          "price": "353.6",
+          "date": "2026-12-14",
+          "shares_after": "29878246",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "4609",
+          "price": "354.46",
+          "date": "2026-12-14",
+          "shares_after": "29873637",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "1712",
+          "price": "355.48",
+          "date": "2026-12-14",
+          "shares_after": "29871925",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "985",
+          "price": "356.85",
+          "date": "2026-12-14",
+          "shares_after": "29870940",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "960",
+          "price": "357.6",
+          "date": "2026-12-14",
+          "shares_after": "29869980",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "563",
+          "price": "359.13",
+          "date": "2026-12-14",
+          "shares_after": "29869417",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "2781",
+          "price": "360.14",
+          "date": "2026-12-14",
+          "shares_after": "29866636",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "8661",
+          "price": "361.26",
+          "date": "2026-12-14",
+          "shares_after": "29857975",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "9318",
+          "price": "362.12",
+          "date": "2026-12-14",
+          "shares_after": "29848657",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "2662",
+          "price": "363.1",
+          "date": "2026-12-14",
+          "shares_after": "29845995",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "441",
+          "price": "364.0",
+          "date": "2026-12-14",
+          "shares_after": "29845554",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "SAMUELI HENRY",
+          "owner_cik": "0001201633",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "1914",
+          "price": "365.17",
+          "date": "2026-12-14",
+          "shares_after": "29843640",
+          "kind": "direct"
+        },
         {
           "owner_name": "SAMUELI HENRY",
           "owner_cik": "0001201633",
@@ -4863,46 +5310,6 @@
           "price": "339.27",
           "date": "2026-09-15",
           "shares_after": "48597.036",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Brazeal Mark David",
-          "owner_cik": "0001627720",
-          "title": "Chief Legal & Corp Affairs Ofc",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AVGO",
-          "code": "F",
-          "code_label": "税扣",
-          "acquired_disposed": "D",
-          "shares": "8059",
-          "price": "339.27",
-          "date": "2026-09-15",
-          "shares_after": "186930",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "DELLY GAYLA J",
-          "owner_cik": "0001218358",
-          "title": null,
-          "relationship": {
-            "is_director": true,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AVGO",
-          "code": "G",
-          "code_label": "赠予",
-          "acquired_disposed": "D",
-          "shares": "500",
-          "price": "0",
-          "date": "2026-07-10",
-          "shares_after": "30826",
           "kind": "direct"
         }
       ],
@@ -7161,348 +7568,7 @@
     },
     "MSTR": {
       "cik": "0001050446",
-      "insider_transactions": [
-        {
-          "owner_name": "Patten Jarrod M",
-          "owner_cik": "0001309191",
-          "title": null,
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "MSTR",
-          "code": "M",
-          "code_label": "期权行权",
-          "acquired_disposed": "A",
-          "shares": "950",
-          "price": "18.236",
-          "date": "2026-12-11",
-          "shares_after": "29356",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Patten Jarrod M",
-          "owner_cik": "0001309191",
-          "title": null,
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "MSTR",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "950",
-          "price": "61.355",
-          "date": "2026-12-11",
-          "shares_after": "28406",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Patten Jarrod M",
-          "owner_cik": "0001309191",
-          "title": null,
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "MSTR",
-          "code": "M",
-          "code_label": "期权行权",
-          "acquired_disposed": "D",
-          "shares": "950",
-          "price": "0",
-          "date": "2026-12-11",
-          "shares_after": "15450",
-          "kind": "derivative"
-        },
-        {
-          "owner_name": "Chow Thomas C.",
-          "owner_cik": "0001834012",
-          "title": "EVP & General Counsel",
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "MSTR",
-          "code": "M",
-          "code_label": "期权行权",
-          "acquired_disposed": "A",
-          "shares": "2943",
-          "price": "65.070",
-          "date": "2026-12-07",
-          "shares_after": "2943",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Chow Thomas C.",
-          "owner_cik": "0001834012",
-          "title": "EVP & General Counsel",
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "MSTR",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "89",
-          "price": "64.99",
-          "date": "2026-12-08",
-          "shares_after": "2854",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Chow Thomas C.",
-          "owner_cik": "0001834012",
-          "title": "EVP & General Counsel",
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "MSTR",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "817",
-          "price": "63.566",
-          "date": "2026-12-08",
-          "shares_after": "2037",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Chow Thomas C.",
-          "owner_cik": "0001834012",
-          "title": "EVP & General Counsel",
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "MSTR",
-          "code": "M",
-          "code_label": "期权行权",
-          "acquired_disposed": "A",
-          "shares": "2943",
-          "price": "0",
-          "date": "2026-12-07",
-          "shares_after": "8829",
-          "kind": "derivative"
-        },
-        {
-          "owner_name": "Patten Jarrod M",
-          "owner_cik": "0001309191",
-          "title": null,
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "MSTR",
-          "code": "M",
-          "code_label": "期权行权",
-          "acquired_disposed": "A",
-          "shares": "4750",
-          "price": "18.236",
-          "date": "2026-11-04",
-          "shares_after": "33156",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Patten Jarrod M",
-          "owner_cik": "0001309191",
-          "title": null,
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "MSTR",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "950",
-          "price": "143.000",
-          "date": "2026-11-04",
-          "shares_after": "32206",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Patten Jarrod M",
-          "owner_cik": "0001309191",
-          "title": null,
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "MSTR",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "950",
-          "price": "145.000",
-          "date": "2026-11-04",
-          "shares_after": "31256",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Patten Jarrod M",
-          "owner_cik": "0001309191",
-          "title": null,
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "MSTR",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "950",
-          "price": "137.000",
-          "date": "2026-11-04",
-          "shares_after": "30306",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Patten Jarrod M",
-          "owner_cik": "0001309191",
-          "title": null,
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "MSTR",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "950",
-          "price": "139.000",
-          "date": "2026-11-04",
-          "shares_after": "29356",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Patten Jarrod M",
-          "owner_cik": "0001309191",
-          "title": null,
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "MSTR",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "950",
-          "price": "141.000",
-          "date": "2026-11-04",
-          "shares_after": "28406",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Patten Jarrod M",
-          "owner_cik": "0001309191",
-          "title": null,
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "MSTR",
-          "code": "M",
-          "code_label": "期权行权",
-          "acquired_disposed": "D",
-          "shares": "4750",
-          "price": "0",
-          "date": "2026-11-04",
-          "shares_after": "16400",
-          "kind": "derivative"
-        },
-        {
-          "owner_name": "Patten Jarrod M",
-          "owner_cik": "0001309191",
-          "title": null,
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "MSTR",
-          "code": "M",
-          "code_label": "期权行权",
-          "acquired_disposed": "A",
-          "shares": "950",
-          "price": "18.236",
-          "date": "2026-11-03",
-          "shares_after": "29356",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Patten Jarrod M",
-          "owner_cik": "0001309191",
-          "title": null,
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "MSTR",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "950",
-          "price": "136.040",
-          "date": "2026-11-03",
-          "shares_after": "28406",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Patten Jarrod M",
-          "owner_cik": "0001309191",
-          "title": null,
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "MSTR",
-          "code": "M",
-          "code_label": "期权行权",
-          "acquired_disposed": "D",
-          "shares": "950",
-          "price": "0",
-          "date": "2026-11-03",
-          "shares_after": "21150",
-          "kind": "derivative"
-        }
-      ],
+      "insider_transactions": [],
       "institutional_holders": [
         {
           "holder_name": "Vanguard Group",
@@ -7624,7 +7690,8 @@
           "period_ending": "2026-09-30",
           "filed_at": "2026-11-16"
         }
-      ]
+      ],
+      "insider_error": "The read operation timed out"
     },
     "PLTR": {
       "cik": "0001321655",
