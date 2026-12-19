@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "public/data/us-insider-ownership.json"
 
 # Contact User-Agent is mandatory for SEC EDGAR (403 without a contact email).
-USER_AGENT = "brucelau1987 research brucelau1987@gmail.com"
+USER_AGENT = "hermes-shadow-check/1.0 (hermes@bsh.edu.pl)"
 MIN_INTERVAL = 0.12  # ~8 req/s, under SEC's 10 req/s limit
 BASE = "https://www.sec.gov"
 
@@ -29,11 +29,14 @@ UNIVERSE = [
     "COIN", "MSTR", "PLTR",
 ]
 
-# Well-known 13F-filing institutions, name -> verified CIK (checked via
-# data.sec.gov/submissions on 2026-08-22). These are the "majors" whose
+# Well-known 13F-filing institutions, name -> verified CIK (re-verified via
+# data.sec.gov/submissions on 2026-12-20). These are the "majors" whose
 # presence/absence in a stock is a meaningful ownership signal.
+# Since 2026 Vanguard Group files only 13F-NT; its holdings are reported by
+# Vanguard Capital Management and Vanguard Portfolio Management.
 INSTITUTIONS: dict[str, str] = {
-    "Vanguard Group": "0000102909",
+    "Vanguard Capital Mgmt": "0002100119",
+    "Vanguard Portfolio Mgmt": "0002100121",
     "BlackRock": "0002012383",
     "State Street": "0000093751",
     "Fidelity (FMR)": "0000315066",

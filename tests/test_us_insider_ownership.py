@@ -171,6 +171,19 @@ def test_blackrock_uses_current_13f_filer_cik():
     assert ownership_builder.INSTITUTIONS["BlackRock"] == "0002012383"
 
 
+def test_vanguard_holdings_use_current_13f_filers():
+    # Vanguard Group files only 13F-NT since 2026; holdings are reported by
+    # Vanguard Capital Management and Vanguard Portfolio Management.
+    assert "Vanguard Group" not in ownership_builder.INSTITUTIONS
+    assert ownership_builder.INSTITUTIONS["Vanguard Capital Mgmt"] == "0002100119"
+    assert ownership_builder.INSTITUTIONS["Vanguard Portfolio Mgmt"] == "0002100121"
+
+
+def test_user_agent_uses_dedicated_sec_contact():
+    assert "hermes@bsh.edu.pl" in ownership_builder.USER_AGENT
+    assert "@gmail.com" not in ownership_builder.USER_AGENT
+
+
 def test_universe_is_expected_mag7_and_themes():
     assert "NVDA" in UNIVERSE
     assert "COIN" in UNIVERSE
