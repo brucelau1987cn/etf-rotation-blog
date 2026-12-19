@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-12-17T22:03:09.201610+00:00",
+  "generated_at": "2026-12-19T15:54:42.402964+00:00",
   "data_source": "SEC EDGAR",
   "schema_version": "us-insider-ownership-v2",
-  "shadow_status": "degraded",
+  "shadow_status": "ok",
   "coverage": {
     "stocks": {
       "requested": 13,
-      "succeeded": 12,
-      "failed": 1
+      "succeeded": 13,
+      "failed": 0
     },
     "institutions": {
       "requested": 20,
@@ -15,14 +15,7 @@
       "failed": 0
     }
   },
-  "errors": [
-    {
-      "scope": "stock_insider",
-      "ticker": "MSTR",
-      "cik": "0001050446",
-      "error": "TimeoutError: The read operation timed out"
-    }
-  ],
+  "errors": [],
   "universe": [
     "AAPL",
     "MSFT",
@@ -40,7 +33,7 @@
   ],
   "institutions": {
     "Vanguard Group": "0000102909",
-    "BlackRock": "0001364742",
+    "BlackRock": "0002012383",
     "State Street": "0000093751",
     "Fidelity (FMR)": "0000315066",
     "Berkshire Hathaway": "0001067983",
@@ -64,6 +57,166 @@
     "AAPL": {
       "cik": "0000320193",
       "insider_transactions": [
+        {
+          "owner_name": "Borders Ben",
+          "owner_cik": "0002100523",
+          "title": "Principal Accounting Officer",
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AAPL",
+          "code": "M",
+          "code_label": "期权行权",
+          "acquired_disposed": "A",
+          "shares": "239",
+          "price": null,
+          "date": "2026-12-15",
+          "shares_after": "38527",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Borders Ben",
+          "owner_cik": "0002100523",
+          "title": "Principal Accounting Officer",
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AAPL",
+          "code": "F",
+          "code_label": "税扣",
+          "acquired_disposed": "D",
+          "shares": "125",
+          "price": "327.68",
+          "date": "2026-12-15",
+          "shares_after": "38402",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Borders Ben",
+          "owner_cik": "0002100523",
+          "title": "Principal Accounting Officer",
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AAPL",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "114",
+          "price": "326.64",
+          "date": "2026-12-16",
+          "shares_after": "38288",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Borders Ben",
+          "owner_cik": "0002100523",
+          "title": "Principal Accounting Officer",
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AAPL",
+          "code": "M",
+          "code_label": "期权行权",
+          "acquired_disposed": "D",
+          "shares": "239",
+          "price": null,
+          "date": "2026-12-15",
+          "shares_after": "1437",
+          "kind": "derivative"
+        },
+        {
+          "owner_name": "Newstead Jennifer",
+          "owner_cik": "0001780525",
+          "title": "SVP, GC and Government Affairs",
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AAPL",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "2398",
+          "price": "332.42",
+          "date": "2026-12-15",
+          "shares_after": "15608",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Newstead Jennifer",
+          "owner_cik": "0001780525",
+          "title": "SVP, GC and Government Affairs",
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AAPL",
+          "code": "M",
+          "code_label": "期权行权",
+          "acquired_disposed": "A",
+          "shares": "30104",
+          "price": null,
+          "date": "2026-12-15",
+          "shares_after": "45712",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Newstead Jennifer",
+          "owner_cik": "0001780525",
+          "title": "SVP, GC and Government Affairs",
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AAPL",
+          "code": "F",
+          "code_label": "税扣",
+          "acquired_disposed": "D",
+          "shares": "16216",
+          "price": "327.68",
+          "date": "2026-12-15",
+          "shares_after": "29496",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Newstead Jennifer",
+          "owner_cik": "0001780525",
+          "title": "SVP, GC and Government Affairs",
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AAPL",
+          "code": "M",
+          "code_label": "期权行权",
+          "acquired_disposed": "D",
+          "shares": "30104",
+          "price": null,
+          "date": "2026-12-15",
+          "shares_after": "150520",
+          "kind": "derivative"
+        },
         {
           "owner_name": "Newstead Jennifer",
           "owner_cik": "0001780525",
@@ -143,46 +296,6 @@
           "date": "2026-11-27",
           "shares_after": "1010919",
           "kind": "direct"
-        },
-        {
-          "owner_name": "Newstead Jennifer",
-          "owner_cik": "0001780525",
-          "title": "SVP, GC and Government Affairs",
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AAPL",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "2398",
-          "price": "347.56",
-          "date": "2026-11-24",
-          "shares_after": "22802",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Newstead Jennifer",
-          "owner_cik": "0001780525",
-          "title": "SVP, GC and Government Affairs",
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AAPL",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "2398",
-          "price": "352.77",
-          "date": "2026-11-17",
-          "shares_after": "25200",
-          "kind": "direct"
         }
       ],
       "institutional_holders": [
@@ -196,11 +309,11 @@
         },
         {
           "holder_name": "BlackRock",
-          "holder_cik": "0001364742",
-          "shares": 1055756052.0,
-          "value_usd": 222363339623,
-          "period_ending": "2024-06-30",
-          "filed_at": "2024-08-13"
+          "holder_cik": "0002012383",
+          "shares": 1158434841.0,
+          "value_usd": 385781970690,
+          "period_ending": "2026-09-30",
+          "filed_at": "2026-11-13"
         },
         {
           "holder_name": "State Street",
@@ -447,11 +560,11 @@
         },
         {
           "holder_name": "BlackRock",
-          "holder_cik": "0001364742",
-          "shares": 554281607.0,
-          "value_usd": 247736163987,
-          "period_ending": "2024-06-30",
-          "filed_at": "2024-08-13"
+          "holder_cik": "0002012383",
+          "shares": 608126881.0,
+          "value_usd": 311908277222,
+          "period_ending": "2026-09-30",
+          "filed_at": "2026-11-13"
         },
         {
           "holder_name": "State Street",
@@ -789,6 +902,14 @@
       ],
       "institutional_holders": [
         {
+          "holder_name": "BlackRock",
+          "holder_cik": "0002012383",
+          "shares": 1944804615.0,
+          "value_usd": 444154478125,
+          "period_ending": "2026-09-30",
+          "filed_at": "2026-11-13"
+        },
+        {
           "holder_name": "Vanguard Group",
           "holder_cik": "0000102909",
           "shares": 2266683275.0,
@@ -803,14 +924,6 @@
           "value_usd": 234355573846,
           "period_ending": "2026-09-30",
           "filed_at": "2026-11-12"
-        },
-        {
-          "holder_name": "BlackRock",
-          "holder_cik": "0001364742",
-          "shares": 1841354238.0,
-          "value_usd": 227480902640,
-          "period_ending": "2024-06-30",
-          "filed_at": "2024-08-13"
         },
         {
           "holder_name": "Fidelity (FMR)",
@@ -937,6 +1050,166 @@
     "GOOGL": {
       "cik": "0001652044",
       "insider_transactions": [
+        {
+          "owner_name": "ARNOLD FRANCES",
+          "owner_cik": "0001665419",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "GOOGL",
+          "code": "A",
+          "code_label": "授予",
+          "acquired_disposed": "A",
+          "shares": "0.4",
+          "price": "0",
+          "date": "2026-12-14",
+          "shares_after": "419",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "ARNOLD FRANCES",
+          "owner_cik": "0001665419",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "GOOGL",
+          "code": "A",
+          "code_label": "授予",
+          "acquired_disposed": "A",
+          "shares": "1",
+          "price": "0",
+          "date": "2026-12-14",
+          "shares_after": "781",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "ARNOLD FRANCES",
+          "owner_cik": "0001665419",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "GOOGL",
+          "code": "A",
+          "code_label": "授予",
+          "acquired_disposed": "A",
+          "shares": "1",
+          "price": "0",
+          "date": "2026-12-14",
+          "shares_after": "1308",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "ARNOLD FRANCES",
+          "owner_cik": "0001665419",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "GOOGL",
+          "code": "A",
+          "code_label": "授予",
+          "acquired_disposed": "A",
+          "shares": "1",
+          "price": "0",
+          "date": "2026-12-14",
+          "shares_after": "879",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Shriram Kavitark Ram",
+          "owner_cik": "0001295084",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "GOOGL",
+          "code": "A",
+          "code_label": "授予",
+          "acquired_disposed": "A",
+          "shares": "0.4",
+          "price": "0",
+          "date": "2026-12-14",
+          "shares_after": "419",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Shriram Kavitark Ram",
+          "owner_cik": "0001295084",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "GOOGL",
+          "code": "A",
+          "code_label": "授予",
+          "acquired_disposed": "A",
+          "shares": "1",
+          "price": "0",
+          "date": "2026-12-14",
+          "shares_after": "781",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Shriram Kavitark Ram",
+          "owner_cik": "0001295084",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "GOOGL",
+          "code": "A",
+          "code_label": "授予",
+          "acquired_disposed": "A",
+          "shares": "1",
+          "price": "0",
+          "date": "2026-12-14",
+          "shares_after": "1308",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Shriram Kavitark Ram",
+          "owner_cik": "0001295084",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "GOOGL",
+          "code": "A",
+          "code_label": "授予",
+          "acquired_disposed": "A",
+          "shares": "1",
+          "price": "0",
+          "date": "2026-12-14",
+          "shares_after": "879",
+          "kind": "direct"
+        },
         {
           "owner_name": "Washington Robin L",
           "owner_cik": "0001327145",
@@ -1176,166 +1449,6 @@
           "date": "2026-12-14",
           "shares_after": "879",
           "kind": "direct"
-        },
-        {
-          "owner_name": "Ferguson Roger W. Jr.",
-          "owner_cik": "0001487637",
-          "title": null,
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "GOOGL",
-          "code": "A",
-          "code_label": "授予",
-          "acquired_disposed": "A",
-          "shares": "0.4",
-          "price": "0",
-          "date": "2026-12-14",
-          "shares_after": "419",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Ferguson Roger W. Jr.",
-          "owner_cik": "0001487637",
-          "title": null,
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "GOOGL",
-          "code": "A",
-          "code_label": "授予",
-          "acquired_disposed": "A",
-          "shares": "1",
-          "price": "0",
-          "date": "2026-12-14",
-          "shares_after": "781",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Ferguson Roger W. Jr.",
-          "owner_cik": "0001487637",
-          "title": null,
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "GOOGL",
-          "code": "A",
-          "code_label": "授予",
-          "acquired_disposed": "A",
-          "shares": "1",
-          "price": "0",
-          "date": "2026-12-14",
-          "shares_after": "879",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Ferguson Roger W. Jr.",
-          "owner_cik": "0001487637",
-          "title": null,
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "GOOGL",
-          "code": "A",
-          "code_label": "授予",
-          "acquired_disposed": "A",
-          "shares": "1",
-          "price": "0",
-          "date": "2026-12-14",
-          "shares_after": "1308",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "CHAVEZ R. MARTIN",
-          "owner_cik": "0001157983",
-          "title": null,
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "GOOGL",
-          "code": "A",
-          "code_label": "授予",
-          "acquired_disposed": "A",
-          "shares": "0.4",
-          "price": "0",
-          "date": "2026-12-14",
-          "shares_after": "419",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "CHAVEZ R. MARTIN",
-          "owner_cik": "0001157983",
-          "title": null,
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "GOOGL",
-          "code": "A",
-          "code_label": "授予",
-          "acquired_disposed": "A",
-          "shares": "1",
-          "price": "0",
-          "date": "2026-12-14",
-          "shares_after": "781",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "CHAVEZ R. MARTIN",
-          "owner_cik": "0001157983",
-          "title": null,
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "GOOGL",
-          "code": "A",
-          "code_label": "授予",
-          "acquired_disposed": "A",
-          "shares": "1",
-          "price": "0",
-          "date": "2026-12-14",
-          "shares_after": "1308",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "CHAVEZ R. MARTIN",
-          "owner_cik": "0001157983",
-          "title": null,
-          "relationship": {
-            "is_director": false,
-            "is_officer": false,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "GOOGL",
-          "code": "A",
-          "code_label": "授予",
-          "acquired_disposed": "A",
-          "shares": "1",
-          "price": "0",
-          "date": "2026-12-14",
-          "shares_after": "879",
-          "kind": "direct"
         }
       ],
       "institutional_holders": [
@@ -1348,20 +1461,20 @@
           "filed_at": "2026-01-29"
         },
         {
+          "holder_name": "BlackRock",
+          "holder_cik": "0002012383",
+          "shares": 826789723.0,
+          "value_usd": 283253479572,
+          "period_ending": "2026-09-30",
+          "filed_at": "2026-11-13"
+        },
+        {
           "holder_name": "State Street",
           "holder_cik": "0000093751",
           "shares": 441087120.0,
           "value_usd": 149566245736,
           "period_ending": "2026-09-30",
           "filed_at": "2026-11-12"
-        },
-        {
-          "holder_name": "BlackRock",
-          "holder_cik": "0001364742",
-          "shares": 776413627.0,
-          "value_usd": 141875011591,
-          "period_ending": "2024-06-30",
-          "filed_at": "2024-08-13"
         },
         {
           "holder_name": "Fidelity (FMR)",
@@ -2648,11 +2761,11 @@
         },
         {
           "holder_name": "BlackRock",
-          "holder_cik": "0001364742",
-          "shares": 648695172.0,
-          "value_usd": 125360342023,
-          "period_ending": "2024-06-30",
-          "filed_at": "2024-08-13"
+          "holder_cik": "0002012383",
+          "shares": 749719287.0,
+          "value_usd": 186792560547,
+          "period_ending": "2026-09-30",
+          "filed_at": "2026-11-13"
         },
         {
           "holder_name": "State Street",
@@ -3259,11 +3372,11 @@
         },
         {
           "holder_name": "BlackRock",
-          "holder_cik": "0001364742",
-          "shares": 161164359.0,
-          "value_usd": 81262293039,
-          "period_ending": "2024-06-30",
-          "filed_at": "2024-08-13"
+          "holder_cik": "0002012383",
+          "shares": 173634368.0,
+          "value_usd": 125916171056,
+          "period_ending": "2026-09-30",
+          "filed_at": "2026-11-13"
         },
         {
           "holder_name": "Fidelity (FMR)",
@@ -3398,6 +3511,46 @@
     "TSLA": {
       "cik": "0001318605",
       "insider_transactions": [
+        {
+          "owner_name": "Taneja Vaibhav",
+          "owner_cik": "0001771340",
+          "title": "Chief Financial Officer",
+          "relationship": {
+            "is_director": false,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "TSLA",
+          "code": "M",
+          "code_label": "期权行权",
+          "acquired_disposed": "A",
+          "shares": "7200",
+          "price": "21.03",
+          "date": "2026-12-16",
+          "shares_after": "36812.75",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Taneja Vaibhav",
+          "owner_cik": "0001771340",
+          "title": "Chief Financial Officer",
+          "relationship": {
+            "is_director": false,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "TSLA",
+          "code": "M",
+          "code_label": "期权行权",
+          "acquired_disposed": "D",
+          "shares": "7200",
+          "price": "0.000",
+          "date": "2026-12-16",
+          "shares_after": "6660",
+          "kind": "derivative"
+        },
         {
           "owner_name": "Zhu Xiaotong",
           "owner_cik": "0001972928",
@@ -3637,66 +3790,6 @@
           "date": "2026-09-05",
           "shares_after": "52305",
           "kind": "derivative"
-        },
-        {
-          "owner_name": "Musk Elon",
-          "owner_cik": "0001494730",
-          "title": "CEO",
-          "relationship": {
-            "is_director": true,
-            "is_officer": true,
-            "is_ten_percent_owner": true,
-            "is_other": false
-          },
-          "symbol": "TSLA",
-          "code": "M",
-          "code_label": "期权行权",
-          "acquired_disposed": "A",
-          "shares": "303960630",
-          "price": "23.34",
-          "date": "2026-06-16",
-          "shares_after": "727704534",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Musk Elon",
-          "owner_cik": "0001494730",
-          "title": "CEO",
-          "relationship": {
-            "is_director": true,
-            "is_officer": true,
-            "is_ten_percent_owner": true,
-            "is_other": false
-          },
-          "symbol": "TSLA",
-          "code": "F",
-          "code_label": "税扣",
-          "acquired_disposed": "D",
-          "shares": "17531857",
-          "price": "404.66",
-          "date": "2026-06-16",
-          "shares_after": "710172677",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Musk Elon",
-          "owner_cik": "0001494730",
-          "title": "CEO",
-          "relationship": {
-            "is_director": true,
-            "is_officer": true,
-            "is_ten_percent_owner": true,
-            "is_other": false
-          },
-          "symbol": "TSLA",
-          "code": "M",
-          "code_label": "期权行权",
-          "acquired_disposed": "D",
-          "shares": "303960630",
-          "price": "0.00",
-          "date": "2026-06-16",
-          "shares_after": "0",
-          "kind": "derivative"
         }
       ],
       "institutional_holders": [
@@ -3709,20 +3802,20 @@
           "filed_at": "2026-01-29"
         },
         {
+          "holder_name": "BlackRock",
+          "holder_cik": "0002012383",
+          "shares": 214430072.0,
+          "value_usd": 76081933800,
+          "period_ending": "2026-09-30",
+          "filed_at": "2026-11-13"
+        },
+        {
           "holder_name": "State Street",
           "holder_cik": "0000093751",
           "shares": 118773869.0,
           "value_usd": 42142156460,
           "period_ending": "2026-09-30",
           "filed_at": "2026-11-12"
-        },
-        {
-          "holder_name": "BlackRock",
-          "holder_cik": "0001364742",
-          "shares": 190084412.0,
-          "value_usd": 37613903389,
-          "period_ending": "2024-06-30",
-          "filed_at": "2024-08-13"
         },
         {
           "holder_name": "Geode Capital",
@@ -4132,6 +4225,14 @@
       ],
       "institutional_holders": [
         {
+          "holder_name": "BlackRock",
+          "holder_cik": "0002012383",
+          "shares": 152491791.0,
+          "value_usd": 93288378164,
+          "period_ending": "2026-09-30",
+          "filed_at": "2026-11-13"
+        },
+        {
           "holder_name": "State Street",
           "holder_cik": "0000093751",
           "shares": 75437436.0,
@@ -4178,14 +4279,6 @@
           "value_usd": 24137521563,
           "period_ending": "2026-09-30",
           "filed_at": "2026-11-12"
-        },
-        {
-          "holder_name": "BlackRock",
-          "holder_cik": "0001364742",
-          "shares": 130939428.0,
-          "value_usd": 21239684543,
-          "period_ending": "2024-06-30",
-          "filed_at": "2024-08-13"
         },
         {
           "holder_name": "Morgan Stanley",
@@ -4272,6 +4365,46 @@
     "AVGO": {
       "cik": "0001730168",
       "insider_transactions": [
+        {
+          "owner_name": "O'Toole Amie Thuener",
+          "owner_cik": "0001738007",
+          "title": "Chief Financial Officer",
+          "relationship": {
+            "is_director": false,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "F",
+          "code_label": "税扣",
+          "acquired_disposed": "D",
+          "shares": "1550",
+          "price": "349.95",
+          "date": "2026-12-15",
+          "shares_after": "47047.036",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Brazeal Mark David",
+          "owner_cik": "0001627720",
+          "title": "Chief Legal & Corp Affairs Ofc",
+          "relationship": {
+            "is_director": false,
+            "is_officer": true,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "AVGO",
+          "code": "F",
+          "code_label": "税扣",
+          "acquired_disposed": "D",
+          "shares": "8059",
+          "price": "349.95",
+          "date": "2026-12-15",
+          "shares_after": "178871",
+          "kind": "direct"
+        },
         {
           "owner_name": "SAMUELI HENRY",
           "owner_cik": "0001201633",
@@ -5291,26 +5424,6 @@
           "date": "2026-09-23",
           "shares_after": "35810224",
           "kind": "direct"
-        },
-        {
-          "owner_name": "O'Toole Amie Thuener",
-          "owner_cik": "0001738007",
-          "title": "Chief Financial Officer",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "AVGO",
-          "code": "F",
-          "code_label": "税扣",
-          "acquired_disposed": "D",
-          "shares": "1554",
-          "price": "339.27",
-          "date": "2026-09-15",
-          "shares_after": "48597.036",
-          "kind": "direct"
         }
       ],
       "institutional_holders": [
@@ -5323,20 +5436,20 @@
           "filed_at": "2026-01-29"
         },
         {
+          "holder_name": "BlackRock",
+          "holder_cik": "0002012383",
+          "shares": 395839735.0,
+          "value_usd": 139014956330,
+          "period_ending": "2026-09-30",
+          "filed_at": "2026-11-13"
+        },
+        {
           "holder_name": "State Street",
           "holder_cik": "0000093751",
           "shares": 201032203.0,
           "value_usd": 70600499372,
           "period_ending": "2026-09-30",
           "filed_at": "2026-11-12"
-        },
-        {
-          "holder_name": "BlackRock",
-          "holder_cik": "0001364742",
-          "shares": 34200333.0,
-          "value_usd": 54909661593,
-          "period_ending": "2024-06-30",
-          "filed_at": "2024-08-13"
         },
         {
           "holder_name": "Fidelity (FMR)",
@@ -6746,6 +6859,14 @@
       ],
       "institutional_holders": [
         {
+          "holder_name": "BlackRock",
+          "holder_cik": "0002012383",
+          "shares": 104931553.0,
+          "value_usd": 111763645951,
+          "period_ending": "2026-09-30",
+          "filed_at": "2026-11-13"
+        },
+        {
           "holder_name": "State Street",
           "holder_cik": "0000093751",
           "shares": 51123227.0,
@@ -6808,14 +6929,6 @@
           "value_usd": 20882591567,
           "period_ending": "2026-09-30",
           "filed_at": "2026-11-16"
-        },
-        {
-          "holder_name": "BlackRock",
-          "holder_cik": "0001364742",
-          "shares": 92321525.0,
-          "value_usd": 12143050171,
-          "period_ending": "2024-06-30",
-          "filed_at": "2024-08-13"
         },
         {
           "holder_name": "Northern Trust",
@@ -7438,11 +7551,11 @@
         },
         {
           "holder_name": "BlackRock",
-          "holder_cik": "0001364742",
-          "shares": 22157136.0,
-          "value_usd": 2452036752,
-          "period_ending": "2024-06-30",
-          "filed_at": "2024-08-13"
+          "holder_cik": "0002012383",
+          "shares": 121962825.0,
+          "value_usd": 3182365194,
+          "period_ending": "2026-09-30",
+          "filed_at": "2026-11-13"
         },
         {
           "holder_name": "State Street",
@@ -7568,7 +7681,488 @@
     },
     "MSTR": {
       "cik": "0001050446",
-      "insider_transactions": [],
+      "insider_transactions": [
+        {
+          "owner_name": "Patten Jarrod M",
+          "owner_cik": "0001309191",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "MSTR",
+          "code": "M",
+          "code_label": "期权行权",
+          "acquired_disposed": "A",
+          "shares": "950",
+          "price": "18.236",
+          "date": "2026-12-15",
+          "shares_after": "29356",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Patten Jarrod M",
+          "owner_cik": "0001309191",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "MSTR",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "950",
+          "price": "57.045",
+          "date": "2026-12-15",
+          "shares_after": "28406",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Patten Jarrod M",
+          "owner_cik": "0001309191",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "MSTR",
+          "code": "M",
+          "code_label": "期权行权",
+          "acquired_disposed": "A",
+          "shares": "1900",
+          "price": "18.236",
+          "date": "2026-12-16",
+          "shares_after": "30306",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Patten Jarrod M",
+          "owner_cik": "0001309191",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "MSTR",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "950",
+          "price": "53.025",
+          "date": "2026-12-16",
+          "shares_after": "29356",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Patten Jarrod M",
+          "owner_cik": "0001309191",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "MSTR",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "950",
+          "price": "52.535",
+          "date": "2026-12-16",
+          "shares_after": "28406",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Patten Jarrod M",
+          "owner_cik": "0001309191",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "MSTR",
+          "code": "M",
+          "code_label": "期权行权",
+          "acquired_disposed": "D",
+          "shares": "950",
+          "price": "0",
+          "date": "2026-12-15",
+          "shares_after": "14500",
+          "kind": "derivative"
+        },
+        {
+          "owner_name": "Patten Jarrod M",
+          "owner_cik": "0001309191",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "MSTR",
+          "code": "M",
+          "code_label": "期权行权",
+          "acquired_disposed": "D",
+          "shares": "1900",
+          "price": "0",
+          "date": "2026-12-16",
+          "shares_after": "12600",
+          "kind": "derivative"
+        },
+        {
+          "owner_name": "Patten Jarrod M",
+          "owner_cik": "0001309191",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "MSTR",
+          "code": "M",
+          "code_label": "期权行权",
+          "acquired_disposed": "A",
+          "shares": "950",
+          "price": "18.236",
+          "date": "2026-12-11",
+          "shares_after": "29356",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Patten Jarrod M",
+          "owner_cik": "0001309191",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "MSTR",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "950",
+          "price": "61.355",
+          "date": "2026-12-11",
+          "shares_after": "28406",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Patten Jarrod M",
+          "owner_cik": "0001309191",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "MSTR",
+          "code": "M",
+          "code_label": "期权行权",
+          "acquired_disposed": "D",
+          "shares": "950",
+          "price": "0",
+          "date": "2026-12-11",
+          "shares_after": "15450",
+          "kind": "derivative"
+        },
+        {
+          "owner_name": "Chow Thomas C.",
+          "owner_cik": "0001834012",
+          "title": "EVP & General Counsel",
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "MSTR",
+          "code": "M",
+          "code_label": "期权行权",
+          "acquired_disposed": "A",
+          "shares": "2943",
+          "price": "65.070",
+          "date": "2026-12-07",
+          "shares_after": "2943",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Chow Thomas C.",
+          "owner_cik": "0001834012",
+          "title": "EVP & General Counsel",
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "MSTR",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "89",
+          "price": "64.99",
+          "date": "2026-12-08",
+          "shares_after": "2854",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Chow Thomas C.",
+          "owner_cik": "0001834012",
+          "title": "EVP & General Counsel",
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "MSTR",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "817",
+          "price": "63.566",
+          "date": "2026-12-08",
+          "shares_after": "2037",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Chow Thomas C.",
+          "owner_cik": "0001834012",
+          "title": "EVP & General Counsel",
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "MSTR",
+          "code": "M",
+          "code_label": "期权行权",
+          "acquired_disposed": "A",
+          "shares": "2943",
+          "price": "0",
+          "date": "2026-12-07",
+          "shares_after": "8829",
+          "kind": "derivative"
+        },
+        {
+          "owner_name": "Patten Jarrod M",
+          "owner_cik": "0001309191",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "MSTR",
+          "code": "M",
+          "code_label": "期权行权",
+          "acquired_disposed": "A",
+          "shares": "4750",
+          "price": "18.236",
+          "date": "2026-11-04",
+          "shares_after": "33156",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Patten Jarrod M",
+          "owner_cik": "0001309191",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "MSTR",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "950",
+          "price": "143.000",
+          "date": "2026-11-04",
+          "shares_after": "32206",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Patten Jarrod M",
+          "owner_cik": "0001309191",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "MSTR",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "950",
+          "price": "145.000",
+          "date": "2026-11-04",
+          "shares_after": "31256",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Patten Jarrod M",
+          "owner_cik": "0001309191",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "MSTR",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "950",
+          "price": "137.000",
+          "date": "2026-11-04",
+          "shares_after": "30306",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Patten Jarrod M",
+          "owner_cik": "0001309191",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "MSTR",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "950",
+          "price": "139.000",
+          "date": "2026-11-04",
+          "shares_after": "29356",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Patten Jarrod M",
+          "owner_cik": "0001309191",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "MSTR",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "950",
+          "price": "141.000",
+          "date": "2026-11-04",
+          "shares_after": "28406",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Patten Jarrod M",
+          "owner_cik": "0001309191",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "MSTR",
+          "code": "M",
+          "code_label": "期权行权",
+          "acquired_disposed": "D",
+          "shares": "4750",
+          "price": "0",
+          "date": "2026-11-04",
+          "shares_after": "16400",
+          "kind": "derivative"
+        },
+        {
+          "owner_name": "Patten Jarrod M",
+          "owner_cik": "0001309191",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "MSTR",
+          "code": "M",
+          "code_label": "期权行权",
+          "acquired_disposed": "A",
+          "shares": "950",
+          "price": "18.236",
+          "date": "2026-11-03",
+          "shares_after": "29356",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Patten Jarrod M",
+          "owner_cik": "0001309191",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "MSTR",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "950",
+          "price": "136.040",
+          "date": "2026-11-03",
+          "shares_after": "28406",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Patten Jarrod M",
+          "owner_cik": "0001309191",
+          "title": null,
+          "relationship": {
+            "is_director": false,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "MSTR",
+          "code": "M",
+          "code_label": "期权行权",
+          "acquired_disposed": "D",
+          "shares": "950",
+          "price": "0",
+          "date": "2026-11-03",
+          "shares_after": "21150",
+          "kind": "derivative"
+        }
+      ],
       "institutional_holders": [
         {
           "holder_name": "Vanguard Group",
@@ -7577,6 +8171,14 @@
           "value_usd": 3656355527,
           "period_ending": "2025-12-31",
           "filed_at": "2026-01-29"
+        },
+        {
+          "holder_name": "BlackRock",
+          "holder_cik": "0002012383",
+          "shares": 174638643.0,
+          "value_usd": 3335523342,
+          "period_ending": "2026-09-30",
+          "filed_at": "2026-11-13"
         },
         {
           "holder_name": "Morgan Stanley",
@@ -7690,12 +8292,151 @@
           "period_ending": "2026-09-30",
           "filed_at": "2026-11-16"
         }
-      ],
-      "insider_error": "The read operation timed out"
+      ]
     },
     "PLTR": {
       "cik": "0001321655",
       "insider_transactions": [
+        {
+          "owner_name": "Moore Alexander D.",
+          "owner_cik": "0001823952",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "PLTR",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "827",
+          "price": "176.2918",
+          "date": "2026-12-15",
+          "shares_after": "1030268",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Moore Alexander D.",
+          "owner_cik": "0001823952",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "PLTR",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "1148",
+          "price": "177.4356",
+          "date": "2026-12-15",
+          "shares_after": "1029120",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Moore Alexander D.",
+          "owner_cik": "0001823952",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "PLTR",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "3869",
+          "price": "178.3995",
+          "date": "2026-12-15",
+          "shares_after": "1025251",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Moore Alexander D.",
+          "owner_cik": "0001823952",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "PLTR",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "5932",
+          "price": "179.3385",
+          "date": "2026-12-15",
+          "shares_after": "1019319",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Moore Alexander D.",
+          "owner_cik": "0001823952",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "PLTR",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "3324",
+          "price": "180.3791",
+          "date": "2026-12-15",
+          "shares_after": "1015995",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Moore Alexander D.",
+          "owner_cik": "0001823952",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "PLTR",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "800",
+          "price": "181.415",
+          "date": "2026-12-15",
+          "shares_after": "1015195",
+          "kind": "direct"
+        },
+        {
+          "owner_name": "Moore Alexander D.",
+          "owner_cik": "0001823952",
+          "title": null,
+          "relationship": {
+            "is_director": true,
+            "is_officer": false,
+            "is_ten_percent_owner": false,
+            "is_other": false
+          },
+          "symbol": "PLTR",
+          "code": "S",
+          "code_label": "卖出",
+          "acquired_disposed": "D",
+          "shares": "100",
+          "price": "182.13",
+          "date": "2026-12-15",
+          "shares_after": "1015095",
+          "kind": "direct"
+        },
         {
           "owner_name": "Stat Lauren Elaina Friedman",
           "owner_cik": "0001840244",
@@ -8175,346 +8916,6 @@
           "date": "2026-11-23",
           "shares_after": "438556",
           "kind": "direct"
-        },
-        {
-          "owner_name": "Sankar Shyam",
-          "owner_cik": "0001824159",
-          "title": "See Remarks",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "PLTR",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "1735",
-          "price": "142.9207",
-          "date": "2026-11-20",
-          "shares_after": "855881",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Sankar Shyam",
-          "owner_cik": "0001824159",
-          "title": "See Remarks",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "PLTR",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "4354",
-          "price": "143.7137",
-          "date": "2026-11-20",
-          "shares_after": "851527",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Sankar Shyam",
-          "owner_cik": "0001824159",
-          "title": "See Remarks",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "PLTR",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "2147",
-          "price": "144.8487",
-          "date": "2026-11-20",
-          "shares_after": "849380",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Sankar Shyam",
-          "owner_cik": "0001824159",
-          "title": "See Remarks",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "PLTR",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "3880",
-          "price": "145.9835",
-          "date": "2026-11-20",
-          "shares_after": "845500",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Sankar Shyam",
-          "owner_cik": "0001824159",
-          "title": "See Remarks",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "PLTR",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "3179",
-          "price": "146.9122",
-          "date": "2026-11-20",
-          "shares_after": "842321",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Sankar Shyam",
-          "owner_cik": "0001824159",
-          "title": "See Remarks",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "PLTR",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "1771",
-          "price": "147.8727",
-          "date": "2026-11-20",
-          "shares_after": "840550",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Sankar Shyam",
-          "owner_cik": "0001824159",
-          "title": "See Remarks",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "PLTR",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "2605",
-          "price": "149.0913",
-          "date": "2026-11-20",
-          "shares_after": "837945",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Sankar Shyam",
-          "owner_cik": "0001824159",
-          "title": "See Remarks",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "PLTR",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "3537",
-          "price": "149.9579",
-          "date": "2026-11-20",
-          "shares_after": "834408",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Sankar Shyam",
-          "owner_cik": "0001824159",
-          "title": "See Remarks",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "PLTR",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "1174",
-          "price": "150.7922",
-          "date": "2026-11-20",
-          "shares_after": "833234",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Sankar Shyam",
-          "owner_cik": "0001824159",
-          "title": "See Remarks",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "PLTR",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "871",
-          "price": "151.8751",
-          "date": "2026-11-20",
-          "shares_after": "832363",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Sankar Shyam",
-          "owner_cik": "0001824159",
-          "title": "See Remarks",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "PLTR",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "742",
-          "price": "155.2619",
-          "date": "2026-11-23",
-          "shares_after": "831621",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Sankar Shyam",
-          "owner_cik": "0001824159",
-          "title": "See Remarks",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "PLTR",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "1616",
-          "price": "156.3241",
-          "date": "2026-11-23",
-          "shares_after": "830005",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Sankar Shyam",
-          "owner_cik": "0001824159",
-          "title": "See Remarks",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "PLTR",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "10863",
-          "price": "157.387",
-          "date": "2026-11-23",
-          "shares_after": "819142",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Sankar Shyam",
-          "owner_cik": "0001824159",
-          "title": "See Remarks",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "PLTR",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "15555",
-          "price": "158.1873",
-          "date": "2026-11-23",
-          "shares_after": "803587",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Sankar Shyam",
-          "owner_cik": "0001824159",
-          "title": "See Remarks",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "PLTR",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "6188",
-          "price": "159.2017",
-          "date": "2026-11-23",
-          "shares_after": "797399",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Sankar Shyam",
-          "owner_cik": "0001824159",
-          "title": "See Remarks",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "PLTR",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "1726",
-          "price": "160.1522",
-          "date": "2026-11-23",
-          "shares_after": "795673",
-          "kind": "direct"
-        },
-        {
-          "owner_name": "Sankar Shyam",
-          "owner_cik": "0001824159",
-          "title": "See Remarks",
-          "relationship": {
-            "is_director": false,
-            "is_officer": true,
-            "is_ten_percent_owner": false,
-            "is_other": false
-          },
-          "symbol": "PLTR",
-          "code": "S",
-          "code_label": "卖出",
-          "acquired_disposed": "D",
-          "shares": "412",
-          "price": "160.8975",
-          "date": "2026-11-23",
-          "shares_after": "795261",
-          "kind": "direct"
         }
       ],
       "institutional_holders": [
@@ -8525,6 +8926,14 @@
           "value_usd": 38295188421,
           "period_ending": "2025-12-31",
           "filed_at": "2026-01-29"
+        },
+        {
+          "holder_name": "BlackRock",
+          "holder_cik": "0002012383",
+          "shares": 189782108.0,
+          "value_usd": 35498743233,
+          "period_ending": "2026-09-30",
+          "filed_at": "2026-11-13"
         },
         {
           "holder_name": "State Street",
@@ -8589,14 +8998,6 @@
           "value_usd": 3988004670,
           "period_ending": "2026-09-30",
           "filed_at": "2026-11-16"
-        },
-        {
-          "holder_name": "BlackRock",
-          "holder_cik": "0001364742",
-          "shares": 119755490.0,
-          "value_usd": 3033406570,
-          "period_ending": "2024-06-30",
-          "filed_at": "2024-08-13"
         },
         {
           "holder_name": "Amundi",

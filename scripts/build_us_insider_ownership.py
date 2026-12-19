@@ -34,7 +34,7 @@ UNIVERSE = [
 # presence/absence in a stock is a meaningful ownership signal.
 INSTITUTIONS: dict[str, str] = {
     "Vanguard Group": "0000102909",
-    "BlackRock": "0001364742",
+    "BlackRock": "0002012383",
     "State Street": "0000093751",
     "Fidelity (FMR)": "0000315066",
     "Berkshire Hathaway": "0001067983",

@@ -165,6 +165,12 @@ def test_code_label_covers_buy_and_sell():
     assert CODE_LABEL["M"] == "期权行权"
 
 
+def test_blackrock_uses_current_13f_filer_cik():
+    # BlackRock, Inc. files 13F-HR under 0002012383 since 2026; the legacy
+    # 0001364742 CIK's latest 13F-HR is the 2024-06-30 period.
+    assert ownership_builder.INSTITUTIONS["BlackRock"] == "0002012383"
+
+
 def test_universe_is_expected_mag7_and_themes():
     assert "NVDA" in UNIVERSE
     assert "COIN" in UNIVERSE
