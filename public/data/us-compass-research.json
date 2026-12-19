@@ -1,8 +1,466 @@
 {
   "schema_version": "us-compass-research-v2",
-  "updated_at": "2026-12-12T01:01:53.803312+00:00",
-  "latest_week": "2026-W50",
+  "updated_at": "2026-12-19T01:00:29.106855+00:00",
+  "latest_week": "2026-W51",
   "reports": [
+    {
+      "schema_version": "us-compass-research-v2",
+      "week_key": "2026-W51",
+      "trade_date": "2026-12-18",
+      "generated_at": "2026-12-19T01:00:29.106855+00:00",
+      "model_fingerprint": {
+        "model_version": "US ETF Garden v3 · Flower Signals",
+        "universe_count": 74,
+        "symbols_sha256": "9daa451e79ff959692f7bae4788f159da2e709f87359ed3742dd2049aa3fd88a",
+        "config_sha256": "e75386939571c0419b00a6248d2d2515d340d3e27acc3bcb17b485b9e8aae86b",
+        "execution_basis": "T close signal; T+1 open execution; next-open rebalance",
+        "one_way_cost": 0.001,
+        "initial_capital": 20000.0,
+        "horizons": [
+          1,
+          5,
+          20
+        ],
+        "exposure_mapping": {
+          "values": {
+            "偏强": 1.0,
+            "震荡": 0.5,
+            "防御": 0.0
+          },
+          "default": 0.5
+        }
+      },
+      "health_summary": {
+        "status": "MIXED",
+        "score": 0.5238095238095238,
+        "reasons": [
+          "T+5 reached the 20-observation research gate; status is MIXED"
+        ],
+        "model_date": "2026-12-18",
+        "generated_at": "2026-12-19T01:00:24.740818Z"
+      },
+      "sample_maturity": {
+        "status": "MIXED",
+        "observations": 107,
+        "minimum_observations": 20,
+        "mature": true,
+        "reasons": [
+          "T+5 reached the 20-observation research gate; status is MIXED"
+        ]
+      },
+      "walk_forward_summary": {
+        "status": "MIXED",
+        "windows": 22,
+        "evaluated_windows": 21,
+        "positive_windows": 11,
+        "positive_slice_rate": 0.5238095238095238,
+        "score": 0.5238095238095238,
+        "reasons": [
+          "11 of 21 evaluated T+5 slices have positive mean RankIC"
+        ]
+      },
+      "shadow_health_summary": {
+        "status": "FRAGILE",
+        "observations": 110,
+        "return": -0.023161980139594363,
+        "max_drawdown": 0.08112083065613274,
+        "score": 0.321047524825507,
+        "reasons": [
+          "fusion shadow performance rated from persisted net returns"
+        ],
+        "portfolios": {
+          "benchmark": {
+            "total_return": -0.048134891123625456,
+            "max_drawdown": 0.11156059295771581,
+            "annualized_volatility": 0.15630918527654045,
+            "positive_period_rate": 0.4818181818181818,
+            "excess_return_vs_benchmark": 0.0
+          },
+          "timing": {
+            "total_return": -0.08506890600430794,
+            "max_drawdown": 0.09084399977675495,
+            "annualized_volatility": 0.060257386028520675,
+            "positive_period_rate": 0.18181818181818182,
+            "excess_return_vs_benchmark": -0.036934014880682486
+          },
+          "rotation": {
+            "total_return": 0.011018777170979543,
+            "max_drawdown": 0.16455982798351354,
+            "annualized_volatility": 0.3674752231528388,
+            "positive_period_rate": 0.4818181818181818,
+            "excess_return_vs_benchmark": 0.059153668294605
+          },
+          "fusion": {
+            "total_return": -0.023161980139594363,
+            "max_drawdown": 0.08112083065613274,
+            "annualized_volatility": 0.1985222843418498,
+            "positive_period_rate": 0.2,
+            "excess_return_vs_benchmark": 0.024972910984031094
+          }
+        }
+      },
+      "cost_sensitivity_summary": {
+        "status": "UNAVAILABLE",
+        "baseline_cost": 0.001,
+        "observations": 110,
+        "break_even_cost": null,
+        "score": null,
+        "reasons": [
+          "turnover history unavailable; exact cost scenarios require persisted turnover"
+        ],
+        "scenarios": [
+          {
+            "one_way_cost": 0,
+            "value": null,
+            "annualized_return": null,
+            "max_drawdown": null
+          },
+          {
+            "one_way_cost": 0.0005,
+            "value": null,
+            "annualized_return": null,
+            "max_drawdown": null
+          },
+          {
+            "one_way_cost": 0.001,
+            "value": null,
+            "annualized_return": null,
+            "max_drawdown": null
+          },
+          {
+            "one_way_cost": 0.002,
+            "value": null,
+            "annualized_return": null,
+            "max_drawdown": null
+          },
+          {
+            "one_way_cost": 0.003,
+            "value": null,
+            "annualized_return": null,
+            "max_drawdown": null
+          }
+        ]
+      },
+      "data_quality": {
+        "status": "HEALTHY",
+        "reasons": [
+          "T+5 reached the 20-observation research gate; status is MIXED",
+          "turnover history unavailable; exact cost scenarios require persisted turnover"
+        ],
+        "health_model_date": "2026-12-18",
+        "pool_model_date": "2026-12-18",
+        "fingerprint_consistent": true,
+        "production_change_allowed": false
+      },
+      "signal_validation": {
+        "model_version": "US ETF Garden v3 · Flower Signals",
+        "production_change_allowed": false,
+        "horizons": [
+          {
+            "label": "D1",
+            "horizon": "t1",
+            "status": "EVALUATED",
+            "observations": 111,
+            "mean_return": 0.0010520990990990993,
+            "benchmark_return": -0.0002376216216216216,
+            "excess_return": 0.001289720721,
+            "mfe": null,
+            "mae": null,
+            "unavailable_reasons": [
+              "MFE/MAE UNAVAILABLE：持久化快照缺少信号窗口内逐日高低价路径"
+            ]
+          },
+          {
+            "label": "5D",
+            "horizon": "t5",
+            "status": "EVALUATED",
+            "observations": 107,
+            "mean_return": 0.0014237289719626171,
+            "benchmark_return": -0.002748411214953271,
+            "excess_return": 0.004172140187,
+            "mfe": null,
+            "mae": null,
+            "unavailable_reasons": [
+              "MFE/MAE UNAVAILABLE：持久化快照缺少信号窗口内逐日高低价路径"
+            ]
+          },
+          {
+            "label": "20D",
+            "horizon": "t20",
+            "status": "EVALUATED",
+            "observations": 92,
+            "mean_return": 0.020887565217391303,
+            "benchmark_return": -0.009214402173913044,
+            "excess_return": 0.030101967391,
+            "mfe": null,
+            "mae": null,
+            "unavailable_reasons": [
+              "MFE/MAE UNAVAILABLE：持久化快照缺少信号窗口内逐日高低价路径"
+            ]
+          },
+          {
+            "label": "60D",
+            "horizon": "t60",
+            "status": "UNAVAILABLE",
+            "observations": 0,
+            "mean_return": null,
+            "benchmark_return": null,
+            "excess_return": null,
+            "mfe": null,
+            "mae": null,
+            "unavailable_reasons": [
+              "60D UNAVAILABLE：当前模型指纹仅声明1D、5D、20D周期"
+            ]
+          }
+        ]
+      },
+      "rotation_research_summary": {
+        "status": "PREFERRED_REACHED",
+        "signal": "RISK_ON_OBSERVATION",
+        "model_date": "2026-12-18",
+        "production_change_allowed": false,
+        "production_weights_changed": false,
+        "coverage": {
+          "requested": 74,
+          "evaluated": 74,
+          "unavailable": 0
+        },
+        "observation_gate": {
+          "minimum_completed_days": 10,
+          "preferred_completed_days": 20,
+          "completed_days": 87,
+          "status": "PREFERRED_REACHED"
+        },
+        "selection": [
+          {
+            "symbol": "HACK",
+            "theme": "网络安全",
+            "return_21d": 0.24824411,
+            "return_63d": 0.21393714,
+            "rotation_score": 0.23354112
+          },
+          {
+            "symbol": "IBB",
+            "theme": "生物科技",
+            "return_21d": 0.07539446,
+            "return_63d": 0.06620611,
+            "rotation_score": 0.07145659
+          },
+          {
+            "symbol": "INDA",
+            "theme": "印度",
+            "return_21d": 0.02837153,
+            "return_63d": 0.09113398,
+            "rotation_score": 0.05526973
+          },
+          {
+            "symbol": "UUP",
+            "theme": "美元",
+            "return_21d": 0.02937201,
+            "return_63d": 0.07057585,
+            "rotation_score": 0.0470308
+          },
+          {
+            "symbol": "XLC",
+            "theme": "通信",
+            "return_21d": 0.0796552,
+            "return_63d": -0.00662311,
+            "rotation_score": 0.04267878
+          },
+          {
+            "symbol": "ITA",
+            "theme": "国防",
+            "return_21d": 0.05709522,
+            "return_63d": 0.01811554,
+            "rotation_score": 0.04038964
+          },
+          {
+            "symbol": "IGV",
+            "theme": "软件",
+            "return_21d": 0.07726426,
+            "return_63d": -0.025203,
+            "rotation_score": 0.03334972
+          },
+          {
+            "symbol": "SKYY",
+            "theme": "云计算",
+            "return_21d": 0.09103919,
+            "return_63d": -0.04815413,
+            "rotation_score": 0.03138491
+          },
+          {
+            "symbol": "IHI",
+            "theme": "医疗器械",
+            "return_21d": -0.01223077,
+            "return_63d": 0.08169759,
+            "rotation_score": 0.02802424
+          },
+          {
+            "symbol": "XLRE",
+            "theme": "房地产",
+            "return_21d": 0.01558919,
+            "return_63d": 0.04015025,
+            "rotation_score": 0.02611536
+          }
+        ],
+        "reason": null
+      },
+      "verdict": "达到月度评估门槛",
+      "snapshot_count": 112,
+      "metrics": {
+        "t1": {
+          "observations": 111,
+          "rank_ic_pct": -1.72,
+          "positive_rate_pct": 51.35,
+          "deviation_pct": 32.94,
+          "random_reference_pct": 33.33,
+          "deviation_vs_random_pp": -0.39
+        },
+        "t5": {
+          "observations": 107,
+          "rank_ic_pct": 3.47,
+          "positive_rate_pct": 55.14,
+          "deviation_pct": 32.03,
+          "random_reference_pct": 33.33,
+          "deviation_vs_random_pp": -1.3
+        },
+        "t20": {
+          "observations": 92,
+          "rank_ic_pct": 6.61,
+          "positive_rate_pct": 57.61,
+          "deviation_pct": 31.44,
+          "random_reference_pct": 33.33,
+          "deviation_vs_random_pp": -1.89
+        }
+      },
+      "portfolios": {
+        "benchmark": {
+          "total_return_pct": -4.81,
+          "max_drawdown_pct": -11.16,
+          "equity": 19037.34
+        },
+        "timing": {
+          "total_return_pct": -8.51,
+          "max_drawdown_pct": -9.08,
+          "equity": 18298.6
+        },
+        "rotation": {
+          "total_return_pct": 1.1,
+          "max_drawdown_pct": -16.46,
+          "equity": 20220.36
+        },
+        "fusion": {
+          "total_return_pct": -2.32,
+          "max_drawdown_pct": -8.11,
+          "equity": 19536.73
+        }
+      },
+      "attribution": {
+        "timing_pp": -3.69,
+        "rotation_pp": 5.92,
+        "interaction_pp": 0.28,
+        "fusion_vs_benchmark_pp": 2.5
+      },
+      "risk_budget": {
+        "current_exposure_pct": 50.0,
+        "regime": "震荡",
+        "allocation": "30%-50%",
+        "allowed_budgets_pct": [
+          0,
+          50,
+          100
+        ]
+      },
+      "top10": [
+        {
+          "symbol": "CIBR",
+          "theme": "网络安全",
+          "trend_score": 100,
+          "risk_score": 57.9,
+          "state": "回踩候选"
+        },
+        {
+          "symbol": "XSD",
+          "theme": "半导体",
+          "trend_score": 95.3,
+          "risk_score": 100,
+          "state": "观察"
+        },
+        {
+          "symbol": "SKYY",
+          "theme": "云计算",
+          "trend_score": 93.3,
+          "risk_score": 48.4,
+          "state": "回踩候选"
+        },
+        {
+          "symbol": "QTUM",
+          "theme": "量子计算",
+          "trend_score": 91.4,
+          "risk_score": 59.5,
+          "state": "回踩候选"
+        },
+        {
+          "symbol": "FDN",
+          "theme": "互联网",
+          "trend_score": 89.2,
+          "risk_score": 31.2,
+          "state": "可持有"
+        },
+        {
+          "symbol": "ARKK",
+          "theme": "创新成长",
+          "trend_score": 88.6,
+          "risk_score": 59.9,
+          "state": "回踩候选"
+        },
+        {
+          "symbol": "IGV",
+          "theme": "软件",
+          "trend_score": 88.2,
+          "risk_score": 37.8,
+          "state": "回踩候选"
+        },
+        {
+          "symbol": "XLC",
+          "theme": "通信",
+          "trend_score": 83.8,
+          "risk_score": 22.8,
+          "state": "可持有"
+        },
+        {
+          "symbol": "IBB",
+          "theme": "生物科技",
+          "trend_score": 81.0,
+          "risk_score": 22.0,
+          "state": "可持有"
+        },
+        {
+          "symbol": "XAR",
+          "theme": "国防",
+          "trend_score": 79.8,
+          "risk_score": 23.9,
+          "state": "可持有"
+        }
+      ],
+      "iwencai": {
+        "status": "ok",
+        "source": "同花顺问财",
+        "summary": "问财查询“美股 网络安全 半导体 云计算 量子计算 互联网 近20日涨幅、成交额、行业，按涨幅排序”，返回5条候选；前列样本：阿卡迈、Okta、Cloudflare、威瑞信、金山云。"
+      },
+      "execution_basis": {
+        "signal": "T日收盘生成",
+        "execution": "T+1开盘执行",
+        "rebalance": "次日开盘再平衡",
+        "one_way_cost_pct": 0.1
+      },
+      "production_change_allowed": false,
+      "observations": [
+        "T+5样本已达到月度评估门槛，生产调整仍需人工授权。",
+        "继续观察T+20稳定性。",
+        "周报仅记录研究证据，不自动修改权重或仓位阈值。"
+      ]
+    },
     {
       "schema_version": "us-compass-research-v2",
       "week_key": "2026-W50",
