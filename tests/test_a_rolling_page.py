@@ -352,13 +352,13 @@ def test_futures_rolling_page_sits_between_a_and_hk():
     silver_chip = futures_chip["chips"]["SI=F"]
     assert silver_chip["status"] == "proxy"
     assert silver_chip["proxy_symbol"] == "SLV.P"
-    assert silver_chip["as_of"] == "2026-08-17"
-    assert silver_chip["previous_as_of"] == "2026-08-14"
+    assert silver_chip["as_of"] == "2026-12-18"
+    assert silver_chip["previous_as_of"] == "2026-12-17"
     assert silver_chip["currency"] == "USD"
-    assert silver_chip["profit_ratio"] == 20.67
-    assert silver_chip["concentration90"] == 21.429
-    assert silver_chip["avg_cost"] == 67.419
-    assert silver_chip["profit_ratio_change_pp"] == 4.098
+    assert silver_chip["profit_ratio"] == 9.383
+    assert silver_chip["concentration90"] == 24.311
+    assert silver_chip["avg_cost"] == 51.832
+    assert silver_chip["profit_ratio_change_pp"] == -4.825
     assert "不代表SI=F期货原生筹码" in silver_chip["source_note"]
     assert "FUTURES_INSTRUMENTS" in app
     assert "querySymbol: 'hf_XAG'" in app
