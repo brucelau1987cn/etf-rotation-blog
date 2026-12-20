@@ -699,28 +699,148 @@ def test_each_maintenance_slot_refreshes_event_briefing(monkeypatch):
 
 
 def test_warehouse_fetch_passes_explicit_trade_date_to_exchange_clients(monkeypatch, tmp_path):
-    import pandas as pd
-
     calls = []
     gfex = {
-        "LC": pd.DataFrame({"昨日仓单量": [10], "今日仓单量": [12], "增减": [2]}),
-        "PS": pd.DataFrame({"昨日仓单量": [20], "今日仓单量": [21], "增减": [1]}),
-        "SI": pd.DataFrame({"昨日仓单量": [30], "今日仓单量": [29], "增减": [-1]}),
+        "LC": {"today": 12.0, "previous": 10.0, "change": 2.0},
+        "PS": {"today": 21.0, "previous": 20.0, "change": 1.0},
+        "SI": {"today": 29.0, "previous": 30.0, "change": -1.0},
     }
 
-    class FakeAk:
-        @staticmethod
-        def futures_gfex_warehouse_receipt(date):
-            calls.append(("gfex", date))
-            return gfex
+    def fake_gfex(day):
+        calls.append(("gfex", day))
+        return gfex
 
+    class FakeAk:
         @staticmethod
         def futures_shfe_warehouse_receipt(date):
             calls.append(("shfe", date))
             return {}
 
+    monkeypatch.setattr(data, "fetch_gfex_warehouse_receipt", fake_gfex)
     monkeypatch.setitem(__import__("sys").modules, "akshare", FakeAk)
     monkeypatch.setattr(data, "DB_PATH", tmp_path / "futures.db")
     result = data.fetch_warehouse_receipts("20260730")
     assert calls == [("gfex", "20260730"), ("shfe", "20260730")]
     assert result["rows"] == 3
+    with data.connect(tmp_path / "futures.db") as db:
+        rows = {
+            row["code"]: (row["trade_date"], row["receipt"], row["change_value"])
+            for row in db.execute(
+                "SELECT code,trade_date,receipt,change_value FROM warehouse_receipts "
+                "WHERE source='gfex-official' AND trade_date='2026-07-30'"
+            )
+        }
+    assert rows["LC"] == ("2026-07-30", 12.0, 2.0)
+    assert rows["SI"] == ("2026-07-30", 29.0, -1.0)
+
+
+class _FakeResponse:
+    def __init__(self, payload):
+        self._payload = payload
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def read(self):
+        return json.dumps(self._payload).encode("utf-8")
+
+
+def _gfex_rows():
+    return [
+        {"varietyOrder": "", "variety": "总计", "whAbbr": "", "lastWbillQty": 100, "wbillQty": 90, "diff": -10},
+        {"varietyOrder": "lc", "variety": "碳酸锂", "whAbbr": "仓库A", "lastWbillQty": 10, "wbillQty": 12, "diff": 2},
+        {"varietyOrder": "lc", "variety": "碳酸锂", "whAbbr": "仓库B", "lastWbillQty": 5, "wbillQty": 4, "diff": -1},
+        {"varietyOrder": "lc", "variety": "碳酸锂小计", "whAbbr": "", "lastWbillQty": 15, "wbillQty": 16, "diff": 1},
+        {"varietyOrder": "ps", "variety": "多晶硅", "whAbbr": "仓库C", "lastWbillQty": 20, "wbillQty": 20, "diff": 0},
+        {"varietyOrder": "ps", "variety": "多晶硅小计", "whAbbr": "", "lastWbillQty": 20, "wbillQty": 20, "diff": 0},
+        {"varietyOrder": "si", "variety": "工业硅", "whAbbr": "仓库D", "lastWbillQty": 30, "wbillQty": 29, "diff": -1},
+        {"varietyOrder": "si", "variety": "工业硅小计", "whAbbr": "", "lastWbillQty": 30, "wbillQty": 29, "diff": -1},
+    ]
+
+
+def test_gfex_receipt_parser_sums_warehouse_rows_and_checks_subtotal(monkeypatch):
+    payload = {"code": "0", "data": _gfex_rows()}
+    captured = {}
+
+    def fake_urlopen(request, timeout=30):
+        captured["body"] = request.data.decode("utf-8")
+        return _FakeResponse(payload)
+
+    monkeypatch.setattr(data.urllib.request, "urlopen", fake_urlopen)
+    result = data.fetch_gfex_warehouse_receipt("20261218")
+    assert "gen_date=20261218" in captured["body"]
+    assert result["LC"] == {"today": 16.0, "previous": 15.0, "change": 1.0}
+    assert result["PS"] == {"today": 20.0, "previous": 20.0, "change": 0.0}
+    assert result["SI"] == {"today": 29.0, "previous": 30.0, "change": -1.0}
+
+    payload["data"][3]["wbillQty"] = 99
+    with pytest.raises(RuntimeError, match="subtotal mismatch"):
+        data.fetch_gfex_warehouse_receipt("20261218")
+
+    payload["data"] = _gfex_rows()
+    payload["data"][3]["lastWbillQty"] = 99
+    with pytest.raises(RuntimeError, match="subtotal mismatch"):
+        data.fetch_gfex_warehouse_receipt("20261218")
+
+    payload["data"] = [row for row in _gfex_rows() if row["variety"] != "多晶硅小计"]
+    with pytest.raises(RuntimeError, match="subtotal row is missing"):
+        data.fetch_gfex_warehouse_receipt("20261218")
+
+    payload["data"] = [row for row in _gfex_rows() if row["varietyOrder"] != "si"]
+    with pytest.raises(RuntimeError, match="no warehouse rows for SI"):
+        data.fetch_gfex_warehouse_receipt("20261218")
+
+    payload["data"] = _gfex_rows()
+    payload["data"][1]["wbillQty"] = ""
+    with pytest.raises(RuntimeError, match="non-numeric"):
+        data.fetch_gfex_warehouse_receipt("20261218")
+
+
+def test_gfex_store_drops_legacy_rows_and_isolates_per_variety_errors(monkeypatch, tmp_path):
+    monkeypatch.setattr(data, "DB_PATH", tmp_path / "futures.db")
+    with data.connect(tmp_path / "futures.db") as db:
+        db.execute(
+            "INSERT INTO warehouse_receipts(code,trade_date,receipt,change_value,source,fetched_at) VALUES(?,?,?,?,?,?)",
+            ("LC", "2026-07-30", 12.0, 2.0, "gfex-akshare", "2026-07-30T16:00:00+08:00"),
+        )
+        errors = []
+        gfex = {
+            "LC": {"today": 16.0, "previous": 15.0, "change": 1.0},
+            "PS": {"today": 21.0},  # malformed entry: missing previous/change
+            "SI": {"today": 29.0, "previous": 30.0, "change": -1.0},
+        }
+        stored = data.store_gfex_receipts(db, gfex, __import__("datetime").date(2026, 12, 18), errors)
+        db.commit()
+        assert stored == 2
+        assert errors and "PS" in errors[0]
+        legacy = db.execute("SELECT count(*) FROM warehouse_receipts WHERE source='gfex-akshare'").fetchone()[0]
+        assert legacy == 0
+        latest = {
+            row["code"]: (row["trade_date"], row["receipt"], row["change_value"])
+            for row in db.execute("SELECT code,trade_date,receipt,change_value FROM warehouse_receipts WHERE trade_date='2026-12-18'")
+        }
+        assert latest == {"LC": ("2026-12-18", 16.0, 1.0), "SI": ("2026-12-18", 29.0, -1.0)}
+        prev = db.execute(
+            "SELECT trade_date,receipt,change_value FROM warehouse_receipts WHERE code='LC' AND trade_date='2026-12-17'"
+        ).fetchone()
+        assert tuple(prev) == ("2026-12-17", 15.0, None)
+
+
+def test_warehouse_fetch_records_gfex_failure_and_keeps_shfe_path(monkeypatch, tmp_path):
+    def failing_gfex(day):
+        raise RuntimeError("gfex down")
+
+    class FakeAk:
+        @staticmethod
+        def futures_shfe_warehouse_receipt(date):
+            return {}
+
+    monkeypatch.setattr(data, "fetch_gfex_warehouse_receipt", failing_gfex)
+    monkeypatch.setitem(__import__("sys").modules, "akshare", FakeAk)
+    monkeypatch.setattr(data, "DB_PATH", tmp_path / "futures.db")
+    result = data.fetch_warehouse_receipts("20260730")
+    assert result["rows"] == 0
+    assert any("gfex down" in message for message in result["errors"])

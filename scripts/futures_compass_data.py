@@ -9,7 +9,9 @@ import sqlite3
 import subprocess
 import tempfile
 import time
-from datetime import datetime, timedelta
+import urllib.parse
+import urllib.request
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -287,7 +289,8 @@ def atomic_json(path: Path, payload: dict[str, Any]) -> None:
             os.unlink(temporary)
 
 
-def connect(path: Path = DB_PATH) -> sqlite3.Connection:
+def connect(path: Path | None = None) -> sqlite3.Connection:
+    path = path or DB_PATH
     path.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(path, timeout=30)
     db.row_factory = sqlite3.Row
@@ -583,9 +586,109 @@ def run_iwencai_review(slot: str) -> dict[str, Any]:
     }
 
 
+GFEX_RECEIPT_URL = "http://www.gfex.com.cn/u/interfacesWebTdWbillWeeklyQuotes/loadList"
+GFEX_RECEIPT_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+GFEX_CODES = ("LC", "PS", "SI")
+
+
+def fetch_gfex_warehouse_receipt(day: str) -> dict[str, dict[str, float]]:
+    """Fetch GFEX daily warehouse receipts straight from the exchange endpoint.
+
+    AkShare's ``futures_gfex_warehouse_receipt`` still expects a ``whType`` /
+    ``增减`` column layout the exchange retired, so every date raises
+    KeyError and the GFEX rows froze at the last good report. The exchange
+    endpoint answers with per-warehouse rows (``varietyOrder`` /
+    ``lastWbillQty`` / ``wbillQty`` / ``diff``) plus one ``小计`` subtotal row
+    per variety; sum the warehouse rows and cross-check both totals against
+    the subtotal. Missing varieties, non-numeric cells or a subtotal mismatch
+    fail closed so a drifted payload is never written as zero.
+    """
+    request = urllib.request.Request(
+        GFEX_RECEIPT_URL,
+        data=urllib.parse.urlencode({"gen_date": day}).encode("utf-8"),
+        headers={"User-Agent": GFEX_RECEIPT_UA},
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        payload = json.load(response)
+    rows = payload.get("data") or []
+    result: dict[str, dict[str, float]] = {}
+    for code in GFEX_CODES:
+        matching = [row for row in rows if str(row.get("varietyOrder") or "").lower() == code.lower()]
+        detail = [row for row in matching if str(row.get("whAbbr") or "").strip()]
+        if not detail:
+            raise RuntimeError(f"gfex {day} has no warehouse rows for {code}")
+        today_values = [number(row.get("wbillQty")) for row in detail]
+        previous_values = [number(row.get("lastWbillQty")) for row in detail]
+        if any(value is None for value in today_values) or any(value is None for value in previous_values):
+            raise RuntimeError(f"gfex {day} {code} has non-numeric warehouse quantities")
+        today = sum(value or 0.0 for value in today_values)
+        previous = sum(value or 0.0 for value in previous_values)
+        subtotal = next((row for row in matching if not str(row.get("whAbbr") or "").strip()), None)
+        if subtotal is None:
+            raise RuntimeError(f"gfex {day} {code} subtotal row is missing")
+        subtotal_today = number(subtotal.get("wbillQty"))
+        subtotal_previous = number(subtotal.get("lastWbillQty"))
+        if subtotal_today is None or subtotal_previous is None:
+            raise RuntimeError(f"gfex {day} {code} subtotal is non-numeric")
+        if abs(subtotal_today - today) > 0.001 or abs(subtotal_previous - previous) > 0.001:
+            raise RuntimeError(
+                f"gfex {day} {code} subtotal mismatch: rows={today}/{previous}, subtotal={subtotal_today}/{subtotal_previous}"
+            )
+        result[code] = {"today": today, "previous": previous, "change": today - previous}
+    return result
+
+
+def store_gfex_receipts(
+    db: sqlite3.Connection,
+    gfex: dict[str, dict[str, float]],
+    gfex_day: date,
+    errors: list[str] | None = None,
+) -> int:
+    """Persist one GFEX report day (today's row plus the previous report row).
+
+    Per-variety write failures are appended to ``errors`` (when given) so the
+    caller keeps writing SHFE rows and the audit trail; ``errors=None`` re-raises.
+    """
+    stored = 0
+    for code in GFEX_CODES:
+        try:
+            totals = gfex.get(code)
+            if not totals:
+                continue
+            receipt = totals["today"]
+            previous = totals["previous"]
+            # Summing row-level 增减 is unreliable because some exchange
+            # payloads contain subtotal rows. The difference of the two
+            # official total columns is the stable daily change.
+            change = totals["change"]
+            current_date = gfex_day.isoformat()
+            previous_day = gfex_day - timedelta(days=1)
+            while previous_day.weekday() >= 5:
+                previous_day -= timedelta(days=1)
+            # The retired AkShare source is superseded by the official rows;
+            # drop its rows so a date never carries two competing sources.
+            db.execute("DELETE FROM warehouse_receipts WHERE code=? AND source='gfex-akshare'", (code,))
+            db.execute(
+                "INSERT INTO warehouse_receipts(code,trade_date,receipt,change_value,source,fetched_at) VALUES(?,?,?,?,?,?) "
+                "ON CONFLICT(code,trade_date,source) DO UPDATE SET receipt=excluded.receipt,change_value=excluded.change_value,fetched_at=excluded.fetched_at",
+                (code, current_date, receipt, change, "gfex-official", now_iso()),
+            )
+            db.execute(
+                "INSERT INTO warehouse_receipts(code,trade_date,receipt,change_value,source,fetched_at) VALUES(?,?,?,?,?,?) "
+                "ON CONFLICT(code,trade_date,source) DO UPDATE SET receipt=excluded.receipt,fetched_at=excluded.fetched_at",
+                (code, previous_day.isoformat(), previous, None, "gfex-official", now_iso()),
+            )
+            stored += 1
+        except Exception as exc:
+            if errors is None:
+                raise RuntimeError(f"gfex store {code}: {exc}") from exc
+            errors.append(f"gfex store {code}: {exc}")
+    return stored
+
+
 def fetch_warehouse_receipts(query_date: str | None = None) -> dict[str, Any]:
     import akshare as ak  # pyright: ignore[reportMissingImports]
-    import pandas as pd  # pyright: ignore[reportMissingImports]
 
     started = time.time(); rows = 0; errors = []
     requested = query_date or datetime.now(CN).strftime("%Y%m%d")
@@ -597,14 +700,14 @@ def fetch_warehouse_receipts(query_date: str | None = None) -> dict[str, Any]:
 
     # GFEX publishes after market close. Walk backwards to the latest report
     # that actually contains rows, and preserve both official 今日/昨日 totals.
-    gfex: dict[str, Any] = {}
+    gfex: dict[str, dict[str, float]] = {}
     gfex_day = requested_day
     for offset in range(8):
         candidate = requested_day - timedelta(days=offset)
         if candidate.weekday() >= 5:
             continue
         try:
-            candidate_data = ak.futures_gfex_warehouse_receipt(date=candidate.strftime("%Y%m%d"))
+            candidate_data = fetch_gfex_warehouse_receipt(candidate.strftime("%Y%m%d"))
             if candidate_data:
                 gfex = candidate_data
                 gfex_day = candidate
@@ -628,39 +731,11 @@ def fetch_warehouse_receipts(query_date: str | None = None) -> dict[str, Any]:
 
     with connect() as db:
         # GFEX instruments
-        for code in ("LC", "PS", "SI"):
-            try:
-                frame = gfex.get(code)
-                if frame is None or (hasattr(frame, "empty") and frame.empty):
-                    continue
-                receipt = sum(number(v) or 0 for v in frame.get("今日仓单量", []))
-                previous = sum(number(v) or 0 for v in frame.get("昨日仓单量", []))
-                # Summing row-level 增减 is unreliable because some exchange
-                # payloads contain subtotal rows. The difference of the two
-                # official total columns is the stable daily change.
-                change = receipt - previous
-                current_date = gfex_day.isoformat()
-                previous_day = gfex_day - timedelta(days=1)
-                while previous_day.weekday() >= 5:
-                    previous_day -= timedelta(days=1)
-                # Remove rows previously mislabeled with a later date by the
-                # old no-argument AkShare call.
-                db.execute("DELETE FROM warehouse_receipts WHERE code=? AND source='gfex-akshare' AND trade_date>?", (code, current_date))
-                db.execute(
-                    "INSERT INTO warehouse_receipts(code,trade_date,receipt,change_value,source,fetched_at) VALUES(?,?,?,?,?,?) "
-                    "ON CONFLICT(code,trade_date,source) DO UPDATE SET receipt=excluded.receipt,change_value=excluded.change_value,fetched_at=excluded.fetched_at",
-                    (code, current_date, receipt, change, "gfex-akshare", now_iso()),
-                )
-                db.execute(
-                    "INSERT INTO warehouse_receipts(code,trade_date,receipt,change_value,source,fetched_at) VALUES(?,?,?,?,?,?) "
-                    "ON CONFLICT(code,trade_date,source) DO UPDATE SET receipt=excluded.receipt,fetched_at=excluded.fetched_at",
-                    (code, previous_day.isoformat(), previous, None, "gfex-akshare", now_iso()),
-                )
-                rows += 1
-            except Exception as exc:
-                errors.append(f"{code}: {exc}")
+        rows += store_gfex_receipts(db, gfex, gfex_day, errors)
 
         # SHFE instruments
+        import pandas as pd  # pyright: ignore[reportMissingImports]
+
         for name, code in SHFE_NAME_MAP.items():
             try:
                 frame = shfe.get(name)
