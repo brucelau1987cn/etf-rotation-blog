@@ -1,24 +1,75 @@
 {
   "schema_version": "a-han-precise-signals-v1",
   "contract_url": "/schemas/a-han-precise-signals.schema.json",
-  "generated_at": "2026-12-21T14:37:20+08:00",
+  "generated_at": "2026-12-21T22:30:39+08:00",
   "model_version": "Han Precise Guidance Pine v6 replicate",
   "source": "local SQLite qfq daily cache",
-  "observation_date": "2026-12-18",
+  "observation_date": "2026-12-21",
   "universe_count": 98,
   "valid_count": 98,
   "unavailable_codes": [],
   "rows": [
+    {
+      "code": "159851",
+      "name": "金融科技ETF华宝",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "橙色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "减仓",
+          "date": "2026-12-11",
+          "close": 0.579
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-21",
+          "close": 0.595
+        },
+        {
+          "name": "加仓",
+          "date": "2026-12-21",
+          "close": 0.595
+        }
+      ],
+      "key_levels": {
+        "support": 0.488,
+        "pressure": 0.589,
+        "ema15_support": 0.564,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 0.595,
+        "day_change_pct": 6.06,
+        "ma89": 0.584,
+        "ma03": 0.574,
+        "bias05": 4.72,
+        "bias30": 7.78,
+        "bb05": 36.67,
+        "bb10": 21.91,
+        "bb30": 12.29,
+        "k": 56.23,
+        "d": 48.72,
+        "macd": 0.004,
+        "x_trend": 75.29,
+        "gdx_qs": 62.73,
+        "dx": 16.81
+      }
+    },
     {
       "code": "562500",
       "name": "机器人ETF华夏",
       "status": "ok",
       "reason": null,
       "bar_count": 400,
-      "background": "绿色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
+      "background": "橙色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
       "signals": [
         {
           "name": "加仓",
@@ -33,21 +84,82 @@
         "ema15_resistance": null
       },
       "metrics": {
-        "close": 0.877,
-        "day_change_pct": -2.23,
-        "ma89": 0.89,
-        "ma03": 0.892,
-        "bias05": -0.84,
-        "bias30": 3.68,
-        "bb05": 19.96,
-        "bb10": 24.33,
-        "bb30": 3.38,
-        "k": 72.45,
-        "d": 74.62,
-        "macd": 0.012,
-        "x_trend": 80.6,
-        "gdx_qs": 64.63,
-        "dx": 29.72
+        "close": 0.91,
+        "day_change_pct": 3.76,
+        "ma89": 0.888,
+        "ma03": 0.895,
+        "bias05": 1.93,
+        "bias30": 7.43,
+        "bb05": 43.53,
+        "bb10": 46.71,
+        "bb30": 8.07,
+        "k": 76.54,
+        "d": 75.26,
+        "macd": 0.014,
+        "x_trend": 83.29,
+        "gdx_qs": 70.36,
+        "dx": 35.14
+      }
+    },
+    {
+      "code": "516510",
+      "name": "云计算ETF易方达",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "清仓",
+          "date": "2026-12-14",
+          "close": 1.401
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-17",
+          "close": 1.408
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-21",
+          "close": 1.455
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-21",
+          "close": 1.455
+        },
+        {
+          "name": "加仓",
+          "date": "2026-12-21",
+          "close": 1.455
+        }
+      ],
+      "key_levels": {
+        "support": 1.219,
+        "pressure": 1.464,
+        "ema15_support": 1.401,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 1.455,
+        "day_change_pct": 4.9,
+        "ma89": 1.511,
+        "ma03": 1.417,
+        "bias05": 3.35,
+        "bias30": 5.38,
+        "bb05": 37.71,
+        "bb10": 15.04,
+        "bb30": 5.52,
+        "k": 46.56,
+        "d": 39.97,
+        "macd": 0.009,
+        "x_trend": 66.86,
+        "gdx_qs": 38.56,
+        "dx": 10.85
       }
     },
     {
@@ -56,10 +168,10 @@
       "status": "ok",
       "reason": null,
       "bar_count": 400,
-      "background": "绿色",
+      "background": "橙色",
       "state": "做多",
       "state_color": "红色",
-      "signal_date": "2026-12-18",
+      "signal_date": "2026-12-21",
       "signals": [
         {
           "name": "减仓",
@@ -74,149 +186,67 @@
         "ema15_resistance": null
       },
       "metrics": {
-        "close": 0.544,
-        "day_change_pct": 0.74,
+        "close": 0.551,
+        "day_change_pct": 1.29,
         "ma89": 0.55,
-        "ma03": 0.54,
-        "bias05": 1.38,
-        "bias30": 3.42,
-        "bb05": 22.38,
-        "bb10": 14.65,
+        "ma03": 0.545,
+        "bias05": 2.11,
+        "bias30": 4.76,
+        "bb05": 29.21,
+        "bb10": 16.59,
         "bb30": -0.36,
-        "k": 63.44,
-        "d": 60.4,
+        "k": 73.48,
+        "d": 64.76,
         "macd": 0.005,
-        "x_trend": 67.62,
-        "gdx_qs": 40.11,
-        "dx": 18.2
+        "x_trend": 72.31,
+        "gdx_qs": 43.05,
+        "dx": 29.22
       }
     },
     {
-      "code": "517520",
-      "name": "黄金股ETF永赢",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "蓝色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "减仓",
-          "date": "2026-12-18",
-          "close": 1.629
-        }
-      ],
-      "key_levels": {
-        "support": 1.44,
-        "pressure": 1.77,
-        "ema15_support": 1.564,
-        "ema15_resistance": null
-      },
-      "metrics": {
-        "close": 1.629,
-        "day_change_pct": -1.39,
-        "ma89": 1.846,
-        "ma03": 1.635,
-        "bias05": -0.35,
-        "bias30": 2.05,
-        "bb05": 12.45,
-        "bb10": 30.35,
-        "bb30": -11.77,
-        "k": 64.74,
-        "d": 69.55,
-        "macd": 0.027,
-        "x_trend": 49.94,
-        "gdx_qs": 29.88,
-        "dx": 12.28
-      }
-    },
-    {
-      "code": "159851",
-      "name": "金融科技ETF华宝",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "减仓",
-          "date": "2026-12-11",
-          "close": 0.579
-        }
-      ],
-      "key_levels": {
-        "support": 0.488,
-        "pressure": 0.589,
-        "ema15_support": null,
-        "ema15_resistance": 0.564
-      },
-      "metrics": {
-        "close": 0.561,
-        "day_change_pct": -0.71,
-        "ma89": 0.584,
-        "ma03": 0.562,
-        "bias05": -0.53,
-        "bias30": 1.84,
-        "bb05": -32.38,
-        "bb10": -14.66,
-        "bb30": -2.08,
-        "k": 34.35,
-        "d": 44.97,
-        "macd": 0.001,
-        "x_trend": 69.32,
-        "gdx_qs": 55.62,
-        "dx": -14.05
-      }
-    },
-    {
-      "code": "512690",
-      "name": "酒ETF鹏华",
+      "code": "512170",
+      "name": "医疗ETF华宝",
       "status": "ok",
       "reason": null,
       "bar_count": 400,
       "background": "橙色",
-      "state": "做空",
-      "state_color": "绿色",
-      "signal_date": "2026-12-18",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
       "signals": [
         {
-          "name": "DX卖1",
-          "date": "2026-12-08",
-          "close": 0.474
+          "name": "减仓",
+          "date": "2026-12-09",
+          "close": 0.332
         },
         {
-          "name": "减仓",
-          "date": "2026-12-15",
-          "close": 0.476
+          "name": "加仓",
+          "date": "2026-12-21",
+          "close": 0.35
         }
       ],
       "key_levels": {
-        "support": 0.43,
-        "pressure": 0.485,
-        "ema15_support": 0.435,
+        "support": 0.318,
+        "pressure": 0.348,
+        "ema15_support": 0.332,
         "ema15_resistance": null
       },
       "metrics": {
-        "close": 0.47,
-        "day_change_pct": 1.08,
-        "ma89": 0.433,
-        "ma03": 0.468,
-        "bias05": -0.59,
-        "bias30": 4.05,
-        "bb05": -26.8,
-        "bb10": 13.05,
-        "bb30": 9.24,
-        "k": 48.5,
-        "d": 64.52,
-        "macd": -0.0,
-        "x_trend": 78.39,
-        "gdx_qs": 69.38,
-        "dx": 0.5
+        "close": 0.35,
+        "day_change_pct": 3.86,
+        "ma89": 0.338,
+        "ma03": 0.341,
+        "bias05": 3.37,
+        "bias30": 4.7,
+        "bb05": 37.73,
+        "bb10": 26.84,
+        "bb30": 1.71,
+        "k": 72.45,
+        "d": 65.24,
+        "macd": 0.003,
+        "x_trend": 57.68,
+        "gdx_qs": 48.27,
+        "dx": 44.1
       }
     },
     {
@@ -224,11 +254,11 @@
       "name": "食品饮料ETF华夏",
       "status": "ok",
       "reason": null,
-      "bar_count": 260,
+      "bar_count": 261,
       "background": "橙色",
       "state": "做空",
       "state_color": "绿色",
-      "signal_date": "2026-12-18",
+      "signal_date": "2026-12-21",
       "signals": [
         {
           "name": "DX卖1",
@@ -253,21 +283,179 @@
         "ema15_resistance": null
       },
       "metrics": {
-        "close": 0.511,
-        "day_change_pct": 0.59,
+        "close": 0.509,
+        "day_change_pct": -0.39,
         "ma89": 0.476,
-        "ma03": 0.51,
-        "bias05": -0.78,
-        "bias30": 3.08,
-        "bb05": -28.4,
-        "bb10": 13.1,
-        "bb30": 8.05,
-        "k": 48.05,
-        "d": 66.47,
+        "ma03": 0.509,
+        "bias05": -0.51,
+        "bias30": 2.52,
+        "bb05": -33.43,
+        "bb10": -8.8,
+        "bb30": 8.41,
+        "k": 38.2,
+        "d": 57.05,
+        "macd": -0.002,
+        "x_trend": 77.21,
+        "gdx_qs": 67.09,
+        "dx": -8.5
+      }
+    },
+    {
+      "code": "515980",
+      "name": "人工智能ETF华富",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-16",
+          "close": 0.787
+        },
+        {
+          "name": "加仓",
+          "date": "2026-12-21",
+          "close": 0.8
+        }
+      ],
+      "key_levels": {
+        "support": 0.692,
+        "pressure": 0.819,
+        "ema15_support": 0.777,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 0.8,
+        "day_change_pct": 2.17,
+        "ma89": 0.888,
+        "ma03": 0.792,
+        "bias05": 1.55,
+        "bias30": 3.9,
+        "bb05": 36.56,
+        "bb10": 20.35,
+        "bb30": 4.95,
+        "k": 61.15,
+        "d": 53.08,
+        "macd": 0.01,
+        "x_trend": 53.53,
+        "gdx_qs": 21.6,
+        "dx": 16.84
+      }
+    },
+    {
+      "code": "159852",
+      "name": "软件ETF嘉实",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "清仓",
+          "date": "2026-12-14",
+          "close": 0.618
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-16",
+          "close": 0.614
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-21",
+          "close": 0.639
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-21",
+          "close": 0.639
+        },
+        {
+          "name": "买入",
+          "date": "2026-12-21",
+          "close": 0.639
+        },
+        {
+          "name": "加仓",
+          "date": "2026-12-21",
+          "close": 0.639
+        }
+      ],
+      "key_levels": {
+        "support": 0.547,
+        "pressure": 0.646,
+        "ema15_support": 0.616,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 0.639,
+        "day_change_pct": 6.15,
+        "ma89": 0.64,
+        "ma03": 0.618,
+        "bias05": 3.83,
+        "bias30": 4.79,
+        "bb05": 34.5,
+        "bb10": 9.12,
+        "bb30": 6.56,
+        "k": 37.97,
+        "d": 33.48,
+        "macd": 0.0,
+        "x_trend": 59.18,
+        "gdx_qs": 47.86,
+        "dx": 2.28
+      }
+    },
+    {
+      "code": "512690",
+      "name": "酒ETF鹏华",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "橙色",
+      "state": "做空",
+      "state_color": "绿色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX卖1",
+          "date": "2026-12-08",
+          "close": 0.474
+        },
+        {
+          "name": "减仓",
+          "date": "2026-12-15",
+          "close": 0.476
+        }
+      ],
+      "key_levels": {
+        "support": 0.43,
+        "pressure": 0.485,
+        "ema15_support": 0.435,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 0.47,
+        "day_change_pct": 0.21,
+        "ma89": 0.433,
+        "ma03": 0.468,
+        "bias05": 0.04,
+        "bias30": 3.88,
+        "bb05": -30.65,
+        "bb10": -9.55,
+        "bb30": 10.04,
+        "k": 40.03,
+        "d": 55.34,
         "macd": -0.001,
-        "x_trend": 79.58,
-        "gdx_qs": 70.12,
-        "dx": -1.14
+        "x_trend": 76.95,
+        "gdx_qs": 67.13,
+        "dx": -2.0
       }
     },
     {
@@ -279,7 +467,7 @@
       "background": "橙色",
       "state": "强洗",
       "state_color": "橙色",
-      "signal_date": "2026-12-18",
+      "signal_date": "2026-12-21",
       "signals": [
         {
           "name": "加仓",
@@ -309,56 +497,21 @@
         "ema15_resistance": null
       },
       "metrics": {
-        "close": 0.551,
-        "day_change_pct": 1.85,
+        "close": 0.552,
+        "day_change_pct": 0.18,
         "ma89": 0.545,
-        "ma03": 0.545,
-        "bias05": -0.18,
-        "bias30": 2.73,
-        "bb05": -26.78,
-        "bb10": 32.72,
-        "bb30": -1.78,
-        "k": 55.86,
-        "d": 66.68,
+        "ma03": 0.548,
+        "bias05": 0.55,
+        "bias30": 2.93,
+        "bb05": -28.52,
+        "bb10": 23.64,
+        "bb30": -0.36,
+        "k": 52.13,
+        "d": 61.83,
         "macd": 0.004,
-        "x_trend": 64.08,
-        "gdx_qs": 58.56,
-        "dx": 10.8
-      }
-    },
-    {
-      "code": "561980",
-      "name": "半导体设备ETF招商",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [],
-      "key_levels": {
-        "support": 0.467,
-        "pressure": 0.592,
-        "ema15_support": 0.506,
-        "ema15_resistance": null
-      },
-      "metrics": {
-        "close": 0.566,
-        "day_change_pct": 0.71,
-        "ma89": 0.598,
-        "ma03": 0.566,
-        "bias05": -0.04,
-        "bias30": 4.37,
-        "bb05": -10.0,
-        "bb10": -5.99,
-        "bb30": 18.42,
-        "k": 27.67,
-        "d": 37.17,
-        "macd": 0.0,
-        "x_trend": 65.88,
-        "gdx_qs": 42.73,
-        "dx": -3.88
+        "x_trend": 64.13,
+        "gdx_qs": 57.42,
+        "dx": 12.03
       }
     },
     {
@@ -370,7 +523,7 @@
       "background": "橙色",
       "state": "做多",
       "state_color": "红色",
-      "signal_date": "2026-12-18",
+      "signal_date": "2026-12-21",
       "signals": [
         {
           "name": "减仓",
@@ -415,62 +568,62 @@
         "ema15_resistance": null
       },
       "metrics": {
-        "close": 1.632,
-        "day_change_pct": 1.87,
+        "close": 1.659,
+        "day_change_pct": 1.65,
         "ma89": 1.59,
-        "ma03": 1.599,
-        "bias05": 2.41,
-        "bias30": 3.7,
-        "bb05": 42.36,
-        "bb10": 1.07,
-        "bb30": 11.75,
-        "k": 44.33,
-        "d": 36.88,
-        "macd": 0.001,
-        "x_trend": 65.86,
-        "gdx_qs": 55.3,
-        "dx": 6.8
+        "ma03": 1.631,
+        "bias05": 3.3,
+        "bias30": 5.21,
+        "bb05": 37.89,
+        "bb10": -4.28,
+        "bb30": 10.67,
+        "k": 62.31,
+        "d": 45.36,
+        "macd": 0.008,
+        "x_trend": 72.63,
+        "gdx_qs": 61.89,
+        "dx": 20.64
       }
     },
     {
-      "code": "515980",
-      "name": "人工智能ETF华富",
+      "code": "517520",
+      "name": "黄金股ETF永赢",
       "status": "ok",
       "reason": null,
       "bar_count": 400,
       "background": "蓝色",
-      "state": "做多",
-      "state_color": "红色",
-      "signal_date": "2026-12-18",
+      "state": "强洗",
+      "state_color": "橙色",
+      "signal_date": "2026-12-21",
       "signals": [
         {
-          "name": "DX买",
-          "date": "2026-12-16",
-          "close": 0.787
+          "name": "减仓",
+          "date": "2026-12-18",
+          "close": 1.629
         }
       ],
       "key_levels": {
-        "support": 0.692,
-        "pressure": 0.819,
-        "ema15_support": 0.777,
-        "ema15_resistance": null
+        "support": 1.44,
+        "pressure": 1.769,
+        "ema15_support": null,
+        "ema15_resistance": 1.615
       },
       "metrics": {
-        "close": 0.78,
-        "day_change_pct": -1.76,
-        "ma89": 0.891,
-        "ma03": 0.787,
-        "bias05": -0.18,
-        "bias30": 1.4,
-        "bb05": 10.18,
-        "bb10": -3.66,
-        "bb30": 0.25,
-        "k": 49.59,
-        "d": 48.46,
-        "macd": 0.008,
-        "x_trend": 49.96,
-        "gdx_qs": 18.31,
-        "dx": 4.71
+        "close": 1.598,
+        "day_change_pct": -1.9,
+        "ma89": 1.839,
+        "ma03": 1.626,
+        "bias05": -1.79,
+        "bias30": 0.44,
+        "bb05": -24.93,
+        "bb10": 7.68,
+        "bb30": -18.37,
+        "k": 51.5,
+        "d": 63.53,
+        "macd": 0.019,
+        "x_trend": 49.84,
+        "gdx_qs": 29.97,
+        "dx": -1.03
       }
     },
     {
@@ -480,15 +633,10 @@
       "reason": null,
       "bar_count": 400,
       "background": "绿色",
-      "state": "做多",
-      "state_color": "红色",
-      "signal_date": "2026-12-18",
+      "state": "强洗",
+      "state_color": "橙色",
+      "signal_date": "2026-12-21",
       "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-07",
-          "close": 1.141
-        },
         {
           "name": "加仓",
           "date": "2026-12-11",
@@ -498,6 +646,11 @@
           "name": "DX卖1",
           "date": "2026-12-17",
           "close": 1.214
+        },
+        {
+          "name": "减仓",
+          "date": "2026-12-21",
+          "close": 1.21
         }
       ],
       "key_levels": {
@@ -507,62 +660,153 @@
         "ema15_resistance": null
       },
       "metrics": {
-        "close": 1.218,
-        "day_change_pct": 0.33,
-        "ma89": 1.235,
-        "ma03": 1.219,
-        "bias05": 0.68,
-        "bias30": 4.01,
-        "bb05": 32.98,
-        "bb10": 39.17,
-        "bb30": 7.95,
-        "k": 84.61,
-        "d": 83.82,
-        "macd": 0.021,
-        "x_trend": 57.23,
-        "gdx_qs": 39.24,
-        "dx": 57.31
+        "close": 1.21,
+        "day_change_pct": -0.66,
+        "ma89": 1.234,
+        "ma03": 1.214,
+        "bias05": -0.26,
+        "bias30": 3.32,
+        "bb05": 15.7,
+        "bb10": 30.15,
+        "bb30": 0.16,
+        "k": 77.97,
+        "d": 81.87,
+        "macd": 0.018,
+        "x_trend": 62.48,
+        "gdx_qs": 40.5,
+        "dx": 47.07
       }
     },
     {
-      "code": "563300",
-      "name": "中证2000ETF华泰柏瑞",
+      "code": "561980",
+      "name": "半导体设备ETF招商",
       "status": "ok",
       "reason": null,
       "bar_count": 400,
-      "background": "蓝色",
-      "state": "做多",
-      "state_color": "红色",
-      "signal_date": "2026-12-18",
+      "background": "绿色",
+      "state": "做空",
+      "state_color": "绿色",
+      "signal_date": "2026-12-21",
+      "signals": [],
+      "key_levels": {
+        "support": 0.467,
+        "pressure": 0.592,
+        "ema15_support": null,
+        "ema15_resistance": 0.562
+      },
+      "metrics": {
+        "close": 0.56,
+        "day_change_pct": -1.06,
+        "ma89": 0.596,
+        "ma03": 0.563,
+        "bias05": -1.13,
+        "bias30": 2.93,
+        "bb05": 2.02,
+        "bb10": -1.0,
+        "bb30": 17.73,
+        "k": 22.19,
+        "d": 32.18,
+        "macd": -0.002,
+        "x_trend": 64.78,
+        "gdx_qs": 44.2,
+        "dx": -9.07
+      }
+    },
+    {
+      "code": "159883",
+      "name": "医疗器械ETF永赢",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "橙色",
+      "state": "强洗",
+      "state_color": "橙色",
+      "signal_date": "2026-12-21",
       "signals": [
         {
-          "name": "DX买",
-          "date": "2026-12-08",
-          "close": 1.185
+          "name": "加仓",
+          "date": "2026-12-11",
+          "close": 0.437
+        },
+        {
+          "name": "减仓",
+          "date": "2026-12-16",
+          "close": 0.432
         }
       ],
       "key_levels": {
-        "support": 1.077,
-        "pressure": 1.309,
-        "ema15_support": null,
-        "ema15_resistance": 1.184
+        "support": 0.403,
+        "pressure": 0.449,
+        "ema15_support": 0.423,
+        "ema15_resistance": null
       },
       "metrics": {
-        "close": 1.183,
-        "day_change_pct": -0.84,
-        "ma89": 1.317,
-        "ma03": 1.188,
-        "bias05": -0.66,
-        "bias30": -0.25,
-        "bb05": -4.8,
-        "bb10": 11.5,
-        "bb30": -10.33,
-        "k": 65.68,
-        "d": 64.28,
-        "macd": 0.014,
-        "x_trend": 44.85,
-        "gdx_qs": 22.08,
-        "dx": 5.88
+        "close": 0.44,
+        "day_change_pct": 1.62,
+        "ma89": 0.436,
+        "ma03": 0.436,
+        "bias05": 1.01,
+        "bias30": 2.64,
+        "bb05": 5.25,
+        "bb10": 22.62,
+        "bb30": -2.67,
+        "k": 70.19,
+        "d": 70.93,
+        "macd": 0.004,
+        "x_trend": 63.47,
+        "gdx_qs": 55.85,
+        "dx": 27.46
+      }
+    },
+    {
+      "code": "159206",
+      "name": "卫星ETF永赢",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-17",
+          "close": 1.096
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-21",
+          "close": 1.12
+        },
+        {
+          "name": "加仓",
+          "date": "2026-12-21",
+          "close": 1.12
+        }
+      ],
+      "key_levels": {
+        "support": 0.972,
+        "pressure": 1.238,
+        "ema15_support": 1.089,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 1.12,
+        "day_change_pct": 3.61,
+        "ma89": 1.226,
+        "ma03": 1.099,
+        "bias05": 2.62,
+        "bias30": 2.52,
+        "bb05": 39.74,
+        "bb10": 33.52,
+        "bb30": -13.68,
+        "k": 60.75,
+        "d": 50.98,
+        "macd": 0.012,
+        "x_trend": 47.14,
+        "gdx_qs": 24.09,
+        "dx": 11.79
       }
     },
     {
@@ -574,30 +818,570 @@
       "background": "绿色",
       "state": "强洗",
       "state_color": "橙色",
-      "signal_date": "2026-12-18",
+      "signal_date": "2026-12-21",
       "signals": [],
       "key_levels": {
         "support": 5.888,
-        "pressure": 6.766,
-        "ema15_support": null,
-        "ema15_resistance": 6.522
+        "pressure": 6.748,
+        "ema15_support": 6.522,
+        "ema15_resistance": null
       },
       "metrics": {
-        "close": 6.52,
-        "day_change_pct": -0.99,
-        "ma89": 7.094,
-        "ma03": 6.573,
-        "bias05": -0.86,
-        "bias30": 1.21,
-        "bb05": -2.26,
-        "bb10": 6.54,
-        "bb30": -3.23,
-        "k": 58.61,
-        "d": 63.45,
-        "macd": 0.057,
-        "x_trend": 62.91,
-        "gdx_qs": 28.14,
-        "dx": 7.09
+        "close": 6.61,
+        "day_change_pct": 1.43,
+        "ma89": 7.077,
+        "ma03": 6.571,
+        "bias05": 0.38,
+        "bias30": 2.61,
+        "bb05": 7.79,
+        "bb10": 19.12,
+        "bb30": -0.06,
+        "k": 58.77,
+        "d": 61.83,
+        "macd": 0.054,
+        "x_trend": 65.57,
+        "gdx_qs": 30.38,
+        "dx": 11.57
+      }
+    },
+    {
+      "code": "159845",
+      "name": "中证1000ETF华夏",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 270,
+      "background": "绿色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "加仓",
+          "date": "2026-12-15",
+          "close": 2.595
+        }
+      ],
+      "key_levels": {
+        "support": 2.305,
+        "pressure": 2.783,
+        "ema15_support": 2.57,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 2.621,
+        "day_change_pct": 2.18,
+        "ma89": 2.862,
+        "ma03": 2.595,
+        "bias05": 1.03,
+        "bias30": 2.55,
+        "bb05": 14.31,
+        "bb10": 26.1,
+        "bb30": -6.91,
+        "k": 69.53,
+        "d": 64.56,
+        "macd": 0.032,
+        "x_trend": 53.88,
+        "gdx_qs": 26.03,
+        "dx": 16.86
+      }
+    },
+    {
+      "code": "159941",
+      "name": "纳指ETF广发",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-14",
+          "close": 1.542
+        },
+        {
+          "name": "加仓",
+          "date": "2026-12-18",
+          "close": 1.582
+        }
+      ],
+      "key_levels": {
+        "support": 1.496,
+        "pressure": 1.657,
+        "ema15_support": 1.556,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 1.64,
+        "day_change_pct": 3.67,
+        "ma89": 1.641,
+        "ma03": 1.596,
+        "bias05": 4.29,
+        "bias30": 4.04,
+        "bb05": 51.61,
+        "bb10": 27.57,
+        "bb30": 8.19,
+        "k": 73.61,
+        "d": 55.82,
+        "macd": 0.02,
+        "x_trend": 44.0,
+        "gdx_qs": 23.64,
+        "dx": 37.6
+      }
+    },
+    {
+      "code": "159227",
+      "name": "航空航天ETF华夏",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 391,
+      "background": "绿色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-08",
+          "close": 0.855
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-21",
+          "close": 0.855
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-21",
+          "close": 0.855
+        },
+        {
+          "name": "加仓",
+          "date": "2026-12-21",
+          "close": 0.855
+        }
+      ],
+      "key_levels": {
+        "support": 0.777,
+        "pressure": 0.966,
+        "ema15_support": 0.834,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 0.855,
+        "day_change_pct": 4.65,
+        "ma89": 0.945,
+        "ma03": 0.832,
+        "bias05": 3.24,
+        "bias30": 0.46,
+        "bb05": 35.19,
+        "bb10": 29.62,
+        "bb30": -23.41,
+        "k": 52.32,
+        "d": 40.41,
+        "macd": 0.009,
+        "x_trend": 26.91,
+        "gdx_qs": 14.27,
+        "dx": 7.78
+      }
+    },
+    {
+      "code": "159667",
+      "name": "工业母机ETF国泰",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "蓝色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [],
+      "key_levels": {
+        "support": 0.429,
+        "pressure": 0.528,
+        "ema15_support": 0.492,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 0.502,
+        "day_change_pct": 2.24,
+        "ma89": 0.564,
+        "ma03": 0.498,
+        "bias05": 0.72,
+        "bias30": 3.6,
+        "bb05": 23.91,
+        "bb10": 29.62,
+        "bb30": -0.79,
+        "k": 64.06,
+        "d": 59.04,
+        "macd": 0.006,
+        "x_trend": 65.97,
+        "gdx_qs": 26.26,
+        "dx": 12.01
+      }
+    },
+    {
+      "code": "159998",
+      "name": "计算机ETF天弘",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "清仓",
+          "date": "2026-12-15",
+          "close": 0.817
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-21",
+          "close": 0.841
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-21",
+          "close": 0.841
+        }
+      ],
+      "key_levels": {
+        "support": 0.726,
+        "pressure": 0.849,
+        "ema15_support": 0.819,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 0.841,
+        "day_change_pct": 4.34,
+        "ma89": 0.881,
+        "ma03": 0.822,
+        "bias05": 2.51,
+        "bias30": 3.66,
+        "bb05": 29.42,
+        "bb10": 6.21,
+        "bb30": 2.82,
+        "k": 35.42,
+        "d": 34.16,
+        "macd": 0.003,
+        "x_trend": 63.41,
+        "gdx_qs": 36.98,
+        "dx": 2.95
+      }
+    },
+    {
+      "code": "512660",
+      "name": "军工ETF国泰",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-21",
+          "close": 0.979
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-21",
+          "close": 0.979
+        }
+      ],
+      "key_levels": {
+        "support": 0.881,
+        "pressure": 1.032,
+        "ema15_support": 0.958,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 0.979,
+        "day_change_pct": 3.27,
+        "ma89": 1.054,
+        "ma03": 0.96,
+        "bias05": 2.21,
+        "bias30": 2.03,
+        "bb05": 20.67,
+        "bb10": 22.66,
+        "bb30": -10.41,
+        "k": 54.45,
+        "d": 47.33,
+        "macd": 0.008,
+        "x_trend": 41.94,
+        "gdx_qs": 21.15,
+        "dx": 8.11
+      }
+    },
+    {
+      "code": "159745",
+      "name": "建材ETF国泰",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "强洗",
+      "state_color": "橙色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "加仓",
+          "date": "2026-12-08",
+          "close": 0.481
+        },
+        {
+          "name": "减仓",
+          "date": "2026-12-16",
+          "close": 0.483
+        }
+      ],
+      "key_levels": {
+        "support": 0.454,
+        "pressure": 0.516,
+        "ema15_support": null,
+        "ema15_resistance": 0.481
+      },
+      "metrics": {
+        "close": 0.48,
+        "day_change_pct": 0.63,
+        "ma89": 0.51,
+        "ma03": 0.479,
+        "bias05": -0.41,
+        "bias30": -0.19,
+        "bb05": -30.01,
+        "bb10": 9.42,
+        "bb30": -12.1,
+        "k": 51.23,
+        "d": 65.29,
+        "macd": 0.004,
+        "x_trend": 43.29,
+        "gdx_qs": 30.88,
+        "dx": -1.59
+      }
+    },
+    {
+      "code": "512100",
+      "name": "中证1000ETF南方",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "加仓",
+          "date": "2026-12-15",
+          "close": 2.529
+        }
+      ],
+      "key_levels": {
+        "support": 2.249,
+        "pressure": 2.712,
+        "ema15_support": 2.505,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 2.55,
+        "day_change_pct": 2.0,
+        "ma89": 2.789,
+        "ma03": 2.527,
+        "bias05": 0.89,
+        "bias30": 2.36,
+        "bb05": 15.1,
+        "bb10": 25.59,
+        "bb30": -7.16,
+        "k": 69.72,
+        "d": 64.73,
+        "macd": 0.031,
+        "x_trend": 53.14,
+        "gdx_qs": 25.44,
+        "dx": 16.69
+      }
+    },
+    {
+      "code": "512980",
+      "name": "传媒ETF广发",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "强洗",
+      "state_color": "橙色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-08",
+          "close": 0.754
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-21",
+          "close": 0.766
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-21",
+          "close": 0.766
+        }
+      ],
+      "key_levels": {
+        "support": 0.705,
+        "pressure": 0.855,
+        "ema15_support": 0.75,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 0.766,
+        "day_change_pct": 4.5,
+        "ma89": 0.797,
+        "ma03": 0.747,
+        "bias05": 2.38,
+        "bias30": 0.77,
+        "bb05": 9.13,
+        "bb10": 23.13,
+        "bb30": -15.4,
+        "k": 41.96,
+        "d": 44.21,
+        "macd": 0.005,
+        "x_trend": 31.94,
+        "gdx_qs": 22.07,
+        "dx": 4.18
+      }
+    },
+    {
+      "code": "159723",
+      "name": "科技龙头ETF汇添富",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 261,
+      "background": "蓝色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-10",
+          "close": 0.817
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-14",
+          "close": 0.814
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-21",
+          "close": 0.827
+        }
+      ],
+      "key_levels": {
+        "support": 0.778,
+        "pressure": 0.885,
+        "ema15_support": 0.82,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 0.827,
+        "day_change_pct": 0.98,
+        "ma89": 0.941,
+        "ma03": 0.824,
+        "bias05": 0.76,
+        "bias30": 0.55,
+        "bb05": 17.63,
+        "bb10": 11.77,
+        "bb30": -9.87,
+        "k": 45.86,
+        "d": 44.43,
+        "macd": 0.009,
+        "x_trend": 35.96,
+        "gdx_qs": 12.52,
+        "dx": 13.19
+      }
+    },
+    {
+      "code": "159663",
+      "name": "机床ETF华夏",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 269,
+      "background": "蓝色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [],
+      "key_levels": {
+        "support": 0.645,
+        "pressure": 0.8,
+        "ema15_support": 0.742,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 0.76,
+        "day_change_pct": 2.56,
+        "ma89": 0.848,
+        "ma03": 0.753,
+        "bias05": 1.01,
+        "bias30": 3.92,
+        "bb05": 28.12,
+        "bb10": 32.32,
+        "bb30": -0.0,
+        "k": 64.96,
+        "d": 59.34,
+        "macd": 0.009,
+        "x_trend": 65.53,
+        "gdx_qs": 26.27,
+        "dx": 13.16
+      }
+    },
+    {
+      "code": "588220",
+      "name": "科创100ETF鹏华",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "蓝色",
+      "state": "强洗",
+      "state_color": "橙色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-15",
+          "close": 1.336
+        }
+      ],
+      "key_levels": {
+        "support": 1.133,
+        "pressure": 1.42,
+        "ema15_support": 1.325,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 1.346,
+        "day_change_pct": 1.66,
+        "ma89": 1.521,
+        "ma03": 1.339,
+        "bias05": 0.54,
+        "bias30": 3.05,
+        "bb05": 26.35,
+        "bb10": 25.38,
+        "bb30": -2.63,
+        "k": 46.26,
+        "d": 46.72,
+        "macd": 0.015,
+        "x_trend": 57.73,
+        "gdx_qs": 24.4,
+        "dx": 8.19
       }
     },
     {
@@ -609,7 +1393,7 @@
       "background": "蓝色",
       "state": "强洗",
       "state_color": "橙色",
-      "signal_date": "2026-12-18",
+      "signal_date": "2026-12-21",
       "signals": [
         {
           "name": "DX买",
@@ -624,281 +1408,159 @@
         "ema15_resistance": null
       },
       "metrics": {
-        "close": 3.72,
-        "day_change_pct": -0.03,
-        "ma89": 4.192,
-        "ma03": 3.714,
-        "bias05": 0.62,
-        "bias30": 2.59,
-        "bb05": 21.08,
-        "bb10": -0.31,
-        "bb30": 9.36,
-        "k": 20.49,
-        "d": 26.22,
-        "macd": 0.028,
-        "x_trend": 57.51,
-        "gdx_qs": 21.22,
-        "dx": 0.19
+        "close": 3.751,
+        "day_change_pct": 0.83,
+        "ma89": 4.179,
+        "ma03": 3.731,
+        "bias05": 0.97,
+        "bias30": 3.21,
+        "bb05": 25.46,
+        "bb10": 7.2,
+        "bb30": 12.59,
+        "k": 22.47,
+        "d": 24.97,
+        "macd": 0.029,
+        "x_trend": 59.59,
+        "gdx_qs": 22.86,
+        "dx": 6.12
       }
     },
     {
-      "code": "159667",
-      "name": "工业母机ETF国泰",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "蓝色",
-      "state": "做多",
-      "state_color": "红色",
-      "signal_date": "2026-12-18",
-      "signals": [],
-      "key_levels": {
-        "support": 0.429,
-        "pressure": 0.528,
-        "ema15_support": null,
-        "ema15_resistance": 0.492
-      },
-      "metrics": {
-        "close": 0.491,
-        "day_change_pct": -2.0,
-        "ma89": 0.566,
-        "ma03": 0.498,
-        "bias05": -1.05,
-        "bias30": 1.32,
-        "bb05": 4.61,
-        "bb10": 1.16,
-        "bb30": -2.36,
-        "k": 58.21,
-        "d": 56.53,
-        "macd": 0.006,
-        "x_trend": 64.4,
-        "gdx_qs": 23.54,
-        "dx": 6.63
-      }
-    },
-    {
-      "code": "516510",
-      "name": "云计算ETF易方达",
+      "code": "560280",
+      "name": "工程机械ETF广发",
       "status": "ok",
       "reason": null,
       "bar_count": 400,
       "background": "绿色",
       "state": "强洗",
       "state_color": "橙色",
-      "signal_date": "2026-12-18",
+      "signal_date": "2026-12-21",
       "signals": [
         {
-          "name": "清仓",
-          "date": "2026-12-14",
-          "close": 1.401
+          "name": "DX买",
+          "date": "2026-12-08",
+          "close": 1.316
         },
-        {
-          "name": "DX买",
-          "date": "2026-12-17",
-          "close": 1.408
-        }
-      ],
-      "key_levels": {
-        "support": 1.219,
-        "pressure": 1.464,
-        "ema15_support": null,
-        "ema15_resistance": 1.403
-      },
-      "metrics": {
-        "close": 1.387,
-        "day_change_pct": -1.49,
-        "ma89": 1.514,
-        "ma03": 1.399,
-        "bias05": -0.72,
-        "bias30": 0.55,
-        "bb05": -12.09,
-        "bb10": -17.96,
-        "bb30": -4.01,
-        "k": 27.76,
-        "d": 36.67,
-        "macd": 0.003,
-        "x_trend": 62.68,
-        "gdx_qs": 33.29,
-        "dx": -14.62
-      }
-    },
-    {
-      "code": "588220",
-      "name": "科创100ETF鹏华",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "蓝色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-15",
-          "close": 1.336
-        }
-      ],
-      "key_levels": {
-        "support": 1.133,
-        "pressure": 1.42,
-        "ema15_support": null,
-        "ema15_resistance": 1.326
-      },
-      "metrics": {
-        "close": 1.324,
-        "day_change_pct": -1.63,
-        "ma89": 1.526,
-        "ma03": 1.337,
-        "bias05": -0.62,
-        "bias30": 1.32,
-        "bb05": 6.86,
-        "bb10": -3.02,
-        "bb30": -4.66,
-        "k": 44.59,
-        "d": 46.96,
-        "macd": 0.015,
-        "x_trend": 55.52,
-        "gdx_qs": 22.47,
-        "dx": 3.7
-      }
-    },
-    {
-      "code": "159928",
-      "name": "消费ETF汇添富",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "橙色",
-      "state": "做空",
-      "state_color": "绿色",
-      "signal_date": "2026-12-18",
-      "signals": [
         {
           "name": "加仓",
-          "date": "2026-12-07",
-          "close": 0.736
-        },
-        {
-          "name": "DX卖1",
-          "date": "2026-12-11",
-          "close": 0.747
-        },
-        {
-          "name": "减仓",
-          "date": "2026-12-15",
-          "close": 0.744
+          "date": "2026-12-14",
+          "close": 1.354
         }
       ],
       "key_levels": {
-        "support": 0.686,
-        "pressure": 0.75,
-        "ema15_support": 0.727,
+        "support": 1.252,
+        "pressure": 1.354,
+        "ema15_support": 1.307,
         "ema15_resistance": null
       },
       "metrics": {
-        "close": 0.73,
-        "day_change_pct": 0.69,
-        "ma89": 0.683,
-        "ma03": 0.728,
-        "bias05": -0.79,
-        "bias30": 2.28,
-        "bb05": -24.7,
-        "bb10": 11.51,
-        "bb30": 5.87,
-        "k": 48.98,
-        "d": 67.21,
-        "macd": -0.001,
-        "x_trend": 79.2,
-        "gdx_qs": 70.92,
-        "dx": -2.61
+        "close": 1.348,
+        "day_change_pct": 0.67,
+        "ma89": 1.395,
+        "ma03": 1.345,
+        "bias05": 0.06,
+        "bias30": 2.29,
+        "bb05": -5.09,
+        "bb10": 23.85,
+        "bb30": 1.16,
+        "k": 70.08,
+        "d": 72.36,
+        "macd": 0.01,
+        "x_trend": 71.26,
+        "gdx_qs": 49.2,
+        "dx": 23.65
       }
     },
     {
-      "code": "159845",
-      "name": "中证1000ETF华夏",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 269,
-      "background": "蓝色",
-      "state": "做多",
-      "state_color": "红色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "加仓",
-          "date": "2026-12-15",
-          "close": 2.595
-        }
-      ],
-      "key_levels": {
-        "support": 2.305,
-        "pressure": 2.783,
-        "ema15_support": null,
-        "ema15_resistance": 2.571
-      },
-      "metrics": {
-        "close": 2.565,
-        "day_change_pct": -1.27,
-        "ma89": 2.868,
-        "ma03": 2.585,
-        "bias05": -0.87,
-        "bias30": 0.24,
-        "bb05": -1.33,
-        "bb10": 6.66,
-        "bb30": -11.11,
-        "k": 62.44,
-        "d": 62.07,
-        "macd": 0.03,
-        "x_trend": 51.15,
-        "gdx_qs": 23.43,
-        "dx": 7.31
-      }
-    },
-    {
-      "code": "515880",
-      "name": "通信ETF国泰",
+      "code": "513500",
+      "name": "标普500ETF博时",
       "status": "ok",
       "reason": null,
       "bar_count": 400,
-      "background": "蓝色",
+      "background": "绿色",
       "state": "做多",
       "state_color": "红色",
-      "signal_date": "2026-12-18",
+      "signal_date": "2026-12-21",
       "signals": [
         {
           "name": "DX买",
           "date": "2026-12-14",
-          "close": 0.406
+          "close": 2.543
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-21",
+          "close": 2.55
         },
         {
           "name": "DX加1",
-          "date": "2026-12-16",
-          "close": 0.421
+          "date": "2026-12-21",
+          "close": 2.55
         }
       ],
       "key_levels": {
-        "support": 0.362,
-        "pressure": 0.459,
-        "ema15_support": 0.413,
+        "support": 2.455,
+        "pressure": 2.663,
+        "ema15_support": 2.538,
         "ema15_resistance": null
       },
       "metrics": {
-        "close": 0.42,
-        "day_change_pct": -1.87,
-        "ma89": 0.54,
-        "ma03": 0.423,
-        "bias05": 0.77,
-        "bias30": 2.29,
-        "bb05": 41.06,
-        "bb10": -2.78,
-        "bb30": 6.95,
+        "close": 2.55,
+        "day_change_pct": 1.19,
+        "ma89": 2.637,
+        "ma03": 2.529,
+        "bias05": 0.88,
+        "bias30": -0.15,
+        "bb05": 3.17,
+        "bb10": 3.39,
+        "bb30": -4.03,
+        "k": 60.88,
+        "d": 51.87,
+        "macd": 0.006,
+        "x_trend": 41.09,
+        "gdx_qs": 24.57,
+        "dx": -2.95
+      }
+    },
+    {
+      "code": "159938",
+      "name": "医药ETF广发",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "强洗",
+      "state_color": "橙色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-21",
+          "close": 0.636
+        }
+      ],
+      "key_levels": {
+        "support": 0.605,
+        "pressure": 0.651,
+        "ema15_support": 0.628,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 0.636,
+        "day_change_pct": 1.44,
+        "ma89": 0.638,
+        "ma03": 0.63,
+        "bias05": 0.86,
+        "bias30": 1.47,
+        "bb05": 0.0,
+        "bb10": 8.12,
+        "bb30": -3.65,
         "k": 52.49,
-        "d": 43.14,
-        "macd": 0.009,
-        "x_trend": 32.32,
-        "gdx_qs": 8.38,
-        "dx": 13.16
+        "d": 57.22,
+        "macd": 0.002,
+        "x_trend": 49.61,
+        "gdx_qs": 40.63,
+        "dx": 8.4
       }
     },
     {
@@ -910,7 +1572,7 @@
       "background": "绿色",
       "state": "做多",
       "state_color": "红色",
-      "signal_date": "2026-12-18",
+      "signal_date": "2026-12-21",
       "signals": [
         {
           "name": "DX买",
@@ -935,610 +1597,61 @@
       ],
       "key_levels": {
         "support": 1.922,
-        "pressure": 2.113,
+        "pressure": 2.111,
         "ema15_support": 1.99,
         "ema15_resistance": null
       },
       "metrics": {
-        "close": 2.036,
-        "day_change_pct": 0.39,
-        "ma89": 2.179,
-        "ma03": 2.006,
-        "bias05": 2.37,
-        "bias30": 1.31,
-        "bb05": 43.66,
-        "bb10": 9.43,
-        "bb30": 2.19,
-        "k": 59.5,
-        "d": 43.45,
-        "macd": 0.019,
-        "x_trend": 30.88,
-        "gdx_qs": 11.46,
-        "dx": 15.76
+        "close": 2.072,
+        "day_change_pct": 1.77,
+        "ma89": 2.176,
+        "ma03": 2.045,
+        "bias05": 3.08,
+        "bias30": 3.03,
+        "bb05": 46.83,
+        "bb10": 20.4,
+        "bb30": 4.27,
+        "k": 72.33,
+        "d": 53.08,
+        "macd": 0.028,
+        "x_trend": 38.2,
+        "gdx_qs": 15.93,
+        "dx": 31.98
       }
     },
     {
-      "code": "159663",
-      "name": "机床ETF华夏",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 268,
-      "background": "蓝色",
-      "state": "做多",
-      "state_color": "红色",
-      "signal_date": "2026-12-18",
-      "signals": [],
-      "key_levels": {
-        "support": 0.645,
-        "pressure": 0.8,
-        "ema15_support": null,
-        "ema15_resistance": 0.742
-      },
-      "metrics": {
-        "close": 0.741,
-        "day_change_pct": -2.11,
-        "ma89": 0.851,
-        "ma03": 0.752,
-        "bias05": -0.99,
-        "bias30": 1.32,
-        "bb05": 4.59,
-        "bb10": 0.77,
-        "bb30": -2.35,
-        "k": 58.02,
-        "d": 56.53,
-        "macd": 0.009,
-        "x_trend": 63.6,
-        "gdx_qs": 23.29,
-        "dx": 6.56
-      }
-    },
-    {
-      "code": "512100",
-      "name": "中证1000ETF南方",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "蓝色",
-      "state": "做多",
-      "state_color": "红色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "加仓",
-          "date": "2026-12-15",
-          "close": 2.529
-        }
-      ],
-      "key_levels": {
-        "support": 2.249,
-        "pressure": 2.712,
-        "ema15_support": null,
-        "ema15_resistance": 2.505
-      },
-      "metrics": {
-        "close": 2.5,
-        "day_change_pct": -1.22,
-        "ma89": 2.796,
-        "ma03": 2.52,
-        "bias05": -0.83,
-        "bias30": 0.23,
-        "bb05": -1.36,
-        "bb10": 7.74,
-        "bb30": -11.31,
-        "k": 62.78,
-        "d": 62.23,
-        "macd": 0.029,
-        "x_trend": 50.55,
-        "gdx_qs": 22.96,
-        "dx": 7.75
-      }
-    },
-    {
-      "code": "516560",
-      "name": "养老ETF华宝",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "橙色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [],
-      "key_levels": {
-        "support": 0.723,
-        "pressure": 0.799,
-        "ema15_support": 0.751,
-        "ema15_resistance": null
-      },
-      "metrics": {
-        "close": 0.779,
-        "day_change_pct": 0.65,
-        "ma89": 0.756,
-        "ma03": 0.777,
-        "bias05": -0.59,
-        "bias30": 2.3,
-        "bb05": -23.37,
-        "bb10": 22.38,
-        "bb30": 1.0,
-        "k": 57.11,
-        "d": 68.35,
-        "macd": 0.003,
-        "x_trend": 73.25,
-        "gdx_qs": 65.84,
-        "dx": 6.46
-      }
-    },
-    {
-      "code": "560280",
-      "name": "工程机械ETF广发",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-08",
-          "close": 1.316
-        },
-        {
-          "name": "加仓",
-          "date": "2026-12-14",
-          "close": 1.354
-        }
-      ],
-      "key_levels": {
-        "support": 1.252,
-        "pressure": 1.367,
-        "ema15_support": 1.307,
-        "ema15_resistance": null
-      },
-      "metrics": {
-        "close": 1.339,
-        "day_change_pct": -0.67,
-        "ma89": 1.398,
-        "ma03": 1.346,
-        "bias05": -0.7,
-        "bias30": 1.63,
-        "bb05": 0.85,
-        "bb10": 20.61,
-        "bb30": -1.88,
-        "k": 73.09,
-        "d": 73.51,
-        "macd": 0.011,
-        "x_trend": 70.98,
-        "gdx_qs": 46.17,
-        "dx": 24.66
-      }
-    },
-    {
-      "code": "516950",
-      "name": "基建ETF银华",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-08",
-          "close": 0.94
-        },
-        {
-          "name": "加仓",
-          "date": "2026-12-11",
-          "close": 0.956
-        },
-        {
-          "name": "DX卖1",
-          "date": "2026-12-15",
-          "close": 0.967
-        },
-        {
-          "name": "减仓",
-          "date": "2026-12-16",
-          "close": 0.959
-        }
-      ],
-      "key_levels": {
-        "support": 0.91,
-        "pressure": 0.982,
-        "ema15_support": 0.936,
-        "ema15_resistance": null
-      },
-      "metrics": {
-        "close": 0.951,
-        "day_change_pct": -0.31,
-        "ma89": 0.986,
-        "ma03": 0.955,
-        "bias05": -1.06,
-        "bias30": 0.62,
-        "bb05": -5.93,
-        "bb10": 16.42,
-        "bb30": -5.63,
-        "k": 65.53,
-        "d": 75.4,
-        "macd": 0.007,
-        "x_trend": 60.32,
-        "gdx_qs": 41.74,
-        "dx": 10.91
-      }
-    },
-    {
-      "code": "159941",
-      "name": "纳指ETF广发",
+      "code": "516150",
+      "name": "稀土ETF嘉实",
       "status": "ok",
       "reason": null,
       "bar_count": 400,
       "background": "绿色",
       "state": "做多",
       "state_color": "红色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-14",
-          "close": 1.542
-        },
-        {
-          "name": "加仓",
-          "date": "2026-12-18",
-          "close": 1.58
-        }
-      ],
-      "key_levels": {
-        "support": 1.496,
-        "pressure": 1.657,
-        "ema15_support": 1.556,
-        "ema15_resistance": null
-      },
-      "metrics": {
-        "close": 1.58,
-        "day_change_pct": 0.83,
-        "ma89": 1.641,
-        "ma03": 1.56,
-        "bias05": 1.76,
-        "bias30": 0.39,
-        "bb05": 41.89,
-        "bb10": 1.85,
-        "bb30": -0.24,
-        "k": 60.55,
-        "d": 46.96,
-        "macd": 0.009,
-        "x_trend": 33.2,
-        "gdx_qs": 16.35,
-        "dx": 11.23
-      }
-    },
-    {
-      "code": "588200",
-      "name": "科创芯片ETF嘉实",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 268,
-      "background": "绿色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
+      "signal_date": "2026-12-21",
       "signals": [],
       "key_levels": {
-        "support": 0.774,
-        "pressure": 0.973,
-        "ema15_support": 0.908,
+        "support": 1.224,
+        "pressure": 1.487,
+        "ema15_support": 1.35,
         "ema15_resistance": null
       },
       "metrics": {
-        "close": 0.911,
-        "day_change_pct": 0.11,
-        "ma89": 1.002,
-        "ma03": 0.911,
-        "bias05": 0.13,
-        "bias30": 2.9,
-        "bb05": -2.52,
-        "bb10": -8.66,
-        "bb30": 15.41,
-        "k": 26.78,
-        "d": 34.76,
-        "macd": 0.0,
-        "x_trend": 60.86,
-        "gdx_qs": 28.12,
-        "dx": -8.38
-      }
-    },
-    {
-      "code": "164824",
-      "name": "印度基金LOF",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "橙色",
-      "state": "弱升",
-      "state_color": "青色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-07",
-          "close": 1.348
-        },
-        {
-          "name": "DX加1",
-          "date": "2026-12-07",
-          "close": 1.348
-        },
-        {
-          "name": "DX加1",
-          "date": "2026-12-14",
-          "close": 1.359
-        },
-        {
-          "name": "减仓",
-          "date": "2026-12-16",
-          "close": 1.356
-        },
-        {
-          "name": "DX买",
-          "date": "2026-12-18",
-          "close": 1.358
-        },
-        {
-          "name": "DX加1",
-          "date": "2026-12-18",
-          "close": 1.358
-        }
-      ],
-      "key_levels": {
-        "support": 1.304,
-        "pressure": 1.394,
-        "ema15_support": 1.352,
-        "ema15_resistance": null
-      },
-      "metrics": {
-        "close": 1.358,
-        "day_change_pct": 0.59,
-        "ma89": 1.296,
-        "ma03": 1.355,
-        "bias05": 0.07,
-        "bias30": 0.77,
-        "bb05": 7.57,
-        "bb10": 6.73,
-        "bb30": 6.78,
-        "k": 48.3,
-        "d": 47.16,
-        "macd": -0.007,
-        "x_trend": 66.86,
-        "gdx_qs": 56.79,
-        "dx": 1.26
-      }
-    },
-    {
-      "code": "512170",
-      "name": "医疗ETF华宝",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "加仓",
-          "date": "2026-12-08",
-          "close": 0.337
-        },
-        {
-          "name": "减仓",
-          "date": "2026-12-09",
-          "close": 0.332
-        }
-      ],
-      "key_levels": {
-        "support": 0.318,
-        "pressure": 0.353,
-        "ema15_support": 0.332,
-        "ema15_resistance": null
-      },
-      "metrics": {
-        "close": 0.337,
-        "day_change_pct": 0.3,
-        "ma89": 0.338,
-        "ma03": 0.336,
-        "bias05": 0.3,
-        "bias30": 0.84,
-        "bb05": -6.78,
-        "bb10": 15.04,
-        "bb30": -6.82,
-        "k": 58.67,
-        "d": 61.63,
-        "macd": 0.001,
-        "x_trend": 49.04,
-        "gdx_qs": 40.34,
-        "dx": 12.84
-      }
-    },
-    {
-      "code": "512400",
-      "name": "有色金属ETF南方",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "蓝色",
-      "state": "做多",
-      "state_color": "红色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-08",
-          "close": 1.339
-        }
-      ],
-      "key_levels": {
-        "support": 1.213,
-        "pressure": 1.477,
-        "ema15_support": 1.322,
-        "ema15_resistance": null
-      },
-      "metrics": {
-        "close": 1.332,
-        "day_change_pct": -0.37,
-        "ma89": 1.578,
-        "ma03": 1.332,
-        "bias05": 0.18,
-        "bias30": 0.38,
-        "bb05": 13.56,
-        "bb10": 19.19,
-        "bb30": -16.2,
-        "k": 64.05,
-        "d": 63.42,
-        "macd": 0.021,
-        "x_trend": 35.97,
-        "gdx_qs": 14.36,
-        "dx": 11.39
-      }
-    },
-    {
-      "code": "588000",
-      "name": "科创50ETF华夏",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "做空",
-      "state_color": "绿色",
-      "signal_date": "2026-12-18",
-      "signals": [],
-      "key_levels": {
-        "support": 1.233,
-        "pressure": 1.499,
-        "ema15_support": 1.417,
-        "ema15_resistance": null
-      },
-      "metrics": {
-        "close": 1.42,
-        "day_change_pct": 0.28,
-        "ma89": 1.529,
-        "ma03": 1.418,
-        "bias05": 0.2,
-        "bias30": 2.68,
-        "bb05": -5.64,
-        "bb10": -8.74,
-        "bb30": 12.79,
-        "k": 25.68,
-        "d": 33.94,
-        "macd": -0.001,
-        "x_trend": 60.73,
-        "gdx_qs": 30.37,
-        "dx": -9.58
-      }
-    },
-    {
-      "code": "560080",
-      "name": "中药ETF汇添富",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "橙色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "加仓",
-          "date": "2026-12-08",
-          "close": 0.973
-        },
-        {
-          "name": "高抛低吸",
-          "date": "2026-12-08",
-          "close": 0.973
-        },
-        {
-          "name": "DX卖1",
-          "date": "2026-12-16",
-          "close": 0.976
-        },
-        {
-          "name": "减仓",
-          "date": "2026-12-16",
-          "close": 0.976
-        }
-      ],
-      "key_levels": {
-        "support": 0.931,
-        "pressure": 0.999,
-        "ema15_support": 0.947,
-        "ema15_resistance": null
-      },
-      "metrics": {
-        "close": 0.972,
-        "day_change_pct": 0.31,
-        "ma89": 0.959,
-        "ma03": 0.972,
-        "bias05": -1.08,
-        "bias30": 1.17,
-        "bb05": -2.33,
-        "bb10": 17.14,
-        "bb30": -2.58,
-        "k": 54.04,
-        "d": 68.15,
-        "macd": 0.004,
-        "x_trend": 65.73,
-        "gdx_qs": 61.48,
-        "dx": 6.68
-      }
-    },
-    {
-      "code": "159883",
-      "name": "医疗器械ETF永赢",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "加仓",
-          "date": "2026-12-11",
-          "close": 0.437
-        },
-        {
-          "name": "减仓",
-          "date": "2026-12-16",
-          "close": 0.432
-        }
-      ],
-      "key_levels": {
-        "support": 0.403,
-        "pressure": 0.453,
-        "ema15_support": 0.423,
-        "ema15_resistance": null
-      },
-      "metrics": {
-        "close": 0.433,
-        "day_change_pct": -0.46,
-        "ma89": 0.436,
-        "ma03": 0.433,
-        "bias05": -0.51,
-        "bias30": 0.96,
-        "bb05": -10.4,
-        "bb10": 19.21,
-        "bb30": -7.52,
-        "k": 64.37,
-        "d": 71.3,
-        "macd": 0.004,
-        "x_trend": 61.02,
-        "gdx_qs": 53.84,
-        "dx": 19.6
+        "close": 1.376,
+        "day_change_pct": 2.0,
+        "ma89": 1.523,
+        "ma03": 1.362,
+        "bias05": 1.19,
+        "bias30": 1.91,
+        "bb05": 22.47,
+        "bb10": 28.81,
+        "bb30": -12.37,
+        "k": 74.89,
+        "d": 63.88,
+        "macd": 0.017,
+        "x_trend": 47.04,
+        "gdx_qs": 25.39,
+        "dx": 17.06
       }
     },
     {
@@ -1548,9 +1661,9 @@
       "reason": null,
       "bar_count": 400,
       "background": "橙色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
+      "state": "做空",
+      "state_color": "绿色",
+      "signal_date": "2026-12-21",
       "signals": [],
       "key_levels": {
         "support": 1.348,
@@ -1559,62 +1672,21 @@
         "ema15_resistance": null
       },
       "metrics": {
-        "close": 1.42,
-        "day_change_pct": -0.63,
+        "close": 1.427,
+        "day_change_pct": 0.49,
         "ma89": 1.395,
         "ma03": 1.425,
-        "bias05": -0.8,
-        "bias30": 1.79,
-        "bb05": -19.9,
-        "bb10": 7.19,
-        "bb30": 8.04,
-        "k": 60.28,
-        "d": 72.67,
-        "macd": 0.001,
-        "x_trend": 85.55,
-        "gdx_qs": 78.09,
-        "dx": 5.84
-      }
-    },
-    {
-      "code": "510050",
-      "name": "上证50ETF华夏",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "做空",
-      "state_color": "绿色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-18",
-          "close": 2.86
-        }
-      ],
-      "key_levels": {
-        "support": 2.805,
-        "pressure": 2.925,
-        "ema15_support": null,
-        "ema15_resistance": 2.889
-      },
-      "metrics": {
-        "close": 2.86,
-        "day_change_pct": 0.67,
-        "ma89": 2.933,
-        "ma03": 2.849,
-        "bias05": 0.3,
-        "bias30": -0.68,
-        "bb05": -4.01,
-        "bb10": -6.16,
-        "bb30": -2.78,
-        "k": 26.83,
-        "d": 30.92,
-        "macd": -0.007,
-        "x_trend": 43.47,
-        "gdx_qs": 19.47,
-        "dx": -37.32
+        "bias05": -0.11,
+        "bias30": 2.16,
+        "bb05": -11.07,
+        "bb10": 4.4,
+        "bb30": 7.62,
+        "k": 56.85,
+        "d": 67.4,
+        "macd": -0.0,
+        "x_trend": 84.29,
+        "gdx_qs": 76.09,
+        "dx": 4.5
       }
     },
     {
@@ -1622,11 +1694,11 @@
       "name": "船舶ETF富国",
       "status": "ok",
       "reason": null,
-      "bar_count": 209,
+      "bar_count": 210,
       "background": "绿色",
       "state": "强洗",
       "state_color": "橙色",
-      "signal_date": "2026-12-18",
+      "signal_date": "2026-12-21",
       "signals": [
         {
           "name": "DX买",
@@ -1641,581 +1713,77 @@
       ],
       "key_levels": {
         "support": 0.798,
-        "pressure": 0.89,
+        "pressure": 0.881,
         "ema15_support": 0.841,
         "ema15_resistance": null
       },
       "metrics": {
-        "close": 0.843,
-        "day_change_pct": 0.48,
-        "ma89": 0.895,
-        "ma03": 0.841,
-        "bias05": -0.28,
-        "bias30": 0.55,
-        "bb05": -2.71,
-        "bb10": 14.66,
-        "bb30": -8.8,
-        "k": 63.59,
-        "d": 69.46,
-        "macd": 0.007,
-        "x_trend": 41.89,
-        "gdx_qs": 20.91,
-        "dx": 4.05
-      }
-    },
-    {
-      "code": "510210",
-      "name": "上证指数ETF富国",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [],
-      "key_levels": {
-        "support": 0.902,
-        "pressure": 0.957,
-        "ema15_support": 0.94,
-        "ema15_resistance": null
-      },
-      "metrics": {
-        "close": 0.944,
-        "day_change_pct": 0.0,
-        "ma89": 0.971,
-        "ma03": 0.944,
-        "bias05": -0.02,
-        "bias30": 0.48,
-        "bb05": 0.0,
-        "bb10": -0.61,
-        "bb30": -0.41,
-        "k": 42.3,
-        "d": 46.8,
-        "macd": 0.002,
-        "x_trend": 64.79,
-        "gdx_qs": 31.93,
-        "dx": -2.68
-      }
-    },
-    {
-      "code": "515000",
-      "name": "科技ETF华宝",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "蓝色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-16",
-          "close": 0.941
-        }
-      ],
-      "key_levels": {
-        "support": 0.836,
-        "pressure": 0.993,
-        "ema15_support": 0.935,
-        "ema15_resistance": null
-      },
-      "metrics": {
-        "close": 0.94,
-        "day_change_pct": -0.32,
-        "ma89": 1.092,
-        "ma03": 0.941,
-        "bias05": 0.47,
-        "bias30": 1.59,
-        "bb05": 12.09,
-        "bb10": -4.27,
-        "bb30": 3.09,
-        "k": 38.32,
-        "d": 40.22,
-        "macd": 0.009,
-        "x_trend": 43.06,
-        "gdx_qs": 14.2,
-        "dx": 1.33
-      }
-    },
-    {
-      "code": "159998",
-      "name": "计算机ETF天弘",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "清仓",
-          "date": "2026-12-15",
-          "close": 0.817
-        }
-      ],
-      "key_levels": {
-        "support": 0.726,
-        "pressure": 0.853,
-        "ema15_support": null,
-        "ema15_resistance": 0.824
-      },
-      "metrics": {
-        "close": 0.806,
-        "day_change_pct": -1.71,
-        "ma89": 0.883,
-        "ma03": 0.815,
-        "bias05": -1.2,
-        "bias30": -0.61,
-        "bb05": -15.05,
-        "bb10": -18.03,
-        "bb30": -5.63,
-        "k": 20.09,
-        "d": 33.53,
-        "macd": 0.0,
-        "x_trend": 60.23,
-        "gdx_qs": 32.22,
-        "dx": -25.68
-      }
-    },
-    {
-      "code": "159206",
-      "name": "卫星ETF永赢",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "蓝色",
-      "state": "做多",
-      "state_color": "红色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-17",
-          "close": 1.096
-        }
-      ],
-      "key_levels": {
-        "support": 0.972,
-        "pressure": 1.238,
-        "ema15_support": null,
-        "ema15_resistance": 1.09
-      },
-      "metrics": {
-        "close": 1.081,
-        "day_change_pct": -1.37,
-        "ma89": 1.23,
-        "ma03": 1.086,
-        "bias05": -0.13,
-        "bias30": -1.29,
-        "bb05": 2.12,
-        "bb10": -8.88,
-        "bb30": -12.5,
-        "k": 47.62,
-        "d": 46.1,
-        "macd": 0.009,
-        "x_trend": 44.16,
-        "gdx_qs": 20.29,
-        "dx": -4.72
-      }
-    },
-    {
-      "code": "159732",
-      "name": "消费电子ETF华夏",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "蓝色",
-      "state": "做多",
-      "state_color": "红色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-10",
-          "close": 0.978
-        },
-        {
-          "name": "DX买",
-          "date": "2026-12-15",
-          "close": 0.97
-        },
-        {
-          "name": "DX加1",
-          "date": "2026-12-16",
-          "close": 0.983
-        }
-      ],
-      "key_levels": {
-        "support": 0.907,
-        "pressure": 1.07,
-        "ema15_support": null,
-        "ema15_resistance": 0.982
-      },
-      "metrics": {
-        "close": 0.98,
-        "day_change_pct": -1.41,
-        "ma89": 1.162,
-        "ma03": 0.986,
-        "bias05": 0.27,
-        "bias30": -0.4,
-        "bb05": 20.29,
-        "bb10": -4.69,
-        "bb30": -5.41,
-        "k": 49.54,
-        "d": 42.42,
-        "macd": 0.01,
-        "x_trend": 39.26,
-        "gdx_qs": 9.79,
-        "dx": 3.83
-      }
-    },
-    {
-      "code": "516150",
-      "name": "稀土ETF嘉实",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "蓝色",
-      "state": "做多",
-      "state_color": "红色",
-      "signal_date": "2026-12-18",
-      "signals": [],
-      "key_levels": {
-        "support": 1.224,
-        "pressure": 1.487,
-        "ema15_support": null,
-        "ema15_resistance": 1.35
-      },
-      "metrics": {
-        "close": 1.349,
-        "day_change_pct": -0.88,
-        "ma89": 1.528,
-        "ma03": 1.356,
-        "bias05": -0.38,
-        "bias30": -0.31,
-        "bb05": 9.24,
-        "bb10": 10.96,
-        "bb30": -13.94,
-        "k": 63.95,
-        "d": 58.38,
-        "macd": 0.016,
-        "x_trend": 45.18,
-        "gdx_qs": 22.34,
-        "dx": 6.99
-      }
-    },
-    {
-      "code": "518880",
-      "name": "黄金ETF华安",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "蓝色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "加仓",
-          "date": "2026-12-08",
-          "close": 7.72
-        },
-        {
-          "name": "减仓",
-          "date": "2026-12-11",
-          "close": 7.473
-        }
-      ],
-      "key_levels": {
-        "support": 7.169,
-        "pressure": 8.409,
-        "ema15_support": null,
-        "ema15_resistance": 7.601
-      },
-      "metrics": {
-        "close": 7.52,
-        "day_change_pct": -0.49,
-        "ma89": 8.397,
-        "ma03": 7.541,
-        "bias05": -0.42,
-        "bias30": -1.58,
-        "bb05": 7.1,
-        "bb10": 6.91,
-        "bb30": -17.68,
-        "k": 40.87,
-        "d": 51.9,
-        "macd": 0.07,
-        "x_trend": 28.24,
-        "gdx_qs": 13.41,
-        "dx": -5.24
-      }
-    },
-    {
-      "code": "512480",
-      "name": "半导体ETF国联安",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "蓝色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-16",
-          "close": 0.809
-        }
-      ],
-      "key_levels": {
-        "support": 0.696,
-        "pressure": 0.853,
-        "ema15_support": null,
-        "ema15_resistance": 0.806
-      },
-      "metrics": {
-        "close": 0.8,
-        "day_change_pct": -0.87,
+        "close": 0.85,
+        "day_change_pct": 0.83,
         "ma89": 0.894,
-        "ma03": 0.805,
-        "bias05": -0.45,
-        "bias30": 1.01,
-        "bb05": -9.87,
-        "bb10": -14.48,
-        "bb30": 6.01,
-        "k": 25.57,
-        "d": 34.13,
-        "macd": 0.001,
-        "x_trend": 56.88,
-        "gdx_qs": 22.81,
-        "dx": -10.93
+        "ma03": 0.844,
+        "bias05": 0.62,
+        "bias30": 1.51,
+        "bb05": -4.06,
+        "bb10": 20.78,
+        "bb30": -7.03,
+        "k": 62.39,
+        "d": 67.1,
+        "macd": 0.008,
+        "x_trend": 44.27,
+        "gdx_qs": 21.68,
+        "dx": 11.26
       }
     },
     {
-      "code": "159938",
-      "name": "医药ETF广发",
+      "code": "563230",
+      "name": "卫星ETF富国",
       "status": "ok",
       "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [],
-      "key_levels": {
-        "support": 0.605,
-        "pressure": 0.659,
-        "ema15_support": null,
-        "ema15_resistance": 0.629
-      },
-      "metrics": {
-        "close": 0.627,
-        "day_change_pct": 0.16,
-        "ma89": 0.638,
-        "ma03": 0.628,
-        "bias05": -0.57,
-        "bias30": -0.03,
-        "bb05": -9.0,
-        "bb10": 6.34,
-        "bb30": -8.15,
-        "k": 45.39,
-        "d": 59.58,
-        "macd": 0.001,
-        "x_trend": 47.65,
-        "gdx_qs": 39.38,
-        "dx": -5.85
-      }
-    },
-    {
-      "code": "515260",
-      "name": "电子ETF华宝",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
+      "bar_count": 261,
       "background": "蓝色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
       "signals": [
         {
           "name": "DX买",
-          "date": "2026-12-10",
-          "close": 0.634
+          "date": "2026-12-17",
+          "close": 0.862
         },
         {
           "name": "DX买",
-          "date": "2026-12-16",
-          "close": 0.62
-        }
-      ],
-      "key_levels": {
-        "support": 0.568,
-        "pressure": 0.678,
-        "ema15_support": null,
-        "ema15_resistance": 0.629
-      },
-      "metrics": {
-        "close": 0.62,
-        "day_change_pct": -0.48,
-        "ma89": 0.722,
-        "ma03": 0.621,
-        "bias05": 0.39,
-        "bias30": 0.22,
-        "bb05": 9.21,
-        "bb10": -14.41,
-        "bb30": 3.39,
-        "k": 31.85,
-        "d": 33.08,
-        "macd": 0.002,
-        "x_trend": 41.19,
-        "gdx_qs": 9.9,
-        "dx": -8.54
-      }
-    },
-    {
-      "code": "159939",
-      "name": "信息技术ETF广发",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "蓝色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
+          "date": "2026-12-21",
+          "close": 0.875
+        },
         {
           "name": "DX加1",
-          "date": "2026-12-15",
-          "close": 0.836
-        },
-        {
-          "name": "DX买",
-          "date": "2026-12-16",
-          "close": 0.839
+          "date": "2026-12-21",
+          "close": 0.875
         }
       ],
       "key_levels": {
-        "support": 0.752,
-        "pressure": 0.9,
-        "ema15_support": null,
-        "ema15_resistance": 0.841
-      },
-      "metrics": {
-        "close": 0.836,
-        "day_change_pct": -0.83,
-        "ma89": 0.956,
-        "ma03": 0.839,
-        "bias05": -0.02,
-        "bias30": 0.55,
-        "bb05": 0.0,
-        "bb10": -15.24,
-        "bb30": 3.67,
-        "k": 30.14,
-        "d": 35.69,
-        "macd": 0.003,
-        "x_trend": 50.78,
-        "gdx_qs": 15.21,
-        "dx": -9.02
-      }
-    },
-    {
-      "code": "515180",
-      "name": "红利ETF易方达",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-07",
-          "close": 1.363
-        },
-        {
-          "name": "减仓",
-          "date": "2026-12-17",
-          "close": 1.374
-        }
-      ],
-      "key_levels": {
-        "support": 1.345,
-        "pressure": 1.392,
-        "ema15_support": 1.358,
+        "support": 0.784,
+        "pressure": 0.986,
+        "ema15_support": 0.865,
         "ema15_resistance": null
       },
       "metrics": {
-        "close": 1.38,
-        "day_change_pct": 0.44,
-        "ma89": 1.396,
-        "ma03": 1.38,
-        "bias05": -0.29,
-        "bias30": 0.92,
-        "bb05": 9.05,
-        "bb10": 14.3,
-        "bb30": 1.54,
-        "k": 65.14,
-        "d": 71.91,
+        "close": 0.875,
+        "day_change_pct": 3.43,
+        "ma89": 0.984,
+        "ma03": 0.861,
+        "bias05": 1.86,
+        "bias30": 0.19,
+        "bb05": 20.5,
+        "bb10": 22.08,
+        "bb30": -17.92,
+        "k": 40.98,
+        "d": 37.66,
         "macd": 0.006,
-        "x_trend": 74.66,
-        "gdx_qs": 45.67,
-        "dx": 17.27
-      }
-    },
-    {
-      "code": "515210",
-      "name": "钢铁ETF国泰",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-08",
-          "close": 1.008
-        },
-        {
-          "name": "加仓",
-          "date": "2026-12-14",
-          "close": 1.03
-        },
-        {
-          "name": "减仓",
-          "date": "2026-12-16",
-          "close": 1.018
-        }
-      ],
-      "key_levels": {
-        "support": 0.976,
-        "pressure": 1.075,
-        "ema15_support": null,
-        "ema15_resistance": 1.014
-      },
-      "metrics": {
-        "close": 1.011,
-        "day_change_pct": 0.1,
-        "ma89": 1.093,
-        "ma03": 1.013,
-        "bias05": -0.77,
-        "bias30": -0.54,
-        "bb05": 2.25,
-        "bb10": 12.3,
-        "bb30": -10.93,
-        "k": 61.21,
-        "d": 65.71,
-        "macd": 0.009,
-        "x_trend": 31.58,
-        "gdx_qs": 17.65,
-        "dx": 5.09
+        "x_trend": 37.64,
+        "gdx_qs": 17.29,
+        "dx": -2.81
       }
     },
     {
@@ -2224,10 +1792,10 @@
       "status": "ok",
       "reason": null,
       "bar_count": 400,
-      "background": "绿色",
+      "background": "橙色",
       "state": "做多",
       "state_color": "红色",
-      "signal_date": "2026-12-18",
+      "signal_date": "2026-12-21",
       "signals": [
         {
           "name": "DX买",
@@ -2257,619 +1825,928 @@
       ],
       "key_levels": {
         "support": 0.978,
-        "pressure": 1.092,
+        "pressure": 1.09,
         "ema15_support": 1.017,
         "ema15_resistance": null
       },
       "metrics": {
-        "close": 1.045,
-        "day_change_pct": -1.51,
-        "ma89": 1.065,
+        "close": 1.071,
+        "day_change_pct": 2.49,
+        "ma89": 1.064,
         "ma03": 1.059,
-        "bias05": -1.38,
-        "bias30": 0.88,
-        "bb05": 24.47,
-        "bb10": 25.47,
-        "bb30": -6.05,
-        "k": 73.09,
-        "d": 70.53,
-        "macd": 0.014,
-        "x_trend": 63.31,
-        "gdx_qs": 56.71,
-        "dx": 34.21
+        "bias05": 0.7,
+        "bias30": 3.41,
+        "bb05": 20.68,
+        "bb10": 35.6,
+        "bb30": -1.47,
+        "k": 78.85,
+        "d": 73.3,
+        "macd": 0.015,
+        "x_trend": 66.38,
+        "gdx_qs": 59.96,
+        "dx": 35.84
       }
     },
     {
-      "code": "159870",
-      "name": "化工ETF鹏华",
+      "code": "516560",
+      "name": "养老ETF华宝",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "橙色",
+      "state": "强洗",
+      "state_color": "橙色",
+      "signal_date": "2026-12-21",
+      "signals": [],
+      "key_levels": {
+        "support": 0.723,
+        "pressure": 0.799,
+        "ema15_support": 0.751,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 0.78,
+        "day_change_pct": 0.13,
+        "ma89": 0.756,
+        "ma03": 0.778,
+        "bias05": 0.03,
+        "bias30": 2.4,
+        "bb05": -25.87,
+        "bb10": 14.38,
+        "bb30": 1.76,
+        "k": 51.41,
+        "d": 62.7,
+        "macd": 0.002,
+        "x_trend": 71.79,
+        "gdx_qs": 63.3,
+        "dx": 5.43
+      }
+    },
+    {
+      "code": "516950",
+      "name": "基建ETF银华",
       "status": "ok",
       "reason": null,
       "bar_count": 400,
       "background": "绿色",
       "state": "强洗",
       "state_color": "橙色",
-      "signal_date": "2026-12-18",
+      "signal_date": "2026-12-21",
       "signals": [
         {
           "name": "DX买",
           "date": "2026-12-08",
-          "close": 0.648
+          "close": 0.94
+        },
+        {
+          "name": "加仓",
+          "date": "2026-12-11",
+          "close": 0.956
+        },
+        {
+          "name": "DX卖1",
+          "date": "2026-12-15",
+          "close": 0.967
+        },
+        {
+          "name": "减仓",
+          "date": "2026-12-16",
+          "close": 0.959
         }
       ],
       "key_levels": {
-        "support": 0.614,
-        "pressure": 0.708,
-        "ema15_support": 0.647,
+        "support": 0.91,
+        "pressure": 0.977,
+        "ema15_support": 0.936,
         "ema15_resistance": null
       },
       "metrics": {
-        "close": 0.657,
-        "day_change_pct": 0.31,
-        "ma89": 0.723,
-        "ma03": 0.657,
-        "bias05": -0.33,
-        "bias30": 0.64,
-        "bb05": 8.64,
-        "bb10": 23.29,
-        "bb30": -12.63,
-        "k": 71.24,
-        "d": 72.35,
-        "macd": 0.008,
-        "x_trend": 43.76,
-        "gdx_qs": 22.34,
-        "dx": 17.57
+        "close": 0.957,
+        "day_change_pct": 0.63,
+        "ma89": 0.985,
+        "ma03": 0.954,
+        "bias05": -0.06,
+        "bias30": 1.32,
+        "bb05": -20.53,
+        "bb10": 16.38,
+        "bb30": -3.43,
+        "k": 61.19,
+        "d": 70.66,
+        "macd": 0.006,
+        "x_trend": 59.95,
+        "gdx_qs": 42.43,
+        "dx": 10.24
       }
     },
     {
-      "code": "159852",
-      "name": "软件ETF嘉实",
+      "code": "159928",
+      "name": "消费ETF汇添富",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "橙色",
+      "state": "做空",
+      "state_color": "绿色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX卖1",
+          "date": "2026-12-11",
+          "close": 0.747
+        },
+        {
+          "name": "减仓",
+          "date": "2026-12-15",
+          "close": 0.744
+        }
+      ],
+      "key_levels": {
+        "support": 0.686,
+        "pressure": 0.75,
+        "ema15_support": null,
+        "ema15_resistance": 0.727
+      },
+      "metrics": {
+        "close": 0.72,
+        "day_change_pct": -1.23,
+        "ma89": 0.683,
+        "ma03": 0.725,
+        "bias05": -1.32,
+        "bias30": 0.81,
+        "bb05": -39.2,
+        "bb10": -12.24,
+        "bb30": 4.54,
+        "k": 31.09,
+        "d": 54.65,
+        "macd": -0.004,
+        "x_trend": 74.65,
+        "gdx_qs": 65.94,
+        "dx": -18.04
+      }
+    },
+    {
+      "code": "159985",
+      "name": "豆粕ETF华夏",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "橙色",
+      "state": "弱升",
+      "state_color": "青色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-17",
+          "close": 2.148
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-21",
+          "close": 2.238
+        }
+      ],
+      "key_levels": {
+        "support": 2.088,
+        "pressure": 2.29,
+        "ema15_support": 2.185,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 2.238,
+        "day_change_pct": 2.75,
+        "ma89": 2.224,
+        "ma03": 2.188,
+        "bias05": 3.35,
+        "bias30": 2.56,
+        "bb05": 29.94,
+        "bb10": 0.52,
+        "bb30": 11.08,
+        "k": 42.89,
+        "d": 32.87,
+        "macd": -0.006,
+        "x_trend": 43.98,
+        "gdx_qs": 29.55,
+        "dx": 2.94
+      }
+    },
+    {
+      "code": "159992",
+      "name": "创新药ETF银华",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "减仓",
+          "date": "2026-12-09",
+          "close": 0.792
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-21",
+          "close": 0.799
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-21",
+          "close": 0.799
+        }
+      ],
+      "key_levels": {
+        "support": 0.75,
+        "pressure": 0.835,
+        "ema15_support": 0.79,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 0.799,
+        "day_change_pct": 1.78,
+        "ma89": 0.826,
+        "ma03": 0.789,
+        "bias05": 1.29,
+        "bias30": 1.13,
+        "bb05": 5.8,
+        "bb10": 7.2,
+        "bb30": -7.92,
+        "k": 41.27,
+        "d": 36.52,
+        "macd": 0.002,
+        "x_trend": 41.6,
+        "gdx_qs": 25.22,
+        "dx": 3.59
+      }
+    },
+    {
+      "code": "560080",
+      "name": "中药ETF汇添富",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "橙色",
+      "state": "强洗",
+      "state_color": "橙色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "加仓",
+          "date": "2026-12-08",
+          "close": 0.973
+        },
+        {
+          "name": "高抛低吸",
+          "date": "2026-12-08",
+          "close": 0.973
+        },
+        {
+          "name": "DX卖1",
+          "date": "2026-12-16",
+          "close": 0.976
+        },
+        {
+          "name": "减仓",
+          "date": "2026-12-16",
+          "close": 0.976
+        }
+      ],
+      "key_levels": {
+        "support": 0.931,
+        "pressure": 0.999,
+        "ema15_support": null,
+        "ema15_resistance": 0.969
+      },
+      "metrics": {
+        "close": 0.969,
+        "day_change_pct": -0.31,
+        "ma89": 0.959,
+        "ma03": 0.97,
+        "bias05": -0.78,
+        "bias30": 0.9,
+        "bb05": -31.41,
+        "bb10": 5.85,
+        "bb30": -2.38,
+        "k": 44.67,
+        "d": 60.32,
+        "macd": 0.002,
+        "x_trend": 61.54,
+        "gdx_qs": 56.5,
+        "dx": -0.23
+      }
+    },
+    {
+      "code": "516520",
+      "name": "智能驾驶ETF华泰柏瑞",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-08",
+          "close": 0.898
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-14",
+          "close": 0.899
+        },
+        {
+          "name": "减仓",
+          "date": "2026-12-18",
+          "close": 0.9
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-21",
+          "close": 0.926
+        }
+      ],
+      "key_levels": {
+        "support": 0.841,
+        "pressure": 1.002,
+        "ema15_support": 0.906,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 0.926,
+        "day_change_pct": 2.89,
+        "ma89": 0.976,
+        "ma03": 0.916,
+        "bias05": 1.25,
+        "bias30": 1.23,
+        "bb05": 30.71,
+        "bb10": 29.07,
+        "bb30": -7.26,
+        "k": 67.84,
+        "d": 60.6,
+        "macd": 0.01,
+        "x_trend": 46.46,
+        "gdx_qs": 29.58,
+        "dx": 18.05
+      }
+    },
+    {
+      "code": "513180",
+      "name": "恒生科技ETF华夏",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "蓝色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "减仓",
+          "date": "2026-12-09",
+          "close": 0.437
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-21",
+          "close": 0.455
+        }
+      ],
+      "key_levels": {
+        "support": 0.424,
+        "pressure": 0.51,
+        "ema15_support": 0.446,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 0.455,
+        "day_change_pct": 2.94,
+        "ma89": 0.512,
+        "ma03": 0.448,
+        "bias05": 1.79,
+        "bias30": 0.49,
+        "bb05": 5.12,
+        "bb10": 20.97,
+        "bb30": -21.24,
+        "k": 67.92,
+        "d": 60.11,
+        "macd": 0.007,
+        "x_trend": 23.8,
+        "gdx_qs": 8.78,
+        "dx": 15.86
+      }
+    },
+    {
+      "code": "159939",
+      "name": "信息技术ETF广发",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "蓝色",
+      "state": "强洗",
+      "state_color": "橙色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX加1",
+          "date": "2026-12-15",
+          "close": 0.836
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-16",
+          "close": 0.839
+        }
+      ],
+      "key_levels": {
+        "support": 0.752,
+        "pressure": 0.9,
+        "ema15_support": 0.841,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 0.842,
+        "day_change_pct": 0.72,
+        "ma89": 0.953,
+        "ma03": 0.84,
+        "bias05": 0.33,
+        "bias30": 1.2,
+        "bb05": 19.74,
+        "bb10": 6.1,
+        "bb30": 3.67,
+        "k": 30.81,
+        "d": 34.06,
+        "macd": 0.003,
+        "x_trend": 52.62,
+        "gdx_qs": 16.89,
+        "dx": -5.58
+      }
+    },
+    {
+      "code": "515880",
+      "name": "通信ETF国泰",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "蓝色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-14",
+          "close": 0.406
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-16",
+          "close": 0.421
+        }
+      ],
+      "key_levels": {
+        "support": 0.362,
+        "pressure": 0.459,
+        "ema15_support": 0.413,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 0.423,
+        "day_change_pct": 0.95,
+        "ma89": 0.537,
+        "ma03": 0.423,
+        "bias05": 0.71,
+        "bias30": 2.94,
+        "bb05": 39.22,
+        "bb10": 28.15,
+        "bb30": 4.64,
+        "k": 57.26,
+        "d": 47.79,
+        "macd": 0.009,
+        "x_trend": 33.97,
+        "gdx_qs": 10.19,
+        "dx": 14.58
+      }
+    },
+    {
+      "code": "159865",
+      "name": "养殖ETF国泰",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "强洗",
+      "state_color": "橙色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "加仓",
+          "date": "2026-12-10",
+          "close": 0.544
+        },
+        {
+          "name": "DX卖1",
+          "date": "2026-12-15",
+          "close": 0.546
+        },
+        {
+          "name": "减仓",
+          "date": "2026-12-16",
+          "close": 0.536
+        }
+      ],
+      "key_levels": {
+        "support": 0.518,
+        "pressure": 0.552,
+        "ema15_support": null,
+        "ema15_resistance": 0.537
+      },
+      "metrics": {
+        "close": 0.534,
+        "day_change_pct": 0.0,
+        "ma89": 0.536,
+        "ma03": 0.535,
+        "bias05": -0.67,
+        "bias30": -0.21,
+        "bb05": -33.63,
+        "bb10": 5.29,
+        "bb30": -3.21,
+        "k": 42.65,
+        "d": 56.04,
+        "macd": 0.0,
+        "x_trend": 59.3,
+        "gdx_qs": 55.88,
+        "dx": -8.32
+      }
+    },
+    {
+      "code": "563300",
+      "name": "中证2000ETF华泰柏瑞",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-08",
+          "close": 1.185
+        }
+      ],
+      "key_levels": {
+        "support": 1.077,
+        "pressure": 1.309,
+        "ema15_support": 1.184,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 1.214,
+        "day_change_pct": 2.62,
+        "ma89": 1.315,
+        "ma03": 1.197,
+        "bias05": 1.69,
+        "bias30": 2.47,
+        "bb05": 14.14,
+        "bb10": 33.43,
+        "bb30": -6.1,
+        "k": 75.48,
+        "d": 68.01,
+        "macd": 0.016,
+        "x_trend": 48.11,
+        "gdx_qs": 24.34,
+        "dx": 18.69
+      }
+    },
+    {
+      "code": "515260",
+      "name": "电子ETF华宝",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "蓝色",
+      "state": "强洗",
+      "state_color": "橙色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-10",
+          "close": 0.634
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-16",
+          "close": 0.62
+        }
+      ],
+      "key_levels": {
+        "support": 0.568,
+        "pressure": 0.678,
+        "ema15_support": null,
+        "ema15_resistance": 0.629
+      },
+      "metrics": {
+        "close": 0.62,
+        "day_change_pct": 0.0,
+        "ma89": 0.719,
+        "ma03": 0.621,
+        "bias05": 0.06,
+        "bias30": 0.18,
+        "bb05": 17.94,
+        "bb10": 5.52,
+        "bb30": 2.47,
+        "k": 32.35,
+        "d": 32.84,
+        "macd": 0.002,
+        "x_trend": 42.88,
+        "gdx_qs": 11.29,
+        "dx": -8.03
+      }
+    },
+    {
+      "code": "512400",
+      "name": "有色金属ETF南方",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "蓝色",
+      "state": "强洗",
+      "state_color": "橙色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-08",
+          "close": 1.339
+        },
+        {
+          "name": "减仓",
+          "date": "2026-12-21",
+          "close": 1.327
+        }
+      ],
+      "key_levels": {
+        "support": 1.213,
+        "pressure": 1.458,
+        "ema15_support": 1.322,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 1.327,
+        "day_change_pct": -0.38,
+        "ma89": 1.57,
+        "ma03": 1.332,
+        "bias05": -0.18,
+        "bias30": 0.33,
+        "bb05": -0.86,
+        "bb10": 15.99,
+        "bb30": -18.08,
+        "k": 59.37,
+        "d": 62.07,
+        "macd": 0.019,
+        "x_trend": 36.61,
+        "gdx_qs": 15.38,
+        "dx": 7.77
+      }
+    },
+    {
+      "code": "515180",
+      "name": "红利ETF易方达",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "强洗",
+      "state_color": "橙色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "减仓",
+          "date": "2026-12-17",
+          "close": 1.374
+        }
+      ],
+      "key_levels": {
+        "support": 1.345,
+        "pressure": 1.392,
+        "ema15_support": 1.358,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 1.374,
+        "day_change_pct": -0.58,
+        "ma89": 1.396,
+        "ma03": 1.377,
+        "bias05": -0.54,
+        "bias30": 0.49,
+        "bb05": -12.23,
+        "bb10": 4.57,
+        "bb30": -0.7,
+        "k": 57.18,
+        "d": 67.36,
+        "macd": 0.005,
+        "x_trend": 73.6,
+        "gdx_qs": 44.53,
+        "dx": 8.27
+      }
+    },
+    {
+      "code": "159869",
+      "name": "游戏ETF华夏",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "强洗",
+      "state_color": "橙色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-08",
+          "close": 0.915
+        },
+        {
+          "name": "加仓",
+          "date": "2026-12-11",
+          "close": 0.933
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-21",
+          "close": 0.928
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-21",
+          "close": 0.928
+        }
+      ],
+      "key_levels": {
+        "support": 0.87,
+        "pressure": 1.089,
+        "ema15_support": 0.92,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 0.928,
+        "day_change_pct": 3.11,
+        "ma89": 1.023,
+        "ma03": 0.912,
+        "bias05": 1.44,
+        "bias30": -0.92,
+        "bb05": -14.66,
+        "bb10": 22.55,
+        "bb30": -23.04,
+        "k": 33.95,
+        "d": 40.37,
+        "macd": 0.01,
+        "x_trend": 22.6,
+        "gdx_qs": 13.0,
+        "dx": -0.5
+      }
+    },
+    {
+      "code": "159732",
+      "name": "消费电子ETF华夏",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "蓝色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-10",
+          "close": 0.978
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-15",
+          "close": 0.97
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-16",
+          "close": 0.983
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-21",
+          "close": 0.997
+        },
+        {
+          "name": "加仓",
+          "date": "2026-12-21",
+          "close": 0.997
+        }
+      ],
+      "key_levels": {
+        "support": 0.907,
+        "pressure": 1.07,
+        "ema15_support": 0.982,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 0.997,
+        "day_change_pct": 1.73,
+        "ma89": 1.157,
+        "ma03": 0.99,
+        "bias05": 1.24,
+        "bias30": 1.4,
+        "bb05": 37.13,
+        "bb10": 23.84,
+        "bb30": -4.07,
+        "k": 59.79,
+        "d": 48.21,
+        "macd": 0.012,
+        "x_trend": 41.41,
+        "gdx_qs": 12.21,
+        "dx": 11.96
+      }
+    },
+    {
+      "code": "515000",
+      "name": "科技ETF华宝",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "蓝色",
+      "state": "强洗",
+      "state_color": "橙色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-16",
+          "close": 0.941
+        }
+      ],
+      "key_levels": {
+        "support": 0.836,
+        "pressure": 0.993,
+        "ema15_support": 0.935,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 0.94,
+        "day_change_pct": 0.11,
+        "ma89": 1.088,
+        "ma03": 0.941,
+        "bias05": 0.15,
+        "bias30": 1.53,
+        "bb05": 18.89,
+        "bb10": 10.87,
+        "bb30": 3.3,
+        "k": 37.22,
+        "d": 39.13,
+        "macd": 0.008,
+        "x_trend": 44.42,
+        "gdx_qs": 15.68,
+        "dx": 1.63
+      }
+    },
+    {
+      "code": "588000",
+      "name": "科创50ETF华夏",
       "status": "ok",
       "reason": null,
       "bar_count": 400,
       "background": "绿色",
       "state": "做空",
       "state_color": "绿色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "减仓",
-          "date": "2026-12-07",
-          "close": 0.629
-        },
-        {
-          "name": "清仓",
-          "date": "2026-12-14",
-          "close": 0.618
-        },
-        {
-          "name": "DX加1",
-          "date": "2026-12-16",
-          "close": 0.614
-        }
-      ],
+      "signal_date": "2026-12-21",
+      "signals": [],
       "key_levels": {
-        "support": 0.547,
-        "pressure": 0.646,
+        "support": 1.233,
+        "pressure": 1.499,
         "ema15_support": null,
-        "ema15_resistance": 0.622
+        "ema15_resistance": 1.417
       },
       "metrics": {
-        "close": 0.602,
-        "day_change_pct": -1.63,
-        "ma89": 0.641,
-        "ma03": 0.609,
-        "bias05": -1.51,
-        "bias30": -1.16,
-        "bb05": -28.95,
-        "bb10": -29.2,
-        "bb30": -7.17,
-        "k": 17.37,
-        "d": 31.24,
-        "macd": -0.003,
-        "x_trend": 54.74,
-        "gdx_qs": 43.63,
-        "dx": -32.32
-      }
-    },
-    {
-      "code": "563360",
-      "name": "A500ETF华泰柏瑞",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-10",
-          "close": 1.099
-        },
-        {
-          "name": "DX买",
-          "date": "2026-12-15",
-          "close": 1.092
-        }
-      ],
-      "key_levels": {
-        "support": 1.045,
-        "pressure": 1.127,
-        "ema15_support": null,
-        "ema15_resistance": 1.094
-      },
-      "metrics": {
-        "close": 1.09,
-        "day_change_pct": -0.09,
-        "ma89": 1.178,
-        "ma03": 1.091,
-        "bias05": -0.11,
-        "bias30": -0.06,
-        "bb05": 1.05,
-        "bb10": -0.0,
-        "bb30": -3.84,
-        "k": 39.14,
-        "d": 42.5,
-        "macd": 0.004,
-        "x_trend": 45.05,
-        "gdx_qs": 14.04,
-        "dx": -6.31
-      }
-    },
-    {
-      "code": "510310",
-      "name": "沪深300ETF易方达",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-10",
-          "close": 3.979
-        },
-        {
-          "name": "DX加1",
-          "date": "2026-12-10",
-          "close": 3.979
-        },
-        {
-          "name": "DX买",
-          "date": "2026-12-16",
-          "close": 3.958
-        }
-      ],
-      "key_levels": {
-        "support": 3.849,
-        "pressure": 4.069,
-        "ema15_support": null,
-        "ema15_resistance": 3.977
-      },
-      "metrics": {
-        "close": 3.96,
-        "day_change_pct": 0.2,
-        "ma89": 4.215,
-        "ma03": 3.957,
-        "bias05": 0.11,
-        "bias30": -0.17,
-        "bb05": 2.61,
-        "bb10": -2.02,
-        "bb30": -2.36,
-        "k": 38.39,
-        "d": 38.46,
-        "macd": 0.007,
-        "x_trend": 38.1,
-        "gdx_qs": 8.62,
-        "dx": -9.99
-      }
-    },
-    {
-      "code": "513360",
-      "name": "教育ETF博时",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-08",
-          "close": 0.405
-        }
-      ],
-      "key_levels": {
-        "support": 0.379,
-        "pressure": 0.428,
-        "ema15_support": null,
-        "ema15_resistance": 0.404
-      },
-      "metrics": {
-        "close": 0.402,
-        "day_change_pct": -0.74,
-        "ma89": 0.439,
-        "ma03": 0.403,
-        "bias05": -0.74,
-        "bias30": -0.56,
-        "bb05": -8.41,
-        "bb10": 11.24,
-        "bb30": -7.04,
-        "k": 50.8,
-        "d": 53.73,
-        "macd": 0.003,
-        "x_trend": 33.89,
-        "gdx_qs": 18.45,
-        "dx": -1.23
-      }
-    },
-    {
-      "code": "563230",
-      "name": "卫星ETF富国",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 260,
-      "background": "蓝色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-17",
-          "close": 0.862
-        }
-      ],
-      "key_levels": {
-        "support": 0.784,
-        "pressure": 0.986,
-        "ema15_support": null,
-        "ema15_resistance": 0.877
-      },
-      "metrics": {
-        "close": 0.846,
-        "day_change_pct": -1.86,
-        "ma89": 0.987,
-        "ma03": 0.855,
-        "bias05": -1.15,
-        "bias30": -3.45,
-        "bb05": -13.12,
-        "bb10": -22.56,
-        "bb30": -18.84,
-        "k": 31.11,
-        "d": 36.0,
-        "macd": 0.004,
-        "x_trend": 35.51,
-        "gdx_qs": 14.84,
-        "dx": -18.58
-      }
-    },
-    {
-      "code": "159745",
-      "name": "建材ETF国泰",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "加仓",
-          "date": "2026-12-08",
-          "close": 0.481
-        },
-        {
-          "name": "减仓",
-          "date": "2026-12-16",
-          "close": 0.483
-        }
-      ],
-      "key_levels": {
-        "support": 0.454,
-        "pressure": 0.522,
-        "ema15_support": null,
-        "ema15_resistance": 0.481
-      },
-      "metrics": {
-        "close": 0.477,
-        "day_change_pct": -0.83,
-        "ma89": 0.511,
-        "ma03": 0.48,
-        "bias05": -1.61,
-        "bias30": -1.02,
-        "bb05": -20.3,
-        "bb10": 21.58,
-        "bb30": -15.79,
-        "k": 58.85,
-        "d": 72.32,
-        "macd": 0.005,
-        "x_trend": 44.38,
-        "gdx_qs": 32.02,
-        "dx": 0.94
-      }
-    },
-    {
-      "code": "516530",
-      "name": "物流ETF银华",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "减仓",
-          "date": "2026-12-11",
-          "close": 0.985
-        },
-        {
-          "name": "DX买",
-          "date": "2026-12-18",
-          "close": 0.988
-        },
-        {
-          "name": "DX加1",
-          "date": "2026-12-18",
-          "close": 0.988
-        }
-      ],
-      "key_levels": {
-        "support": 0.957,
-        "pressure": 1.01,
-        "ema15_support": 0.986,
-        "ema15_resistance": null
-      },
-      "metrics": {
-        "close": 0.988,
-        "day_change_pct": 0.61,
-        "ma89": 1.003,
-        "ma03": 0.983,
-        "bias05": 0.04,
-        "bias30": 0.55,
-        "bb05": 3.48,
-        "bb10": 9.76,
-        "bb30": -2.72,
-        "k": 63.19,
-        "d": 67.37,
-        "macd": 0.002,
-        "x_trend": 41.52,
-        "gdx_qs": 21.21,
-        "dx": -3.66
-      }
-    },
-    {
-      "code": "159723",
-      "name": "科技龙头ETF汇添富",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 260,
-      "background": "蓝色",
-      "state": "做多",
-      "state_color": "红色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-10",
-          "close": 0.817
-        },
-        {
-          "name": "DX买",
-          "date": "2026-12-14",
-          "close": 0.814
-        }
-      ],
-      "key_levels": {
-        "support": 0.778,
-        "pressure": 0.889,
-        "ema15_support": null,
-        "ema15_resistance": 0.82
-      },
-      "metrics": {
-        "close": 0.819,
-        "day_change_pct": -0.73,
-        "ma89": 0.944,
-        "ma03": 0.82,
-        "bias05": 0.1,
-        "bias30": -0.59,
-        "bb05": 15.09,
-        "bb10": 2.81,
-        "bb30": -11.19,
-        "k": 45.55,
-        "d": 43.71,
-        "macd": 0.008,
-        "x_trend": 33.14,
-        "gdx_qs": 10.47,
-        "dx": 4.64
-      }
-    },
-    {
-      "code": "159915",
-      "name": "创业板ETF易方达",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "蓝色",
-      "state": "做多",
-      "state_color": "红色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-10",
-          "close": 2.355
-        },
-        {
-          "name": "DX加1",
-          "date": "2026-12-16",
-          "close": 2.378
-        }
-      ],
-      "key_levels": {
-        "support": 2.199,
-        "pressure": 2.59,
-        "ema15_support": null,
-        "ema15_resistance": 2.373
-      },
-      "metrics": {
-        "close": 2.35,
-        "day_change_pct": -1.38,
-        "ma89": 2.893,
-        "ma03": 2.37,
-        "bias05": -0.4,
-        "bias30": -1.25,
-        "bb05": 5.81,
-        "bb10": -4.86,
-        "bb30": -10.3,
-        "k": 47.77,
-        "d": 41.6,
-        "macd": 0.027,
-        "x_trend": 29.13,
-        "gdx_qs": 5.44,
-        "dx": -1.68
-      }
-    },
-    {
-      "code": "159949",
-      "name": "创业板50ETF华安",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 268,
-      "background": "蓝色",
-      "state": "做多",
-      "state_color": "红色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-10",
-          "close": 1.034
-        },
-        {
-          "name": "DX买",
-          "date": "2026-12-15",
-          "close": 1.029
-        },
-        {
-          "name": "DX加1",
-          "date": "2026-12-17",
-          "close": 1.05
-        }
-      ],
-      "key_levels": {
-        "support": 0.978,
-        "pressure": 1.164,
-        "ema15_support": null,
-        "ema15_resistance": 1.048
-      },
-      "metrics": {
-        "close": 1.037,
-        "day_change_pct": -1.24,
-        "ma89": 1.325,
-        "ma03": 1.044,
-        "bias05": -0.1,
-        "bias30": -1.73,
-        "bb05": 11.99,
-        "bb10": -7.17,
-        "bb30": -11.92,
-        "k": 48.37,
-        "d": 39.69,
-        "macd": 0.014,
-        "x_trend": 22.24,
-        "gdx_qs": 1.66,
-        "dx": -2.28
-      }
-    },
-    {
-      "code": "159227",
-      "name": "航空航天ETF华夏",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 390,
-      "background": "蓝色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-08",
-          "close": 0.855
-        }
-      ],
-      "key_levels": {
-        "support": 0.777,
-        "pressure": 0.968,
-        "ema15_support": null,
-        "ema15_resistance": 0.853
-      },
-      "metrics": {
-        "close": 0.817,
-        "day_change_pct": -0.85,
-        "ma89": 0.947,
-        "ma03": 0.821,
-        "bias05": -0.66,
-        "bias30": -4.42,
-        "bb05": -8.29,
-        "bb10": -22.27,
-        "bb30": -28.33,
-        "k": 30.7,
-        "d": 34.46,
-        "macd": 0.005,
-        "x_trend": 23.05,
-        "gdx_qs": 10.53,
-        "dx": -20.42
-      }
-    },
-    {
-      "code": "512200",
-      "name": "房地产ETF南方",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "加仓",
-          "date": "2026-12-14",
-          "close": 1.088
-        }
-      ],
-      "key_levels": {
-        "support": 0.984,
-        "pressure": 1.153,
-        "ema15_support": null,
-        "ema15_resistance": 1.07
-      },
-      "metrics": {
-        "close": 1.047,
-        "day_change_pct": -1.41,
-        "ma89": 1.163,
-        "ma03": 1.058,
-        "bias05": -1.93,
-        "bias30": -1.87,
-        "bb05": -34.54,
-        "bb10": 1.07,
-        "bb30": -16.49,
-        "k": 42.44,
-        "d": 60.36,
-        "macd": 0.008,
-        "x_trend": 36.95,
-        "gdx_qs": 16.9,
-        "dx": -17.85
+        "close": 1.41,
+        "day_change_pct": -0.42,
+        "ma89": 1.524,
+        "ma03": 1.414,
+        "bias05": -0.44,
+        "bias30": 1.76,
+        "bb05": -0.81,
+        "bb10": 3.6,
+        "bb30": 11.31,
+        "k": 19.94,
+        "d": 29.12,
+        "macd": -0.004,
+        "x_trend": 59.66,
+        "gdx_qs": 31.72,
+        "dx": -16.07
       }
     },
     {
@@ -2879,10 +2756,16 @@
       "reason": null,
       "bar_count": 400,
       "background": "绿色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [],
+      "state": "做空",
+      "state_color": "绿色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-21",
+          "close": 0.939
+        }
+      ],
       "key_levels": {
         "support": 0.836,
         "pressure": 0.996,
@@ -2890,21 +2773,113 @@
         "ema15_resistance": 0.944
       },
       "metrics": {
-        "close": 0.935,
-        "day_change_pct": -0.43,
-        "ma89": 1.025,
+        "close": 0.939,
+        "day_change_pct": 0.43,
+        "ma89": 1.022,
         "ma03": 0.938,
-        "bias05": -0.26,
-        "bias30": 0.64,
-        "bb05": -4.87,
-        "bb10": -13.65,
-        "bb30": 3.29,
-        "k": 25.54,
-        "d": 34.48,
-        "macd": 0.0,
-        "x_trend": 60.66,
-        "gdx_qs": 23.32,
-        "dx": -13.55
+        "bias05": 0.02,
+        "bias30": 1.0,
+        "bb05": 8.49,
+        "bb10": 1.82,
+        "bb30": 4.1,
+        "k": 23.85,
+        "d": 30.93,
+        "macd": -0.0,
+        "x_trend": 60.63,
+        "gdx_qs": 25.07,
+        "dx": -12.33
+      }
+    },
+    {
+      "code": "588200",
+      "name": "科创芯片ETF嘉实",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 269,
+      "background": "绿色",
+      "state": "做空",
+      "state_color": "绿色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "减仓",
+          "date": "2026-12-21",
+          "close": 0.902
+        }
+      ],
+      "key_levels": {
+        "support": 0.774,
+        "pressure": 0.973,
+        "ema15_support": null,
+        "ema15_resistance": 0.91
+      },
+      "metrics": {
+        "close": 0.902,
+        "day_change_pct": -0.99,
+        "ma89": 0.998,
+        "ma03": 0.908,
+        "bias05": -0.86,
+        "bias30": 1.66,
+        "bb05": 0.0,
+        "bb10": 1.25,
+        "bb30": 12.52,
+        "k": 21.36,
+        "d": 30.3,
+        "macd": -0.002,
+        "x_trend": 59.93,
+        "gdx_qs": 29.39,
+        "dx": -14.63
+      }
+    },
+    {
+      "code": "513360",
+      "name": "教育ETF博时",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-08",
+          "close": 0.405
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-21",
+          "close": 0.409
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-21",
+          "close": 0.409
+        }
+      ],
+      "key_levels": {
+        "support": 0.379,
+        "pressure": 0.428,
+        "ema15_support": 0.404,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 0.409,
+        "day_change_pct": 1.74,
+        "ma89": 0.438,
+        "ma03": 0.405,
+        "bias05": 0.99,
+        "bias30": 1.27,
+        "bb05": 0.0,
+        "bb10": 19.13,
+        "bb30": -5.65,
+        "k": 54.24,
+        "d": 53.9,
+        "macd": 0.003,
+        "x_trend": 36.86,
+        "gdx_qs": 19.64,
+        "dx": 9.35
       }
     },
     {
@@ -2916,7 +2891,7 @@
       "background": "绿色",
       "state": "做多",
       "state_color": "红色",
-      "signal_date": "2026-12-18",
+      "signal_date": "2026-12-21",
       "signals": [
         {
           "name": "减仓",
@@ -2936,26 +2911,77 @@
       ],
       "key_levels": {
         "support": 1.212,
-        "pressure": 1.328,
+        "pressure": 1.325,
         "ema15_support": 1.262,
         "ema15_resistance": null
       },
       "metrics": {
-        "close": 1.265,
-        "day_change_pct": 0.32,
-        "ma89": 1.358,
-        "ma03": 1.258,
-        "bias05": 0.64,
-        "bias30": 0.14,
-        "bb05": 7.26,
-        "bb10": 14.26,
-        "bb30": -7.06,
-        "k": 77.39,
-        "d": 74.25,
-        "macd": 0.009,
-        "x_trend": 43.09,
-        "gdx_qs": 26.71,
-        "dx": 0.41
+        "close": 1.273,
+        "day_change_pct": 0.63,
+        "ma89": 1.357,
+        "ma03": 1.266,
+        "bias05": 0.98,
+        "bias30": 0.91,
+        "bb05": 15.98,
+        "bb10": 9.0,
+        "bb30": -7.81,
+        "k": 80.63,
+        "d": 76.37,
+        "macd": 0.01,
+        "x_trend": 45.95,
+        "gdx_qs": 28.84,
+        "dx": 11.69
+      }
+    },
+    {
+      "code": "515790",
+      "name": "光伏ETF华泰柏瑞",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "蓝色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-08",
+          "close": 0.651
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-21",
+          "close": 0.653
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-21",
+          "close": 0.653
+        }
+      ],
+      "key_levels": {
+        "support": 0.619,
+        "pressure": 0.744,
+        "ema15_support": 0.652,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 0.653,
+        "day_change_pct": 2.35,
+        "ma89": 0.743,
+        "ma03": 0.646,
+        "bias05": 0.62,
+        "bias30": -1.22,
+        "bb05": -5.28,
+        "bb10": 12.19,
+        "bb30": -22.14,
+        "k": 46.1,
+        "d": 44.9,
+        "macd": 0.005,
+        "x_trend": 21.07,
+        "gdx_qs": 8.43,
+        "dx": -4.5
       }
     },
     {
@@ -2967,7 +2993,7 @@
       "background": "绿色",
       "state": "强洗",
       "state_color": "橙色",
-      "signal_date": "2026-12-18",
+      "signal_date": "2026-12-21",
       "signals": [
         {
           "name": "加仓",
@@ -2998,592 +3024,239 @@
       },
       "metrics": {
         "close": 0.717,
-        "day_change_pct": -0.55,
+        "day_change_pct": 0.0,
         "ma89": 0.724,
-        "ma03": 0.719,
-        "bias05": -1.02,
-        "bias30": 0.05,
-        "bb05": -19.68,
-        "bb10": 14.01,
-        "bb30": -5.05,
-        "k": 53.22,
-        "d": 66.95,
-        "macd": 0.002,
-        "x_trend": 65.65,
-        "gdx_qs": 61.38,
-        "dx": 0.06
+        "ma03": 0.718,
+        "bias05": -0.53,
+        "bias30": 0.13,
+        "bb05": -26.43,
+        "bb10": 5.53,
+        "bb30": -4.26,
+        "k": 45.0,
+        "d": 59.63,
+        "macd": 0.001,
+        "x_trend": 62.39,
+        "gdx_qs": 57.44,
+        "dx": -7.1
       }
     },
     {
-      "code": "159992",
-      "name": "创新药ETF银华",
+      "code": "512480",
+      "name": "半导体ETF国联安",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "蓝色",
+      "state": "做空",
+      "state_color": "绿色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-16",
+          "close": 0.809
+        }
+      ],
+      "key_levels": {
+        "support": 0.696,
+        "pressure": 0.853,
+        "ema15_support": null,
+        "ema15_resistance": 0.806
+      },
+      "metrics": {
+        "close": 0.8,
+        "day_change_pct": -0.5,
+        "ma89": 0.891,
+        "ma03": 0.804,
+        "bias05": -0.7,
+        "bias30": 0.88,
+        "bb05": 8.48,
+        "bb10": 0.71,
+        "bb30": 6.01,
+        "k": 23.18,
+        "d": 30.74,
+        "macd": -0.0,
+        "x_trend": 56.54,
+        "gdx_qs": 24.25,
+        "dx": -13.1
+      }
+    },
+    {
+      "code": "159870",
+      "name": "化工ETF鹏华",
       "status": "ok",
       "reason": null,
       "bar_count": 400,
       "background": "绿色",
       "state": "强洗",
       "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "减仓",
-          "date": "2026-12-09",
-          "close": 0.792
-        }
-      ],
-      "key_levels": {
-        "support": 0.75,
-        "pressure": 0.844,
-        "ema15_support": null,
-        "ema15_resistance": 0.792
-      },
-      "metrics": {
-        "close": 0.785,
-        "day_change_pct": 0.26,
-        "ma89": 0.827,
-        "ma03": 0.785,
-        "bias05": -0.38,
-        "bias30": -0.78,
-        "bb05": -11.45,
-        "bb10": 0.0,
-        "bb30": -12.33,
-        "k": 26.2,
-        "d": 34.15,
-        "macd": 0.001,
-        "x_trend": 39.41,
-        "gdx_qs": 23.86,
-        "dx": -17.82
-      }
-    },
-    {
-      "code": "159326",
-      "name": "电网设备ETF华夏",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "蓝色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
+      "signal_date": "2026-12-21",
       "signals": [
         {
           "name": "DX买",
-          "date": "2026-12-10",
-          "close": 1.36
+          "date": "2026-12-08",
+          "close": 0.648
         },
         {
           "name": "清仓",
-          "date": "2026-12-18",
-          "close": 1.353
+          "date": "2026-12-17",
+          "close": 0.655
         }
       ],
       "key_levels": {
-        "support": 1.271,
-        "pressure": 1.439,
-        "ema15_support": null,
-        "ema15_resistance": 1.361
+        "support": 0.614,
+        "pressure": 0.696,
+        "ema15_support": 0.647,
+        "ema15_resistance": null
       },
       "metrics": {
-        "close": 1.353,
-        "day_change_pct": -0.66,
-        "ma89": 1.506,
-        "ma03": 1.36,
-        "bias05": -0.92,
-        "bias30": -0.49,
-        "bb05": -3.35,
-        "bb10": -1.69,
-        "bb30": -9.31,
-        "k": 46.74,
-        "d": 50.04,
-        "macd": 0.01,
-        "x_trend": 44.78,
-        "gdx_qs": 15.73,
-        "dx": -1.97
+        "close": 0.66,
+        "day_change_pct": 0.46,
+        "ma89": 0.721,
+        "ma03": 0.657,
+        "bias05": 0.15,
+        "bias30": 1.26,
+        "bb05": -1.74,
+        "bb10": 22.46,
+        "bb30": -9.28,
+        "k": 68.48,
+        "d": 71.06,
+        "macd": 0.007,
+        "x_trend": 44.38,
+        "gdx_qs": 23.41,
+        "dx": 19.61
       }
     },
     {
-      "code": "513500",
-      "name": "标普500ETF博时",
+      "code": "510210",
+      "name": "上证指数ETF富国",
       "status": "ok",
       "reason": null,
       "bar_count": 400,
       "background": "绿色",
       "state": "强洗",
       "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-14",
-          "close": 2.543
-        }
-      ],
-      "key_levels": {
-        "support": 2.455,
-        "pressure": 2.663,
-        "ema15_support": null,
-        "ema15_resistance": 2.558
-      },
-      "metrics": {
-        "close": 2.52,
-        "day_change_pct": 0.08,
-        "ma89": 2.638,
-        "ma03": 2.516,
-        "bias05": -0.25,
-        "bias30": -1.39,
-        "bb05": -3.62,
-        "bb10": -8.96,
-        "bb30": -5.06,
-        "k": 44.3,
-        "d": 47.14,
-        "macd": 0.002,
-        "x_trend": 38.93,
-        "gdx_qs": 23.37,
-        "dx": -23.06
-      }
-    },
-    {
-      "code": "516520",
-      "name": "智能驾驶ETF华泰柏瑞",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "做多",
-      "state_color": "红色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-08",
-          "close": 0.898
-        },
-        {
-          "name": "DX买",
-          "date": "2026-12-14",
-          "close": 0.899
-        },
-        {
-          "name": "减仓",
-          "date": "2026-12-18",
-          "close": 0.9
-        }
-      ],
-      "key_levels": {
-        "support": 0.841,
-        "pressure": 1.002,
-        "ema15_support": null,
-        "ema15_resistance": 0.907
-      },
-      "metrics": {
-        "close": 0.9,
-        "day_change_pct": -2.28,
-        "ma89": 0.978,
-        "ma03": 0.913,
-        "bias05": -1.01,
-        "bias30": -1.74,
-        "bb05": 16.0,
-        "bb10": 1.91,
-        "bb30": -11.7,
-        "k": 59.57,
-        "d": 56.98,
-        "macd": 0.008,
-        "x_trend": 44.13,
-        "gdx_qs": 25.71,
-        "dx": 9.13
-      }
-    },
-    {
-      "code": "159201",
-      "name": "自由现金流ETF华夏",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-07",
-          "close": 1.125
-        },
-        {
-          "name": "DX加1",
-          "date": "2026-12-10",
-          "close": 1.127
-        },
-        {
-          "name": "DX买",
-          "date": "2026-12-18",
-          "close": 1.127
-        },
-        {
-          "name": "DX加1",
-          "date": "2026-12-18",
-          "close": 1.127
-        }
-      ],
-      "key_levels": {
-        "support": 1.111,
-        "pressure": 1.159,
-        "ema15_support": null,
-        "ema15_resistance": 1.128
-      },
-      "metrics": {
-        "close": 1.127,
-        "day_change_pct": 0.27,
-        "ma89": 1.158,
-        "ma03": 1.125,
-        "bias05": -0.07,
-        "bias30": -0.11,
-        "bb05": 5.07,
-        "bb10": 8.09,
-        "bb30": -5.06,
-        "k": 58.67,
-        "d": 61.97,
-        "macd": 0.003,
-        "x_trend": 26.64,
-        "gdx_qs": 16.59,
-        "dx": -0.75
-      }
-    },
-    {
-      "code": "512660",
-      "name": "军工ETF国泰",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "蓝色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
+      "signal_date": "2026-12-21",
       "signals": [],
       "key_levels": {
-        "support": 0.881,
-        "pressure": 1.036,
-        "ema15_support": null,
-        "ema15_resistance": 0.964
+        "support": 0.902,
+        "pressure": 0.957,
+        "ema15_support": 0.94,
+        "ema15_resistance": null
       },
       "metrics": {
-        "close": 0.948,
-        "day_change_pct": -0.63,
-        "ma89": 1.056,
-        "ma03": 0.952,
-        "bias05": -0.65,
-        "bias30": -1.38,
-        "bb05": -7.16,
-        "bb10": -12.9,
-        "bb30": -14.17,
-        "k": 37.49,
-        "d": 43.78,
-        "macd": 0.005,
-        "x_trend": 38.01,
-        "gdx_qs": 18.09,
-        "dx": -14.77
+        "close": 0.944,
+        "day_change_pct": 0.0,
+        "ma89": 0.97,
+        "ma03": 0.944,
+        "bias05": -0.02,
+        "bias30": 0.49,
+        "bb05": 0.0,
+        "bb10": 3.63,
+        "bb30": -1.02,
+        "k": 36.97,
+        "d": 43.53,
+        "macd": 0.001,
+        "x_trend": 66.74,
+        "gdx_qs": 33.6,
+        "dx": -3.79
       }
     },
     {
-      "code": "513180",
-      "name": "恒生科技ETF华夏",
+      "code": "159915",
+      "name": "创业板ETF易方达",
       "status": "ok",
       "reason": null,
       "bar_count": 400,
       "background": "蓝色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-10",
+          "close": 2.355
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-16",
+          "close": 2.378
+        }
+      ],
+      "key_levels": {
+        "support": 2.199,
+        "pressure": 2.59,
+        "ema15_support": 2.37,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 2.38,
+        "day_change_pct": 1.19,
+        "ma89": 2.879,
+        "ma03": 2.372,
+        "bias05": 0.52,
+        "bias30": 0.14,
+        "bb05": 18.73,
+        "bb10": 14.33,
+        "bb30": -7.34,
+        "k": 56.23,
+        "d": 46.61,
+        "macd": 0.029,
+        "x_trend": 31.8,
+        "gdx_qs": 6.9,
+        "dx": 5.06
+      }
+    },
+    {
+      "code": "513730",
+      "name": "东南亚科技ETF华泰柏瑞",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
       "state": "强洗",
       "state_color": "橙色",
-      "signal_date": "2026-12-18",
+      "signal_date": "2026-12-21",
       "signals": [
         {
           "name": "减仓",
           "date": "2026-12-09",
-          "close": 0.437
-        }
-      ],
-      "key_levels": {
-        "support": 0.424,
-        "pressure": 0.514,
-        "ema15_support": null,
-        "ema15_resistance": 0.447
-      },
-      "metrics": {
-        "close": 0.442,
-        "day_change_pct": -0.9,
-        "ma89": 0.514,
-        "ma03": 0.444,
-        "bias05": -1.03,
-        "bias30": -2.76,
-        "bb05": 0.0,
-        "bb10": 13.96,
-        "bb30": -26.39,
-        "k": 55.58,
-        "d": 56.21,
-        "macd": 0.006,
-        "x_trend": 21.35,
-        "gdx_qs": 6.31,
-        "dx": 1.24
-      }
-    },
-    {
-      "code": "159940",
-      "name": "金融地产ETF广发",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "做空",
-      "state_color": "绿色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-07",
-          "close": 1.236
+          "close": 0.972
         },
         {
           "name": "DX买",
-          "date": "2026-12-10",
-          "close": 1.236
-        }
-      ],
-      "key_levels": {
-        "support": 1.218,
-        "pressure": 1.255,
-        "ema15_support": null,
-        "ema15_resistance": 1.241
-      },
-      "metrics": {
-        "close": 1.217,
-        "day_change_pct": 0.08,
-        "ma89": 1.224,
-        "ma03": 1.217,
-        "bias05": -0.31,
-        "bias30": -1.49,
-        "bb05": -14.65,
-        "bb10": -7.87,
-        "bb30": -2.16,
-        "k": 23.57,
-        "d": 32.44,
-        "macd": -0.006,
-        "x_trend": 50.15,
-        "gdx_qs": 38.87,
-        "dx": -58.23
-      }
-    },
-    {
-      "code": "159566",
-      "name": "储能电池ETF易方达",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "蓝色",
-      "state": "做多",
-      "state_color": "红色",
-      "signal_date": "2026-12-18",
-      "signals": [
+          "date": "2026-12-14",
+          "close": 0.961
+        },
         {
           "name": "DX买",
-          "date": "2026-12-10",
-          "close": 1.313
+          "date": "2026-12-21",
+          "close": 0.96
         }
       ],
       "key_levels": {
-        "support": 1.245,
-        "pressure": 1.54,
+        "support": 0.945,
+        "pressure": 1.032,
         "ema15_support": null,
-        "ema15_resistance": 1.37
+        "ema15_resistance": 0.978
       },
       "metrics": {
-        "close": 1.29,
-        "day_change_pct": -1.75,
-        "ma89": 1.574,
-        "ma03": 1.307,
-        "bias05": -1.45,
-        "bias30": -4.64,
-        "bb05": -6.96,
-        "bb10": -9.13,
-        "bb30": -29.08,
-        "k": 41.62,
-        "d": 40.18,
-        "macd": 0.01,
-        "x_trend": 20.99,
-        "gdx_qs": 5.49,
-        "dx": -17.5
-      }
-    },
-    {
-      "code": "159865",
-      "name": "养殖ETF国泰",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "加仓",
-          "date": "2026-12-10",
-          "close": 0.544
-        },
-        {
-          "name": "DX卖1",
-          "date": "2026-12-15",
-          "close": 0.546
-        },
-        {
-          "name": "减仓",
-          "date": "2026-12-16",
-          "close": 0.536
-        }
-      ],
-      "key_levels": {
-        "support": 0.518,
-        "pressure": 0.552,
-        "ema15_support": null,
-        "ema15_resistance": 0.537
-      },
-      "metrics": {
-        "close": 0.534,
-        "day_change_pct": -0.74,
-        "ma89": 0.536,
-        "ma03": 0.536,
-        "bias05": -1.33,
-        "bias30": -0.26,
-        "bb05": -22.04,
-        "bb10": 13.57,
-        "bb30": -3.56,
-        "k": 49.27,
-        "d": 62.73,
+        "close": 0.96,
+        "day_change_pct": 1.48,
+        "ma89": 1.054,
+        "ma03": 0.951,
+        "bias05": 0.84,
+        "bias30": -1.53,
+        "bb05": -1.2,
+        "bb10": -10.03,
+        "bb30": -12.69,
+        "k": 24.24,
+        "d": 26.73,
         "macd": 0.001,
-        "x_trend": 63.56,
-        "gdx_qs": 60.61,
-        "dx": -1.66
-      }
-    },
-    {
-      "code": "513400",
-      "name": "道琼斯ETF鹏华",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "做空",
-      "state_color": "绿色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-18",
-          "close": 1.213
-        }
-      ],
-      "key_levels": {
-        "support": 1.198,
-        "pressure": 1.34,
-        "ema15_support": null,
-        "ema15_resistance": 1.264
-      },
-      "metrics": {
-        "close": 1.213,
-        "day_change_pct": 1.08,
-        "ma89": 1.303,
-        "ma03": 1.204,
-        "bias05": 0.23,
-        "bias30": -3.54,
-        "bb05": -5.66,
-        "bb10": -22.05,
-        "bb30": -11.51,
-        "k": 23.86,
-        "d": 25.51,
-        "macd": -0.007,
-        "x_trend": 12.71,
-        "gdx_qs": 0.67,
-        "dx": -46.56
-      }
-    },
-    {
-      "code": "159985",
-      "name": "豆粕ETF华夏",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "做空",
-      "state_color": "绿色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-17",
-          "close": 2.148
-        }
-      ],
-      "key_levels": {
-        "support": 2.088,
-        "pressure": 2.29,
-        "ema15_support": null,
-        "ema15_resistance": 2.216
-      },
-      "metrics": {
-        "close": 2.178,
-        "day_change_pct": 1.4,
-        "ma89": 2.223,
-        "ma03": 2.153,
-        "bias05": 1.16,
-        "bias30": 0.0,
-        "bb05": -15.53,
-        "bb10": -6.49,
-        "bb30": 6.21,
-        "k": 26.39,
-        "d": 27.86,
-        "macd": -0.016,
-        "x_trend": 35.19,
-        "gdx_qs": 20.27,
-        "dx": -23.62
-      }
-    },
-    {
-      "code": "512880",
-      "name": "证券ETF国泰",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "做空",
-      "state_color": "绿色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-08",
-          "close": 0.97
-        }
-      ],
-      "key_levels": {
-        "support": 0.943,
-        "pressure": 1.016,
-        "ema15_support": null,
-        "ema15_resistance": 0.985
-      },
-      "metrics": {
-        "close": 0.956,
-        "day_change_pct": -0.21,
-        "ma89": 1.027,
-        "ma03": 0.959,
-        "bias05": -0.6,
-        "bias30": -2.14,
-        "bb05": -11.72,
-        "bb10": -4.15,
-        "bb30": -10.42,
-        "k": 21.02,
-        "d": 28.58,
-        "macd": -0.0,
-        "x_trend": 21.83,
-        "gdx_qs": 6.54,
-        "dx": -32.39
+        "x_trend": 19.24,
+        "gdx_qs": 2.89,
+        "dx": -18.35
       }
     },
     {
@@ -3595,7 +3268,7 @@
       "background": "蓝色",
       "state": "做多",
       "state_color": "红色",
-      "signal_date": "2026-12-18",
+      "signal_date": "2026-12-21",
       "signals": [
         {
           "name": "DX买",
@@ -3606,638 +3279,127 @@
           "name": "减仓",
           "date": "2026-12-18",
           "close": 0.687
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-21",
+          "close": 0.702
         }
       ],
       "key_levels": {
         "support": 0.653,
-        "pressure": 0.794,
-        "ema15_support": null,
-        "ema15_resistance": 0.695
+        "pressure": 0.78,
+        "ema15_support": 0.694,
+        "ema15_resistance": null
       },
       "metrics": {
-        "close": 0.687,
-        "day_change_pct": -1.43,
-        "ma89": 0.811,
+        "close": 0.702,
+        "day_change_pct": 2.18,
+        "ma89": 0.807,
         "ma03": 0.695,
-        "bias05": -1.09,
-        "bias30": -2.73,
-        "bb05": 9.82,
-        "bb10": 8.3,
-        "bb30": -24.5,
-        "k": 58.73,
-        "d": 55.13,
-        "macd": 0.009,
-        "x_trend": 26.49,
-        "gdx_qs": 10.34,
-        "dx": 6.65
+        "bias05": 0.83,
+        "bias30": -0.28,
+        "bb05": 12.97,
+        "bb10": 22.2,
+        "bb30": -18.04,
+        "k": 67.72,
+        "d": 59.33,
+        "macd": 0.01,
+        "x_trend": 27.75,
+        "gdx_qs": 11.51,
+        "dx": 15.58
       }
     },
     {
-      "code": "512890",
-      "name": "红利低波ETF华泰柏瑞",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "橙色",
-      "state": "做空",
-      "state_color": "绿色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-18",
-          "close": 1.24
-        }
-      ],
-      "key_levels": {
-        "support": 1.225,
-        "pressure": 1.271,
-        "ema15_support": null,
-        "ema15_resistance": 1.247
-      },
-      "metrics": {
-        "close": 1.24,
-        "day_change_pct": 0.73,
-        "ma89": 1.216,
-        "ma03": 1.236,
-        "bias05": -0.16,
-        "bias30": -0.63,
-        "bb05": -4.6,
-        "bb10": -2.3,
-        "bb30": 0.46,
-        "k": 35.4,
-        "d": 43.33,
-        "macd": -0.004,
-        "x_trend": 61.63,
-        "gdx_qs": 55.64,
-        "dx": -19.57
-      }
-    },
-    {
-      "code": "159611",
-      "name": "电力ETF广发",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "做空",
-      "state_color": "绿色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "减仓",
-          "date": "2026-12-09",
-          "close": 1.021
-        },
-        {
-          "name": "DX买",
-          "date": "2026-12-11",
-          "close": 1.023
-        }
-      ],
-      "key_levels": {
-        "support": 1.017,
-        "pressure": 1.05,
-        "ema15_support": null,
-        "ema15_resistance": 1.028
-      },
-      "metrics": {
-        "close": 1.016,
-        "day_change_pct": 0.0,
-        "ma89": 1.037,
-        "ma03": 1.019,
-        "bias05": -0.84,
-        "bias30": -1.4,
-        "bb05": -7.77,
-        "bb10": -1.68,
-        "bb30": -5.17,
-        "k": 29.19,
-        "d": 40.8,
-        "macd": -0.001,
-        "x_trend": 22.99,
-        "gdx_qs": 10.91,
-        "dx": -22.06
-      }
-    },
-    {
-      "code": "513080",
-      "name": "法国ETF华安",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "做空",
-      "state_color": "绿色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "减仓",
-          "date": "2026-12-09",
-          "close": 1.617
-        }
-      ],
-      "key_levels": {
-        "support": 1.562,
-        "pressure": 1.69,
-        "ema15_support": null,
-        "ema15_resistance": 1.615
-      },
-      "metrics": {
-        "close": 1.559,
-        "day_change_pct": -0.06,
-        "ma89": 1.683,
-        "ma03": 1.561,
-        "bias05": -0.75,
-        "bias30": -3.28,
-        "bb05": -15.61,
-        "bb10": -18.35,
-        "bb30": -9.61,
-        "k": 13.01,
-        "d": 25.43,
-        "macd": -0.008,
-        "x_trend": 16.17,
-        "gdx_qs": 1.72,
-        "dx": -43.01
-      }
-    },
-    {
-      "code": "159329",
-      "name": "沙特ETF南方",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "做空",
-      "state_color": "绿色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "减仓",
-          "date": "2026-12-09",
-          "close": 0.841
-        },
-        {
-          "name": "DX买",
-          "date": "2026-12-14",
-          "close": 0.838
-        },
-        {
-          "name": "DX买",
-          "date": "2026-12-18",
-          "close": 0.822
-        }
-      ],
-      "key_levels": {
-        "support": 0.817,
-        "pressure": 0.854,
-        "ema15_support": null,
-        "ema15_resistance": 0.837
-      },
-      "metrics": {
-        "close": 0.822,
-        "day_change_pct": 0.86,
-        "ma89": 0.864,
-        "ma03": 0.818,
-        "bias05": -0.29,
-        "bias30": -1.68,
-        "bb05": -14.9,
-        "bb10": -12.83,
-        "bb30": -1.83,
-        "k": 23.28,
-        "d": 31.53,
-        "macd": -0.004,
-        "x_trend": 53.74,
-        "gdx_qs": 27.2,
-        "dx": -38.25
-      }
-    },
-    {
-      "code": "512980",
-      "name": "传媒ETF广发",
+      "code": "512200",
+      "name": "房地产ETF南方",
       "status": "ok",
       "reason": null,
       "bar_count": 400,
       "background": "绿色",
       "state": "强洗",
       "state_color": "橙色",
-      "signal_date": "2026-12-18",
+      "signal_date": "2026-12-21",
       "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-08",
-          "close": 0.754
-        }
-      ],
-      "key_levels": {
-        "support": 0.705,
-        "pressure": 0.855,
-        "ema15_support": null,
-        "ema15_resistance": 0.755
-      },
-      "metrics": {
-        "close": 0.733,
-        "day_change_pct": -1.21,
-        "ma89": 0.798,
-        "ma03": 0.741,
-        "bias05": -1.87,
-        "bias30": -3.84,
-        "bb05": -34.66,
-        "bb10": -1.53,
-        "bb30": -25.18,
-        "k": 30.53,
-        "d": 45.33,
-        "macd": 0.002,
-        "x_trend": 29.6,
-        "gdx_qs": 20.41,
-        "dx": -24.92
-      }
-    },
-    {
-      "code": "513030",
-      "name": "德国ETF华安",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "做空",
-      "state_color": "绿色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-18",
-          "close": 1.658
-        }
-      ],
-      "key_levels": {
-        "support": 1.649,
-        "pressure": 1.876,
-        "ema15_support": null,
-        "ema15_resistance": 1.717
-      },
-      "metrics": {
-        "close": 1.658,
-        "day_change_pct": 0.36,
-        "ma89": 1.797,
-        "ma03": 1.653,
-        "bias05": -0.07,
-        "bias30": -3.95,
-        "bb05": -5.5,
-        "bb10": -13.67,
-        "bb30": -16.01,
-        "k": 20.36,
-        "d": 29.24,
-        "macd": -0.004,
-        "x_trend": 6.88,
-        "gdx_qs": -4.36,
-        "dx": -39.83
-      }
-    },
-    {
-      "code": "515790",
-      "name": "光伏ETF华泰柏瑞",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "蓝色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-08",
-          "close": 0.651
-        }
-      ],
-      "key_levels": {
-        "support": 0.619,
-        "pressure": 0.752,
-        "ema15_support": null,
-        "ema15_resistance": 0.656
-      },
-      "metrics": {
-        "close": 0.638,
-        "day_change_pct": -1.54,
-        "ma89": 0.746,
-        "ma03": 0.647,
-        "bias05": -1.79,
-        "bias30": -3.88,
-        "bb05": -10.45,
-        "bb10": -7.03,
-        "bb30": -28.78,
-        "k": 37.01,
-        "d": 44.3,
-        "macd": 0.004,
-        "x_trend": 20.8,
-        "gdx_qs": 7.34,
-        "dx": -14.85
-      }
-    },
-    {
-      "code": "512580",
-      "name": "环保ETF广发",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "蓝色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-10",
-          "close": 0.946
-        }
-      ],
-      "key_levels": {
-        "support": 0.92,
-        "pressure": 1.062,
-        "ema15_support": null,
-        "ema15_resistance": 0.976
-      },
-      "metrics": {
-        "close": 0.937,
-        "day_change_pct": -1.16,
-        "ma89": 1.064,
-        "ma03": 0.947,
-        "bias05": -1.26,
-        "bias30": -3.31,
-        "bb05": -6.01,
-        "bb10": -7.22,
-        "bb30": -22.01,
-        "k": 39.99,
-        "d": 42.98,
-        "macd": 0.005,
-        "x_trend": 18.55,
-        "gdx_qs": 4.87,
-        "dx": -17.76
-      }
-    },
-    {
-      "code": "513730",
-      "name": "东南亚科技ETF华泰柏瑞",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "蓝色",
-      "state": "做空",
-      "state_color": "绿色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "减仓",
-          "date": "2026-12-09",
-          "close": 0.972
-        },
-        {
-          "name": "DX买",
-          "date": "2026-12-14",
-          "close": 0.961
-        }
-      ],
-      "key_levels": {
-        "support": 0.945,
-        "pressure": 1.032,
-        "ema15_support": null,
-        "ema15_resistance": 0.978
-      },
-      "metrics": {
-        "close": 0.946,
-        "day_change_pct": -0.11,
-        "ma89": 1.056,
-        "ma03": 0.948,
-        "bias05": -0.65,
-        "bias30": -3.18,
-        "bb05": -4.8,
-        "bb10": -10.01,
-        "bb30": -13.03,
-        "k": 16.37,
-        "d": 27.98,
-        "macd": -0.0,
-        "x_trend": 16.99,
-        "gdx_qs": 1.47,
-        "dx": -36.66
-      }
-    },
-    {
-      "code": "512800",
-      "name": "银行ETF华宝",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "橙色",
-      "state": "做空",
-      "state_color": "绿色",
-      "signal_date": "2026-12-18",
-      "signals": [],
-      "key_levels": {
-        "support": 0.874,
-        "pressure": 0.927,
-        "ema15_support": null,
-        "ema15_resistance": 0.907
-      },
-      "metrics": {
-        "close": 0.89,
-        "day_change_pct": 0.11,
-        "ma89": 0.864,
-        "ma03": 0.89,
-        "bias05": -0.2,
-        "bias30": -1.52,
-        "bb05": -15.02,
-        "bb10": -12.55,
-        "bb30": 2.75,
-        "k": 26.53,
-        "d": 28.82,
-        "macd": -0.007,
-        "x_trend": 53.06,
-        "gdx_qs": 48.96,
-        "dx": -45.16
-      }
-    },
-    {
-      "code": "159920",
-      "name": "恒生ETF华夏",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "减仓",
-          "date": "2026-12-09",
-          "close": 1.312
-        }
-      ],
-      "key_levels": {
-        "support": 1.286,
-        "pressure": 1.448,
-        "ema15_support": null,
-        "ema15_resistance": 1.41
-      },
-      "metrics": {
-        "close": 1.295,
-        "day_change_pct": 0.15,
-        "ma89": 1.41,
-        "ma03": 1.294,
-        "bias05": -0.26,
-        "bias30": -3.0,
-        "bb05": -8.74,
-        "bb10": -3.5,
-        "bb30": -20.09,
-        "k": 36.4,
-        "d": 40.43,
-        "macd": 0.002,
-        "x_trend": 9.8,
-        "gdx_qs": -1.42,
-        "dx": -31.11
-      }
-    },
-    {
-      "code": "511380",
-      "name": "可转债ETF博时",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "做空",
-      "state_color": "绿色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-08",
-          "close": 12.112
-        }
-      ],
-      "key_levels": {
-        "support": 11.589,
-        "pressure": 12.83,
-        "ema15_support": null,
-        "ema15_resistance": 12.088
-      },
-      "metrics": {
-        "close": 11.78,
-        "day_change_pct": -0.42,
-        "ma89": 12.808,
-        "ma03": 11.803,
-        "bias05": -0.69,
-        "bias30": -2.48,
-        "bb05": -22.61,
-        "bb10": -8.74,
-        "bb30": -13.68,
-        "k": 12.01,
-        "d": 23.63,
-        "macd": -0.007,
-        "x_trend": 23.94,
-        "gdx_qs": 8.41,
-        "dx": -41.87
-      }
-    },
-    {
-      "code": "512070",
-      "name": "证券保险ETF易方达",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "绿色",
-      "state": "做空",
-      "state_color": "绿色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-08",
-          "close": 0.756
-        },
-        {
-          "name": "DX加1",
-          "date": "2026-12-08",
-          "close": 0.756
-        },
-        {
-          "name": "DX买",
-          "date": "2026-12-10",
-          "close": 0.753
-        },
-        {
-          "name": "DX买",
-          "date": "2026-12-18",
-          "close": 0.74
-        }
-      ],
-      "key_levels": {
-        "support": 0.734,
-        "pressure": 0.775,
-        "ema15_support": null,
-        "ema15_resistance": 0.756
-      },
-      "metrics": {
-        "close": 0.74,
-        "day_change_pct": 0.82,
-        "ma89": 0.768,
-        "ma03": 0.737,
-        "bias05": 0.08,
-        "bias30": -1.56,
-        "bb05": -10.7,
-        "bb10": -6.88,
-        "bb30": -5.82,
-        "k": 20.25,
-        "d": 20.93,
-        "macd": -0.004,
-        "x_trend": 29.84,
-        "gdx_qs": 15.3,
-        "dx": -33.87
-      }
-    },
-    {
-      "code": "159869",
-      "name": "游戏ETF华夏",
-      "status": "ok",
-      "reason": null,
-      "bar_count": 400,
-      "background": "蓝色",
-      "state": "强洗",
-      "state_color": "橙色",
-      "signal_date": "2026-12-18",
-      "signals": [
-        {
-          "name": "DX买",
-          "date": "2026-12-08",
-          "close": 0.915
-        },
         {
           "name": "加仓",
-          "date": "2026-12-11",
-          "close": 0.933
+          "date": "2026-12-14",
+          "close": 1.088
         }
       ],
       "key_levels": {
-        "support": 0.87,
-        "pressure": 1.091,
+        "support": 0.984,
+        "pressure": 1.145,
         "ema15_support": null,
-        "ema15_resistance": 0.926
+        "ema15_resistance": 1.07
       },
       "metrics": {
-        "close": 0.9,
-        "day_change_pct": -0.77,
-        "ma89": 1.026,
-        "ma03": 0.908,
-        "bias05": -1.88,
-        "bias30": -4.32,
-        "bb05": -35.54,
-        "bb10": 6.24,
-        "bb30": -30.62,
-        "k": 31.88,
-        "d": 43.57,
-        "macd": 0.008,
-        "x_trend": 21.73,
-        "gdx_qs": 12.6,
-        "dx": -14.82
+        "close": 1.057,
+        "day_change_pct": 0.96,
+        "ma89": 1.161,
+        "ma03": 1.055,
+        "bias05": -0.41,
+        "bias30": -0.7,
+        "bb05": -30.15,
+        "bb10": 2.67,
+        "bb30": -12.68,
+        "k": 37.67,
+        "d": 52.79,
+        "macd": 0.007,
+        "x_trend": 36.18,
+        "gdx_qs": 15.62,
+        "dx": -18.0
+      }
+    },
+    {
+      "code": "563360",
+      "name": "A500ETF华泰柏瑞",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "强洗",
+      "state_color": "橙色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-10",
+          "close": 1.099
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-15",
+          "close": 1.092
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-21",
+          "close": 1.092
+        }
+      ],
+      "key_levels": {
+        "support": 1.045,
+        "pressure": 1.122,
+        "ema15_support": null,
+        "ema15_resistance": 1.094
+      },
+      "metrics": {
+        "close": 1.092,
+        "day_change_pct": 0.18,
+        "ma89": 1.176,
+        "ma03": 1.091,
+        "bias05": 0.05,
+        "bias30": 0.19,
+        "bb05": 1.05,
+        "bb10": 4.71,
+        "bb30": -3.5,
+        "k": 40.38,
+        "d": 41.79,
+        "macd": 0.004,
+        "x_trend": 46.94,
+        "gdx_qs": 15.72,
+        "dx": -4.09
       }
     },
     {
@@ -4247,9 +3409,9 @@
       "reason": null,
       "bar_count": 400,
       "background": "蓝色",
-      "state": "做空",
-      "state_color": "绿色",
-      "signal_date": "2026-12-18",
+      "state": "弱升",
+      "state_color": "青色",
+      "signal_date": "2026-12-21",
       "signals": [
         {
           "name": "DX买",
@@ -4269,21 +3431,1104 @@
         "ema15_resistance": 0.906
       },
       "metrics": {
-        "close": 0.83,
+        "close": 0.831,
         "day_change_pct": 0.12,
-        "ma89": 0.955,
-        "ma03": 0.825,
+        "ma89": 0.954,
+        "ma03": 0.83,
+        "bias05": 0.53,
+        "bias30": -5.92,
+        "bb05": -8.25,
+        "bb10": -38.49,
+        "bb30": -15.36,
+        "k": 19.09,
+        "d": 17.74,
+        "macd": -0.005,
+        "x_trend": 5.12,
+        "gdx_qs": -5.92,
+        "dx": -46.32
+      }
+    },
+    {
+      "code": "159201",
+      "name": "自由现金流ETF华夏",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "强洗",
+      "state_color": "橙色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX加1",
+          "date": "2026-12-10",
+          "close": 1.127
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-18",
+          "close": 1.127
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-18",
+          "close": 1.127
+        }
+      ],
+      "key_levels": {
+        "support": 1.111,
+        "pressure": 1.154,
+        "ema15_support": 1.127,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 1.13,
+        "day_change_pct": 0.27,
+        "ma89": 1.157,
+        "ma03": 1.127,
         "bias05": 0.27,
-        "bias30": -6.3,
-        "bb05": -37.5,
-        "bb10": -34.42,
-        "bb30": -16.12,
-        "k": 16.44,
-        "d": 17.07,
+        "bias30": 0.22,
+        "bb05": -4.06,
+        "bb10": 2.54,
+        "bb30": -3.55,
+        "k": 61.84,
+        "d": 61.93,
+        "macd": 0.003,
+        "x_trend": 27.75,
+        "gdx_qs": 17.35,
+        "dx": 5.01
+      }
+    },
+    {
+      "code": "510050",
+      "name": "上证50ETF华夏",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "做空",
+      "state_color": "绿色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-18",
+          "close": 2.856
+        }
+      ],
+      "key_levels": {
+        "support": 2.805,
+        "pressure": 2.919,
+        "ema15_support": null,
+        "ema15_resistance": 2.889
+      },
+      "metrics": {
+        "close": 2.84,
+        "day_change_pct": -0.56,
+        "ma89": 2.931,
+        "ma03": 2.846,
+        "bias05": -0.2,
+        "bias30": -1.29,
+        "bb05": -9.56,
+        "bb10": -8.72,
+        "bb30": -4.57,
+        "k": 21.71,
+        "d": 27.52,
+        "macd": -0.008,
+        "x_trend": 40.49,
+        "gdx_qs": 19.57,
+        "dx": -41.7
+      }
+    },
+    {
+      "code": "159566",
+      "name": "储能电池ETF易方达",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "蓝色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-10",
+          "close": 1.313
+        }
+      ],
+      "key_levels": {
+        "support": 1.245,
+        "pressure": 1.516,
+        "ema15_support": 1.32,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 1.321,
+        "day_change_pct": 2.4,
+        "ma89": 1.568,
+        "ma03": 1.308,
+        "bias05": 0.79,
+        "bias30": -1.95,
+        "bb05": 6.97,
+        "bb10": 11.69,
+        "bb30": -22.12,
+        "k": 54.83,
+        "d": 45.06,
+        "macd": 0.013,
+        "x_trend": 21.64,
+        "gdx_qs": 6.47,
+        "dx": -3.81
+      }
+    },
+    {
+      "code": "159326",
+      "name": "电网设备ETF华夏",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "强洗",
+      "state_color": "橙色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-10",
+          "close": 1.36
+        },
+        {
+          "name": "清仓",
+          "date": "2026-12-18",
+          "close": 1.353
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-21",
+          "close": 1.365
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-21",
+          "close": 1.365
+        }
+      ],
+      "key_levels": {
+        "support": 1.271,
+        "pressure": 1.433,
+        "ema15_support": 1.36,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 1.365,
+        "day_change_pct": 0.89,
+        "ma89": 1.502,
+        "ma03": 1.36,
+        "bias05": 0.15,
+        "bias30": 0.52,
+        "bb05": -10.78,
+        "bb10": 12.46,
+        "bb30": -7.27,
+        "k": 48.37,
+        "d": 49.48,
+        "macd": 0.01,
+        "x_trend": 45.72,
+        "gdx_qs": 17.74,
+        "dx": 1.93
+      }
+    },
+    {
+      "code": "164824",
+      "name": "印度基金LOF",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "橙色",
+      "state": "做空",
+      "state_color": "绿色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX加1",
+          "date": "2026-12-14",
+          "close": 1.359
+        },
+        {
+          "name": "减仓",
+          "date": "2026-12-16",
+          "close": 1.356
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-18",
+          "close": 1.358
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-18",
+          "close": 1.358
+        }
+      ],
+      "key_levels": {
+        "support": 1.312,
+        "pressure": 1.394,
+        "ema15_support": null,
+        "ema15_resistance": 1.353
+      },
+      "metrics": {
+        "close": 1.35,
+        "day_change_pct": -0.59,
+        "ma89": 1.296,
+        "ma03": 1.353,
+        "bias05": -0.38,
+        "bias30": 0.11,
+        "bb05": -7.56,
+        "bb10": 0.84,
+        "bb30": 3.82,
+        "k": 42.0,
+        "d": 45.44,
         "macd": -0.007,
-        "x_trend": 4.42,
-        "gdx_qs": -6.66,
-        "dx": -51.57
+        "x_trend": 66.25,
+        "gdx_qs": 56.27,
+        "dx": -5.02
+      }
+    },
+    {
+      "code": "159920",
+      "name": "恒生ETF华夏",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "减仓",
+          "date": "2026-12-09",
+          "close": 1.312
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-21",
+          "close": 1.31
+        }
+      ],
+      "key_levels": {
+        "support": 1.286,
+        "pressure": 1.443,
+        "ema15_support": null,
+        "ema15_resistance": 1.41
+      },
+      "metrics": {
+        "close": 1.31,
+        "day_change_pct": 1.16,
+        "ma89": 1.408,
+        "ma03": 1.299,
+        "bias05": 0.91,
+        "bias30": -1.56,
+        "bb05": -0.88,
+        "bb10": 0.0,
+        "bb30": -18.11,
+        "k": 47.75,
+        "d": 42.87,
+        "macd": 0.004,
+        "x_trend": 11.6,
+        "gdx_qs": 0.38,
+        "dx": -11.47
+      }
+    },
+    {
+      "code": "513080",
+      "name": "法国ETF华安",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "做空",
+      "state_color": "绿色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "减仓",
+          "date": "2026-12-09",
+          "close": 1.617
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-21",
+          "close": 1.575
+        }
+      ],
+      "key_levels": {
+        "support": 1.559,
+        "pressure": 1.69,
+        "ema15_support": null,
+        "ema15_resistance": 1.615
+      },
+      "metrics": {
+        "close": 1.575,
+        "day_change_pct": 1.03,
+        "ma89": 1.68,
+        "ma03": 1.565,
+        "bias05": 0.45,
+        "bias30": -2.15,
+        "bb05": -10.11,
+        "bb10": -12.39,
+        "bb30": -7.89,
+        "k": 17.56,
+        "d": 22.81,
+        "macd": -0.006,
+        "x_trend": 15.8,
+        "gdx_qs": 1.64,
+        "dx": -31.66
+      }
+    },
+    {
+      "code": "516530",
+      "name": "物流ETF银华",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "强洗",
+      "state_color": "橙色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "减仓",
+          "date": "2026-12-11",
+          "close": 0.985
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-18",
+          "close": 0.988
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-18",
+          "close": 0.988
+        }
+      ],
+      "key_levels": {
+        "support": 0.957,
+        "pressure": 1.001,
+        "ema15_support": null,
+        "ema15_resistance": 0.986
+      },
+      "metrics": {
+        "close": 0.985,
+        "day_change_pct": -0.3,
+        "ma89": 1.003,
+        "ma03": 0.985,
+        "bias05": -0.1,
+        "bias30": 0.3,
+        "bb05": -9.2,
+        "bb10": -2.89,
+        "bb30": -2.91,
+        "k": 61.64,
+        "d": 65.46,
+        "macd": 0.001,
+        "x_trend": 43.49,
+        "gdx_qs": 20.65,
+        "dx": -5.04
+      }
+    },
+    {
+      "code": "512880",
+      "name": "证券ETF国泰",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "强洗",
+      "state_color": "橙色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-08",
+          "close": 0.97
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-21",
+          "close": 0.963
+        }
+      ],
+      "key_levels": {
+        "support": 0.943,
+        "pressure": 1.008,
+        "ema15_support": null,
+        "ema15_resistance": 0.985
+      },
+      "metrics": {
+        "close": 0.963,
+        "day_change_pct": 0.73,
+        "ma89": 1.025,
+        "ma03": 0.959,
+        "bias05": 0.25,
+        "bias30": -1.27,
+        "bb05": -7.11,
+        "bb10": 0.59,
+        "bb30": -8.54,
+        "k": 26.23,
+        "d": 27.8,
+        "macd": 0.001,
+        "x_trend": 22.54,
+        "gdx_qs": 7.41,
+        "dx": -21.7
+      }
+    },
+    {
+      "code": "515210",
+      "name": "钢铁ETF国泰",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "强洗",
+      "state_color": "橙色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-08",
+          "close": 1.008
+        },
+        {
+          "name": "加仓",
+          "date": "2026-12-14",
+          "close": 1.03
+        },
+        {
+          "name": "减仓",
+          "date": "2026-12-16",
+          "close": 1.018
+        }
+      ],
+      "key_levels": {
+        "support": 0.976,
+        "pressure": 1.067,
+        "ema15_support": 1.013,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 1.02,
+        "day_change_pct": 0.89,
+        "ma89": 1.092,
+        "ma03": 1.014,
+        "bias05": 0.31,
+        "bias30": 0.49,
+        "bb05": -11.11,
+        "bb10": 17.05,
+        "bb30": -7.84,
+        "k": 61.53,
+        "d": 64.32,
+        "macd": 0.009,
+        "x_trend": 33.51,
+        "gdx_qs": 18.19,
+        "dx": 10.26
+      }
+    },
+    {
+      "code": "159949",
+      "name": "创业板50ETF华安",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 269,
+      "background": "蓝色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-10",
+          "close": 1.034
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-15",
+          "close": 1.029
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-17",
+          "close": 1.05
+        }
+      ],
+      "key_levels": {
+        "support": 0.978,
+        "pressure": 1.164,
+        "ema15_support": 1.046,
+        "ema15_resistance": null
+      },
+      "metrics": {
+        "close": 1.047,
+        "day_change_pct": 0.96,
+        "ma89": 1.318,
+        "ma03": 1.045,
+        "bias05": 0.5,
+        "bias30": -0.61,
+        "bb05": 20.11,
+        "bb10": 14.13,
+        "bb30": -9.86,
+        "k": 55.58,
+        "d": 44.99,
+        "macd": 0.014,
+        "x_trend": 24.51,
+        "gdx_qs": 2.87,
+        "dx": 3.35
+      }
+    },
+    {
+      "code": "518880",
+      "name": "黄金ETF华安",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "蓝色",
+      "state": "强洗",
+      "state_color": "橙色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "加仓",
+          "date": "2026-12-08",
+          "close": 7.72
+        },
+        {
+          "name": "减仓",
+          "date": "2026-12-11",
+          "close": 7.473
+        }
+      ],
+      "key_levels": {
+        "support": 7.169,
+        "pressure": 8.398,
+        "ema15_support": null,
+        "ema15_resistance": 7.601
+      },
+      "metrics": {
+        "close": 7.49,
+        "day_change_pct": -0.44,
+        "ma89": 8.38,
+        "ma03": 7.523,
+        "bias05": -0.61,
+        "bias30": -1.6,
+        "bb05": -12.54,
+        "bb10": -12.83,
+        "bb30": -21.11,
+        "k": 33.29,
+        "d": 45.76,
+        "macd": 0.059,
+        "x_trend": 27.43,
+        "gdx_qs": 13.19,
+        "dx": -11.84
+      }
+    },
+    {
+      "code": "513030",
+      "name": "德国ETF华安",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "做空",
+      "state_color": "绿色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-18",
+          "close": 1.658
+        }
+      ],
+      "key_levels": {
+        "support": 1.649,
+        "pressure": 1.876,
+        "ema15_support": null,
+        "ema15_resistance": 1.717
+      },
+      "metrics": {
+        "close": 1.674,
+        "day_change_pct": 0.97,
+        "ma89": 1.794,
+        "ma03": 1.661,
+        "bias05": 0.86,
+        "bias30": -2.8,
+        "bb05": 2.07,
+        "bb10": -9.12,
+        "bb30": -12.84,
+        "k": 26.99,
+        "d": 28.49,
+        "macd": -0.001,
+        "x_trend": 8.46,
+        "gdx_qs": -3.16,
+        "dx": -23.56
+      }
+    },
+    {
+      "code": "512800",
+      "name": "银行ETF华宝",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "橙色",
+      "state": "弱升",
+      "state_color": "青色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-18",
+          "close": 0.894
+        }
+      ],
+      "key_levels": {
+        "support": 0.879,
+        "pressure": 0.927,
+        "ema15_support": null,
+        "ema15_resistance": 0.907
+      },
+      "metrics": {
+        "close": 0.89,
+        "day_change_pct": -0.45,
+        "ma89": 0.865,
+        "ma03": 0.891,
+        "bias05": -0.16,
+        "bias30": -1.56,
+        "bb05": -7.66,
+        "bb10": -10.73,
+        "bb30": 1.06,
+        "k": 31.44,
+        "d": 30.43,
+        "macd": -0.006,
+        "x_trend": 53.2,
+        "gdx_qs": 48.82,
+        "dx": -32.52
+      }
+    },
+    {
+      "code": "159611",
+      "name": "电力ETF广发",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "做空",
+      "state_color": "绿色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "减仓",
+          "date": "2026-12-09",
+          "close": 1.021
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-11",
+          "close": 1.023
+        }
+      ],
+      "key_levels": {
+        "support": 1.016,
+        "pressure": 1.05,
+        "ema15_support": null,
+        "ema15_resistance": 1.028
+      },
+      "metrics": {
+        "close": 1.009,
+        "day_change_pct": -0.69,
+        "ma89": 1.037,
+        "ma03": 1.014,
+        "bias05": -1.02,
+        "bias30": -1.96,
+        "bb05": -26.91,
+        "bb10": -10.51,
+        "bb30": -7.01,
+        "k": 22.49,
+        "d": 34.7,
+        "macd": -0.003,
+        "x_trend": 17.18,
+        "gdx_qs": 5.25,
+        "dx": -34.5
+      }
+    },
+    {
+      "code": "512890",
+      "name": "红利低波ETF华泰柏瑞",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "橙色",
+      "state": "做空",
+      "state_color": "绿色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-18",
+          "close": 1.237
+        }
+      ],
+      "key_levels": {
+        "support": 1.229,
+        "pressure": 1.271,
+        "ema15_support": null,
+        "ema15_resistance": 1.247
+      },
+      "metrics": {
+        "close": 1.226,
+        "day_change_pct": -0.89,
+        "ma89": 1.217,
+        "ma03": 1.231,
+        "bias05": -0.84,
+        "bias30": -1.71,
+        "bb05": -21.94,
+        "bb10": -10.48,
+        "bb30": -2.45,
+        "k": 23.92,
+        "d": 36.62,
+        "macd": -0.006,
+        "x_trend": 56.29,
+        "gdx_qs": 50.79,
+        "dx": -34.75
+      }
+    },
+    {
+      "code": "513400",
+      "name": "道琼斯ETF鹏华",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "弱升",
+      "state_color": "青色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-18",
+          "close": 1.213
+        }
+      ],
+      "key_levels": {
+        "support": 1.198,
+        "pressure": 1.333,
+        "ema15_support": null,
+        "ema15_resistance": 1.264
+      },
+      "metrics": {
+        "close": 1.23,
+        "day_change_pct": 1.4,
+        "ma89": 1.301,
+        "ma03": 1.214,
+        "bias05": 1.54,
+        "bias30": -2.01,
+        "bb05": 5.66,
+        "bb10": -12.39,
+        "bb30": -10.36,
+        "k": 35.54,
+        "d": 28.85,
+        "macd": -0.003,
+        "x_trend": 16.14,
+        "gdx_qs": 3.59,
+        "dx": -20.72
+      }
+    },
+    {
+      "code": "511380",
+      "name": "可转债ETF博时",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "做空",
+      "state_color": "绿色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-08",
+          "close": 12.112
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-21",
+          "close": 11.839
+        }
+      ],
+      "key_levels": {
+        "support": 11.589,
+        "pressure": 12.83,
+        "ema15_support": null,
+        "ema15_resistance": 12.088
+      },
+      "metrics": {
+        "close": 11.839,
+        "day_change_pct": 0.5,
+        "ma89": 12.784,
+        "ma03": 11.816,
+        "bias05": 0.06,
+        "bias30": -1.76,
+        "bb05": -14.19,
+        "bb10": -5.16,
+        "bb30": -13.07,
+        "k": 13.55,
+        "d": 20.24,
+        "macd": -0.003,
+        "x_trend": 22.9,
+        "gdx_qs": 7.97,
+        "dx": -35.48
+      }
+    },
+    {
+      "code": "512580",
+      "name": "环保ETF广发",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "蓝色",
+      "state": "做多",
+      "state_color": "红色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-10",
+          "close": 0.946
+        }
+      ],
+      "key_levels": {
+        "support": 0.92,
+        "pressure": 1.047,
+        "ema15_support": null,
+        "ema15_resistance": 0.976
+      },
+      "metrics": {
+        "close": 0.949,
+        "day_change_pct": 1.28,
+        "ma89": 1.061,
+        "ma03": 0.945,
+        "bias05": 0.06,
+        "bias30": -1.77,
+        "bb05": -3.62,
+        "bb10": 4.23,
+        "bb30": -17.2,
+        "k": 45.71,
+        "d": 43.89,
+        "macd": 0.005,
+        "x_trend": 18.39,
+        "gdx_qs": 4.98,
+        "dx": -9.06
+      }
+    },
+    {
+      "code": "159329",
+      "name": "沙特ETF南方",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "弱升",
+      "state_color": "青色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "减仓",
+          "date": "2026-12-09",
+          "close": 0.841
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-14",
+          "close": 0.838
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-18",
+          "close": 0.822
+        }
+      ],
+      "key_levels": {
+        "support": 0.815,
+        "pressure": 0.854,
+        "ema15_support": null,
+        "ema15_resistance": 0.837
+      },
+      "metrics": {
+        "close": 0.83,
+        "day_change_pct": 0.97,
+        "ma89": 0.863,
+        "ma03": 0.822,
+        "bias05": 0.88,
+        "bias30": -0.71,
+        "bb05": -10.98,
+        "bb10": -8.21,
+        "bb30": -0.46,
+        "k": 34.71,
+        "d": 32.59,
+        "macd": -0.002,
+        "x_trend": 55.59,
+        "gdx_qs": 28.39,
+        "dx": -19.37
+      }
+    },
+    {
+      "code": "510310",
+      "name": "沪深300ETF易方达",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "强洗",
+      "state_color": "橙色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-10",
+          "close": 3.979
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-10",
+          "close": 3.979
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-16",
+          "close": 3.958
+        },
+        {
+          "name": "减仓",
+          "date": "2026-12-21",
+          "close": 3.95
+        }
+      ],
+      "key_levels": {
+        "support": 3.849,
+        "pressure": 4.067,
+        "ema15_support": null,
+        "ema15_resistance": 3.977
+      },
+      "metrics": {
+        "close": 3.95,
+        "day_change_pct": -0.15,
+        "ma89": 4.207,
+        "ma03": 3.953,
+        "bias05": -0.09,
+        "bias30": -0.37,
+        "bb05": -2.32,
+        "bb10": 0.14,
+        "bb30": -3.13,
+        "k": 36.29,
+        "d": 37.46,
+        "macd": 0.006,
+        "x_trend": 39.51,
+        "gdx_qs": 9.63,
+        "dx": -14.34
+      }
+    },
+    {
+      "code": "512070",
+      "name": "证券保险ETF易方达",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "做空",
+      "state_color": "绿色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-08",
+          "close": 0.756
+        },
+        {
+          "name": "DX加1",
+          "date": "2026-12-08",
+          "close": 0.756
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-10",
+          "close": 0.753
+        },
+        {
+          "name": "DX买",
+          "date": "2026-12-21",
+          "close": 0.739
+        }
+      ],
+      "key_levels": {
+        "support": 0.734,
+        "pressure": 0.775,
+        "ema15_support": null,
+        "ema15_resistance": 0.756
+      },
+      "metrics": {
+        "close": 0.739,
+        "day_change_pct": 0.54,
+        "ma89": 0.767,
+        "ma03": 0.736,
+        "bias05": 0.35,
+        "bias30": -1.57,
+        "bb05": -15.16,
+        "bb10": -9.15,
+        "bb30": -5.82,
+        "k": 18.36,
+        "d": 18.62,
+        "macd": -0.004,
+        "x_trend": 27.18,
+        "gdx_qs": 13.52,
+        "dx": -35.67
+      }
+    },
+    {
+      "code": "159940",
+      "name": "金融地产ETF广发",
+      "status": "ok",
+      "reason": null,
+      "bar_count": 400,
+      "background": "绿色",
+      "state": "做空",
+      "state_color": "绿色",
+      "signal_date": "2026-12-21",
+      "signals": [
+        {
+          "name": "DX买",
+          "date": "2026-12-10",
+          "close": 1.236
+        }
+      ],
+      "key_levels": {
+        "support": 1.216,
+        "pressure": 1.255,
+        "ema15_support": null,
+        "ema15_resistance": 1.241
+      },
+      "metrics": {
+        "close": 1.216,
+        "day_change_pct": -0.08,
+        "ma89": 1.224,
+        "ma03": 1.216,
+        "bias05": -0.16,
+        "bias30": -1.53,
+        "bb05": -12.92,
+        "bb10": -9.25,
+        "bb30": -2.78,
+        "k": 25.52,
+        "d": 30.13,
+        "macd": -0.006,
+        "x_trend": 47.62,
+        "gdx_qs": 35.8,
+        "dx": -60.03
       }
     },
     {
@@ -4295,41 +4540,41 @@
       "background": "橙色",
       "state": "强洗",
       "state_color": "橙色",
-      "signal_date": "2026-12-18",
+      "signal_date": "2026-12-21",
       "signals": [
         {
           "name": "DX卖1",
           "date": "2026-12-18",
-          "close": 136.98
+          "close": 136.981
         },
         {
           "name": "减仓",
           "date": "2026-12-18",
-          "close": 136.98
+          "close": 136.981
         }
       ],
       "key_levels": {
         "support": 135.435,
-        "pressure": 137.091,
+        "pressure": 137.143,
         "ema15_support": 135.846,
         "ema15_resistance": null
       },
       "metrics": {
-        "close": 136.98,
-        "day_change_pct": -0.12,
-        "ma89": 135.705,
-        "ma03": 137.054,
-        "bias05": -0.03,
-        "bias30": 0.52,
-        "bb05": 1.66,
-        "bb10": 2.9,
-        "bb30": 1.19,
-        "k": 87.5,
-        "d": 91.72,
-        "macd": 0.1,
-        "x_trend": 95.79,
-        "gdx_qs": 87.5,
-        "dx": 63.08
+        "close": 136.784,
+        "day_change_pct": -0.14,
+        "ma89": 135.718,
+        "ma03": 136.969,
+        "bias05": -0.15,
+        "bias30": 0.36,
+        "bb05": -1.39,
+        "bb10": 1.36,
+        "bb30": 0.93,
+        "k": 73.16,
+        "d": 85.54,
+        "macd": 0.044,
+        "x_trend": 91.36,
+        "gdx_qs": 83.93,
+        "dx": 28.81
       }
     },
     {
@@ -4341,7 +4586,7 @@
       "background": "绿色",
       "state": "强洗",
       "state_color": "橙色",
-      "signal_date": "2026-12-18",
+      "signal_date": "2026-12-21",
       "signals": [
         {
           "name": "DX卖1",
@@ -4361,21 +4606,21 @@
         "ema15_resistance": 101.349
       },
       "metrics": {
-        "close": 101.093,
-        "day_change_pct": -0.14,
-        "ma89": 102.319,
-        "ma03": 101.2,
-        "bias05": -0.21,
-        "bias30": -0.14,
-        "bb05": -4.43,
-        "bb10": -1.13,
-        "bb30": -1.37,
-        "k": 34.18,
-        "d": 56.58,
-        "macd": 0.051,
-        "x_trend": 56.96,
-        "gdx_qs": 20.44,
-        "dx": -38.81
+        "close": 101.106,
+        "day_change_pct": 0.01,
+        "ma89": 102.297,
+        "ma03": 101.144,
+        "bias05": -0.13,
+        "bias30": -0.1,
+        "bb05": -4.32,
+        "bb10": -1.59,
+        "bb30": -1.36,
+        "k": 25.92,
+        "d": 46.36,
+        "macd": 0.024,
+        "x_trend": 54.9,
+        "gdx_qs": 18.2,
+        "dx": -48.27
       }
     }
   ]
