@@ -596,3 +596,20 @@ def test_fetch_ths_chip_missing_day_raises():
         assert "无 2026-12-11" in str(exc)
     else:
         raise AssertionError("expected RuntimeError when the requested day is absent")
+
+
+def test_hybrid_splits_failing_iwencai_batch_instead_of_falling_back():
+    mod = load_module()
+    observe = frozenset({"600000.SH", "600001.SH", "600002.SH", "600003.SH"})
+    sizes = []
+
+    def run(query, limit):
+        sizes.append(limit)
+        if limit > 2:
+            return {"success": True, "datas": []}
+        return _iwencai_payload(query.split(" 2026年")[0].split(" "))
+
+    frames = mod.fetch_hybrid_batch(sorted(observe), "2026-12-10", "2026-12-11", observe=observe,
+                                    iwencai_run=run, get=_tencent_fake({}, {}), sleep=lambda s: None)
+    assert len(frames) == 4
+    assert sizes == [4, 2, 2]

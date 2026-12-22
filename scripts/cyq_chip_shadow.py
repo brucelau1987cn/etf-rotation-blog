@@ -440,18 +440,31 @@ def fetch_hybrid_batch(
     obs = [code for code in codes if code in observe]
     rest = [code for code in codes if code not in observe]
     out: dict[str, pd.DataFrame] = {}
-    for offset in range(0, len(obs), IWENCAI_BATCH):
-        chunk = obs[offset:offset + IWENCAI_BATCH]
+
+    def fetch_chunk(chunk: list[str]) -> None:
         try:
             frames = fetch_iwencai_frames(chunk, start_date, end_date, run=iwencai_run)
         except Exception as exc:  # noqa: BLE001
+            if len(chunk) > 1:
+                # iWenCai answers success=true with zero rows for some wide batches
+                # (6 symbols with full history returned empty while 3+3 worked), so
+                # split the batch before giving up on the provider.
+                mid = len(chunk) // 2
+                print(
+                    f"iwencai batch unavailable ({type(exc).__name__}: {exc}); "
+                    f"splitting {len(chunk)} symbols into {mid}+{len(chunk) - mid}",
+                    file=sys.stderr, flush=True,
+                )
+                fetch_chunk(chunk[:mid])
+                fetch_chunk(chunk[mid:])
+                return
             print(
                 f"iwencai batch unavailable ({type(exc).__name__}: {exc}); "
                 f"falling back to tencent for {len(chunk)} symbols",
                 file=sys.stderr, flush=True,
             )
             rest.extend(chunk)
-            continue
+            return
         # A batch row can carry only part of the window (observed 1, 13, 17 of 18 days);
         # accept only frames that match the batch's full day count, else fall back to Tencent.
         expected_days = max((len(f) for f in frames.values()), default=0)
@@ -461,6 +474,9 @@ def fetch_hybrid_batch(
                 out[code] = frame
             else:
                 rest.append(code)
+
+    for offset in range(0, len(obs), IWENCAI_BATCH):
+        fetch_chunk(obs[offset:offset + IWENCAI_BATCH])
     if rest:
         out.update(fetch_tencent_batch(rest, start_date, end_date, get=get, sleep=sleep))
     return out
