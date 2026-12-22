@@ -393,13 +393,14 @@ def test_iwencai_frames_parse_daily_ohlc_turn_and_drop_incomplete_days():
 
 def test_iwencai_frames_reject_batches_over_limit():
     mod = load_module()
-    codes = [f"6000{i:02d}.SH" for i in range(21)]
+    over = mod.IWENCAI_BATCH + 1
+    codes = [f"6000{i:02d}.SH" for i in range(over)]
     try:
         mod.fetch_iwencai_frames(codes, "2026-11-18", "2026-12-11", run=lambda q, l: {"datas": []})
     except ValueError as exc:
-        assert "1..20" in str(exc)
+        assert f"1..{mod.IWENCAI_BATCH}" in str(exc)
     else:
-        raise AssertionError("expected ValueError for 21 codes")
+        raise AssertionError(f"expected ValueError for {over} codes")
 
 
 def test_hybrid_routes_observation_codes_to_iwencai_and_rest_to_tencent():
@@ -424,7 +425,7 @@ def test_hybrid_routes_observation_codes_to_iwencai_and_rest_to_tencent():
     assert not frames["600000.SH"].empty
 
 
-def test_hybrid_splits_observation_pool_into_batches_of_twenty():
+def test_hybrid_splits_observation_pool_into_batches_of_iwencai_limit():
     mod = load_module()
     observe = frozenset(f"6000{i:02d}.SH" for i in range(25))
     sizes = []
@@ -435,7 +436,9 @@ def test_hybrid_splits_observation_pool_into_batches_of_twenty():
 
     frames = mod.fetch_hybrid_batch(sorted(observe), "2026-12-10", "2026-12-11", observe=observe,
                                     iwencai_run=run, get=_tencent_fake({}, {}), sleep=lambda s: None)
-    assert sizes == [20, 5]
+    batch = mod.IWENCAI_BATCH
+    expected = [batch] * (25 // batch) + ([25 % batch] if 25 % batch else [])
+    assert sizes == expected
     assert len(frames) == 25
 
 

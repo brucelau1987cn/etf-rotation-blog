@@ -39,6 +39,11 @@ try:
     from cf_baostock_client import CFBaoStockClient, MAX_KLINE_SYMBOLS
 except ModuleNotFoundError:
     from scripts.cf_baostock_client import CFBaoStockClient, MAX_KLINE_SYMBOLS
+try:
+    from baostock_socket_guard import install_baostock_socket_guard
+except ModuleNotFoundError:
+    from scripts.baostock_socket_guard import install_baostock_socket_guard
+install_baostock_socket_guard()
 
 sys.path.insert(0, str(ROOT / "scripts" / "reference" / "a-stock-data"))
 from chip_distribution import chip_distribution, _bs_code  # noqa: E402
@@ -61,7 +66,7 @@ THS_CHIP_URL = "https://dq.10jqka.com.cn/fuyao/chip_shape_stock_selection/stock/
 THS_MARKET = {"SH": 17, "SZ": 33}
 THS_SLEEP = 0.5           # 同花顺 chip_list 为单标的接口，逐只限速
 IWENCAI_WRAPPER = Path("/root/.hermes/scripts/iwencai-market-query")
-IWENCAI_BATCH = 20         # 单次查询上限：超过 20 只时 iWenCai 把日线解析成区间值（实测 50/100 只失效）
+IWENCAI_BATCH = 6          # 单次查询上限：2026-12-22 实测 6 只返回完整日线、8 只起 datas 为空（更早 20 只可行，上限已被上游收紧）
 IWENCAI_FIELDS = "开盘价 最高价 最低价 收盘价 换手率"
 IWENCAI_DAILY_KEYS = re.compile(r"^(开盘价|最高价|最低价|收盘价|换手率)\[(\d{8})\]$")
 
