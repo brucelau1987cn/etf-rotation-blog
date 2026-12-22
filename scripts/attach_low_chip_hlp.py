@@ -26,6 +26,11 @@ try:
     from cf_baostock_client import CFBaoStockClient
 except ModuleNotFoundError:
     from scripts.cf_baostock_client import CFBaoStockClient
+try:
+    from baostock_socket_guard import install_baostock_socket_guard
+except ModuleNotFoundError:
+    from scripts.baostock_socket_guard import install_baostock_socket_guard
+install_baostock_socket_guard()
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'public/data/a-low-chip-stocks.json'
@@ -259,6 +264,10 @@ def fetch_local_baostock(symbol: str, start: str, end: str) -> pd.DataFrame:
     return frames.get(symbol, pd.DataFrame())
 
 
+def _connection_lost(message: str) -> bool:
+    return any(token in message for token in ('网络接收错误', '未登录', "you don't login", 'socket closed by peer'))
+
+
 def fetch_local_batch(symbols: list[str], start: str, end: str, *, sleeper=time.sleep) -> tuple[dict[str, pd.DataFrame], dict[str, str]]:
     """One locked BaoStock session; preserve per-symbol successes."""
     import baostock as bs  # type: ignore[import-not-found]
@@ -272,32 +281,52 @@ def fetch_local_batch(symbols: list[str], start: str, end: str, *, sleeper=time.
     LOCAL_LOCK.parent.mkdir(parents=True, exist_ok=True)
     results: dict[str, pd.DataFrame] = {}
     errors: dict[str, str] = {}
+
+    def query(symbol: str) -> pd.DataFrame:
+        code = symbol.split('.')[0]
+        market = 'sh' if symbol.endswith('.SH') else 'sz'
+        rs = bs.query_history_k_data_plus(
+            f'{market}.{code}', 'date,high,low,close,turn,tradestatus',
+            start_date=start, end_date=end, frequency='d', adjustflag='2',
+        )
+        rows = []
+        while rs.next():
+            rows.append(rs.get_row_data())
+        if rs.error_code != '0':
+            raise RuntimeError(rs.error_msg)
+        frame = _frame(rows)
+        if frame.empty:
+            raise RuntimeError('empty history')
+        frame.attrs['source'] = 'local-baostock'
+        return frame
+
     with LOCAL_LOCK.open('a+') as handle, contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
         fcntl.flock(handle, fcntl.LOCK_EX)
         login = bs.login()
         if login.error_code != '0':
             raise RuntimeError(login.error_msg)
+        reconnected = False
         try:
             for index, symbol in enumerate(symbols, 1):
                 try:
-                    code = symbol.split('.')[0]
-                    market = 'sh' if symbol.endswith('.SH') else 'sz'
-                    rs = bs.query_history_k_data_plus(
-                        f'{market}.{code}', 'date,high,low,close,turn,tradestatus',
-                        start_date=start, end_date=end, frequency='d', adjustflag='2',
-                    )
-                    rows = []
-                    while rs.next():
-                        rows.append(rs.get_row_data())
-                    if rs.error_code != '0':
-                        raise RuntimeError(rs.error_msg)
-                    frame = _frame(rows)
-                    if frame.empty:
-                        raise RuntimeError('empty history')
-                    frame.attrs['source'] = 'local-baostock'
-                    results[symbol] = frame
+                    results[symbol] = query(symbol)
                 except Exception as exc:
-                    errors[symbol] = f'{type(exc).__name__}: {exc}'
+                    if not reconnected and _connection_lost(str(exc)):
+                        # The server dropped the session (idle close / kick);
+                        # one fresh login beats failing every remaining symbol.
+                        reconnected = True
+                        with contextlib.suppress(Exception):
+                            bs.logout()
+                        relogin = bs.login()
+                        if relogin.error_code == '0':
+                            try:
+                                results[symbol] = query(symbol)
+                            except Exception as retry_exc:
+                                errors[symbol] = f'{type(retry_exc).__name__}: {retry_exc}'
+                        else:
+                            errors[symbol] = f'{type(exc).__name__}: {exc}'
+                    else:
+                        errors[symbol] = f'{type(exc).__name__}: {exc}'
                 if index < len(symbols):
                     sleeper(random.uniform(0.35, 0.60))
         finally:

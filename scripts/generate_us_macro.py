@@ -161,7 +161,13 @@ def request_json(url: str) -> Any:
         return json.load(response)
 
 
-def yahoo(symbol: str) -> dict[str, Any]:
+def yahoo(symbol: str, *, as_of: str | None = None) -> dict[str, Any]:
+    """Last completed daily bar; with ``as_of`` ignore bars after that session.
+
+    A delayed run (e.g. catch-up after the next midnight in New York) gets an
+    in-progress bar dated today for 24h instruments; that bar must not be
+    reported as the close of the target trade date.
+    """
     url = f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?range=3mo&interval=1d"
     result = request_json(url)["chart"]["result"][0]
     timestamps = result.get("timestamp", [])
@@ -170,7 +176,10 @@ def yahoo(symbol: str) -> dict[str, Any]:
     for stamp, value in zip(timestamps, quote.get("close", [])):
         if value is None:
             continue
-        closes.append((datetime.fromtimestamp(stamp, timezone.utc).astimezone(NY).date().isoformat(), float(value)))
+        day = datetime.fromtimestamp(stamp, timezone.utc).astimezone(NY).date().isoformat()
+        if as_of and day > as_of:
+            continue
+        closes.append((day, float(value)))
     if len(closes) < 6:
         raise RuntimeError(f"{symbol}: insufficient history")
     date, value = closes[-1]
@@ -762,7 +771,7 @@ def level(score: int) -> tuple[str, str]:
     return "loose", "低风险"
 
 
-def main() -> None:
+def main(as_of: str | None = None) -> None:
     failures: dict[str, str] = {}
     market: dict[str, dict[str, Any]] = {}
     official: dict[str, dict[str, Any]] = {}
@@ -774,7 +783,7 @@ def main() -> None:
         "dollar": "DX-Y.NYB", "oil": "USO", "gold": "GLD", "copper": "COPX",
     }
     for index, (key, symbol) in enumerate(yahoo_symbols.items()):
-        try: market[key] = yahoo(symbol)
+        try: market[key] = yahoo(symbol, as_of=as_of)
         except Exception as exc: failures[key] = str(exc)
         if index < len(yahoo_symbols) - 1:
             time.sleep(POLL_DELAY_SECONDS)

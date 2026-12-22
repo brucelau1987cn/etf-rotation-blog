@@ -583,3 +583,60 @@ def test_overall_hard_budget_interrupts_hung_ths_and_preserves_file(tmp_path, mo
 
     assert time.monotonic() - started < 2
     assert json.loads(target.read_text(encoding='utf-8')) == original
+
+
+def test_local_batch_relogins_once_after_connection_error(monkeypatch):
+    import types
+
+    class Result:
+        def __init__(self, rows, error_code='0', error_msg=''):
+            self._rows = rows
+            self._index = 0
+            self.error_code = error_code
+            self.error_msg = error_msg
+
+        def next(self):
+            return self._index < len(self._rows)
+
+        def get_row_data(self):
+            row = self._rows[self._index]
+            self._index += 1
+            return row
+
+    rows = [['2026-12-21', '11', '9', '10', '1.0', '1']] * 3
+    calls = {'login': 0, 'logout': 0, 'queries': []}
+    state = {'fail_first': True}
+
+    class FakeBs(types.SimpleNamespace):
+        @staticmethod
+        def set_API_key(_key):
+            pass
+
+        @staticmethod
+        def login():
+            calls['login'] += 1
+            return types.SimpleNamespace(error_code='0', error_msg='success')
+
+        @staticmethod
+        def logout():
+            calls['logout'] += 1
+
+        @staticmethod
+        def query_history_k_data_plus(code, fields, **kwargs):
+            calls['queries'].append(code)
+            if state['fail_first']:
+                state['fail_first'] = False
+                return Result([], error_code='10002007', error_msg='网络接收错误。')
+            return Result(rows)
+
+    monkeypatch.setitem(__import__('sys').modules, 'baostock', FakeBs)
+
+    results, errors = module.fetch_local_batch(
+        ['600000.SH', '000001.SZ'], '2026-01-01', '2026-12-21', sleeper=lambda _s: None,
+    )
+
+    assert errors == {}
+    assert set(results) == {'600000.SH', '000001.SZ'}
+    assert calls['login'] == 2
+    assert calls['queries'].count('sh.600000') == 2
+    assert results['600000.SH'].attrs['source'] == 'local-baostock'

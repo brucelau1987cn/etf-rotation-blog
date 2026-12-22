@@ -292,3 +292,24 @@ def test_verified_same_date_rejects_asset_drift(monkeypatch):
         "verified_assets": {"public/data/us-etf-pool.json": "h1"},
     }
     assert module.verified_same_date(prior, "b" * 40, "2026-11-25") is False
+
+
+def test_macro_market_quotes_ignore_bars_after_target_session(monkeypatch):
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+
+    script = Path(__file__).resolve().parents[1] / "scripts/generate_us_macro.py"
+    macro_spec = importlib.util.spec_from_file_location("generate_us_macro_guard", script)
+    assert macro_spec and macro_spec.loader
+    macro = importlib.util.module_from_spec(macro_spec)
+    macro_spec.loader.exec_module(macro)
+    ny = ZoneInfo("America/New_York")
+    stamps = [int(dt.datetime(2026, 12, day, 16, 0, tzinfo=ny).timestamp()) for day in (11, 14, 15, 16, 17, 18, 21, 22)]
+    closes = [99.0, 100.0, 101.0, 102.0, 103.0, 104.0, 105.0, 106.0]
+    monkeypatch.setattr(
+        macro, "request_json",
+        lambda url: {"chart": {"result": [{"timestamp": stamps, "indicators": {"quote": [{"close": closes}]}}]}},
+    )
+    quoted = macro.yahoo("SPY", as_of="2026-12-21")
+    assert quoted["date"] == "2026-12-21"
+    assert quoted["value"] == 105.0

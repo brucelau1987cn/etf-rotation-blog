@@ -457,7 +457,7 @@ def main() -> None:
     macro_status = "ok"
     try:
         from generate_us_macro import main as generate_us_macro
-        generate_us_macro()
+        generate_us_macro(as_of=latest)
     except Exception as exc:
         # Macro refresh is a sidecar: retain its last good snapshot without failing the trading dashboard.
         macro_status = f"retained: {type(exc).__name__}"
