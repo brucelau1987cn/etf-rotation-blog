@@ -1,8 +1,8 @@
 {
   "schema_version": "us-compass-health-v1",
   "market": "US",
-  "model_date": "2026-12-21",
-  "generated_at": "2026-12-22T08:52:11.885985Z",
+  "model_date": "2026-12-22",
+  "generated_at": "2026-12-22T22:32:04.039294Z",
   "model_fingerprint": {
     "model_version": "US ETF Garden v3 · Flower Signals",
     "universe_count": 74,
@@ -27,7 +27,7 @@
   },
   "sample_maturity": {
     "status": "MIXED",
-    "observations": 108,
+    "observations": 109,
     "minimum_observations": 20,
     "mature": true,
     "reasons": [
@@ -37,19 +37,19 @@
   "horizons": {
     "t1": {
       "status": "MIXED",
-      "observations": 112,
+      "observations": 113,
       "minimum_required": 20,
       "maturity_ratio": 1.0,
-      "rank_ic_mean": -0.014474964285714287,
-      "rank_ic_median": 0.0170095,
-      "rank_ic_std": 0.34774476536823345,
-      "icir": -0.0416252542878294,
-      "positive_rate": 0.5178571428571429,
-      "recent_5_mean": 0.051228200000000015,
+      "rank_ic_mean": -0.019660061946902653,
+      "rank_ic_median": 0.016943,
+      "rank_ic_std": 0.3505492169616609,
+      "icir": -0.05608359966484491,
+      "positive_rate": 0.5132743362831859,
+      "recent_5_mean": -0.11396379999999999,
       "recent_5_count": 5,
-      "recent_10_mean": 0.0013265000000000035,
+      "recent_10_mean": -0.06473029999999999,
       "recent_10_count": 10,
-      "trend": "IMPROVING",
+      "trend": "WEAKENING",
       "series": [
         {
           "signal_date": "2026-07-10",
@@ -610,22 +610,27 @@
           "signal_date": "2026-12-18",
           "date": "2026-12-21",
           "value": 0.291619
+        },
+        {
+          "signal_date": "2026-12-21",
+          "date": "2026-12-22",
+          "value": -0.600391
         }
       ]
     },
     "t5": {
       "status": "STABLE",
-      "observations": 108,
+      "observations": 109,
       "minimum_required": 20,
       "maturity_ratio": 1.0,
-      "rank_ic_mean": 0.03183906481481481,
-      "rank_ic_median": 0.022276,
-      "rank_ic_std": 0.3183126265716453,
-      "icir": 0.1000245109901367,
-      "positive_rate": 0.5462962962962963,
-      "recent_5_mean": -0.1703086,
+      "rank_ic_mean": 0.028832816513761465,
+      "rank_ic_median": 0.01788,
+      "rank_ic_std": 0.31838631191979966,
+      "icir": 0.09055922140592634,
+      "positive_rate": 0.5412844036697247,
+      "recent_5_mean": -0.233053,
       "recent_5_count": 5,
-      "recent_10_mean": -0.063017,
+      "recent_10_mean": -0.1072843,
       "recent_10_count": 10,
       "trend": "WEAKENING",
       "series": [
@@ -1168,22 +1173,27 @@
           "signal_date": "2026-12-14",
           "date": "2026-12-21",
           "value": -0.277496
+        },
+        {
+          "signal_date": "2026-12-15",
+          "date": "2026-12-22",
+          "value": -0.295842
         }
       ]
     },
     "t20": {
       "status": "STABLE",
-      "observations": 93,
+      "observations": 94,
       "minimum_required": 12,
       "maturity_ratio": 1.0,
-      "rank_ic_mean": 0.05936076344086022,
-      "rank_ic_median": 0.058424,
-      "rank_ic_std": 0.27111591137846164,
-      "icir": 0.21894975893906918,
-      "positive_rate": 0.5698924731182796,
-      "recent_5_mean": -0.1297728,
+      "rank_ic_mean": 0.055750617021276594,
+      "rank_ic_median": 0.055444499999999994,
+      "rank_ic_std": 0.2719165135360368,
+      "icir": 0.20502843426568143,
+      "positive_rate": 0.5638297872340425,
+      "recent_5_mean": -0.2318828,
       "recent_5_count": 5,
-      "recent_10_mean": 0.1212027,
+      "recent_10_mean": 0.0723877,
       "recent_10_count": 10,
       "trend": "WEAKENING",
       "series": [
@@ -1651,6 +1661,11 @@
           "signal_date": "2026-11-20",
           "date": "2026-12-21",
           "value": -0.557176
+        },
+        {
+          "signal_date": "2026-11-23",
+          "date": "2026-12-22",
+          "value": -0.279993
         }
       ]
     }
@@ -1899,10 +1914,10 @@
       {
         "index": 21,
         "start_date": "2026-12-17",
-        "end_date": "2026-12-21",
+        "end_date": "2026-12-22",
         "signal_start_date": "2026-12-10",
-        "signal_end_date": "2026-12-14",
-        "observations": 3,
+        "signal_end_date": "2026-12-15",
+        "observations": 4,
         "status": "INSUFFICIENT",
         "mean": null,
         "positive_rate": null
@@ -1914,22 +1929,22 @@
   },
   "shadow_health": {
     "status": "FRAGILE",
-    "observations": 111,
+    "observations": 112,
     "initial_capital": 20000.0,
-    "return": -0.013397507293069766,
+    "return": -0.020256367822368393,
     "max_drawdown": 0.08112083065613274,
-    "score": 0.33685671948726637,
+    "score": 0.3273581116506109,
     "portfolios": {
       "benchmark": {
         "status": "FRAGILE",
-        "observations": 111,
-        "total_return": -0.029056658746416386,
-        "annualized_volatility": 0.1586166586085321,
+        "observations": 112,
+        "total_return": -0.032295725732838454,
+        "annualized_volatility": 0.15796989327639857,
         "max_drawdown": 0.11156059295771581,
-        "current_drawdown": 0.060916941330750096,
-        "longest_drawdown_duration": 49,
-        "rolling_20d_volatility": 0.22492888296818572,
-        "positive_period_rate": 0.4864864864864865,
+        "current_drawdown": 0.06404972241447071,
+        "longest_drawdown_duration": 50,
+        "rolling_20d_volatility": 0.21941374649523143,
+        "positive_period_rate": 0.48214285714285715,
         "excess_return_vs_benchmark": 0.0,
         "equity_series": [
           {
@@ -2486,20 +2501,25 @@
             "date": "2026-12-21",
             "equity": 19418.866825071673,
             "period_return": 0.020043
+          },
+          {
+            "date": "2026-12-22",
+            "equity": 19354.085485343232,
+            "period_return": -0.003336
           }
         ]
       },
       "timing": {
         "status": "FRAGILE",
-        "observations": 111,
-        "total_return": -0.076357847058375,
-        "annualized_volatility": 0.061966243760857215,
+        "observations": 112,
+        "total_return": -0.07789848216948181,
+        "annualized_volatility": 0.06170329850681908,
         "max_drawdown": 0.09084399977675495,
-        "current_drawdown": 0.08218792549862952,
-        "longest_drawdown_duration": 88,
-        "rolling_20d_volatility": 0.04391289468841458,
-        "positive_period_rate": 0.1891891891891892,
-        "excess_return_vs_benchmark": -0.04730118831195862,
+        "current_drawdown": 0.08371883603889796,
+        "longest_drawdown_duration": 89,
+        "rolling_20d_volatility": 0.04430086364276364,
+        "positive_period_rate": 0.1875,
+        "excess_return_vs_benchmark": -0.045602756436643355,
         "equity_series": [
           {
             "date": "2026-07-14",
@@ -3055,20 +3075,25 @@
             "date": "2026-12-21",
             "equity": 18472.8430588325,
             "period_return": 0.009521
+          },
+          {
+            "date": "2026-12-22",
+            "equity": 18442.030356610365,
+            "period_return": -0.001668
           }
         ]
       },
       "rotation": {
         "status": "MIXED",
-        "observations": 111,
-        "total_return": 0.031433268319616126,
-        "annualized_volatility": 0.3670217838122009,
+        "observations": 112,
+        "total_return": 0.0170932515901685,
+        "annualized_volatility": 0.3660048011864699,
         "max_drawdown": 0.16455982798351354,
-        "current_drawdown": 0.14135830177491637,
-        "longest_drawdown_duration": 53,
-        "rolling_20d_volatility": 0.1322245999953349,
-        "positive_period_rate": 0.4864864864864865,
-        "excess_return_vs_benchmark": 0.06048992706603251,
+        "current_drawdown": 0.15329599730533972,
+        "longest_drawdown_duration": 54,
+        "rolling_20d_volatility": 0.14045586065968424,
+        "positive_period_rate": 0.48214285714285715,
+        "excess_return_vs_benchmark": 0.049388977323006955,
         "equity_series": [
           {
             "date": "2026-07-14",
@@ -3624,20 +3649,25 @@
             "date": "2026-12-21",
             "equity": 20628.66536639232,
             "period_return": 0.020192
+          },
+          {
+            "date": "2026-12-22",
+            "equity": 20341.86503180337,
+            "period_return": -0.013903
           }
         ]
       },
       "fusion": {
         "status": "FRAGILE",
-        "observations": 111,
-        "total_return": -0.013397507293069766,
-        "annualized_volatility": 0.19820693997851385,
+        "observations": 112,
+        "total_return": -0.020256367822368393,
+        "annualized_volatility": 0.1975837392508588,
         "max_drawdown": 0.08112083065613274,
-        "current_drawdown": 0.04461119200442898,
-        "longest_drawdown_duration": 53,
-        "rolling_20d_volatility": 0.04375648750552371,
-        "positive_period_rate": 0.2072072072072072,
-        "excess_return_vs_benchmark": 0.01565915145334662,
+        "current_drawdown": 0.05125305499761412,
+        "longest_drawdown_duration": 54,
+        "rolling_20d_volatility": 0.051498084383381625,
+        "positive_period_rate": 0.20535714285714285,
+        "excess_return_vs_benchmark": 0.012039357910470061,
         "equity_series": [
           {
             "date": "2026-07-14",
@@ -4193,6 +4223,11 @@
             "date": "2026-12-21",
             "equity": 19732.049854138604,
             "period_return": 0.009996
+          },
+          {
+            "date": "2026-12-22",
+            "equity": 19594.872643552633,
+            "period_return": -0.006952
           }
         ]
       }
@@ -4204,7 +4239,7 @@
   "cost_sensitivity": {
     "status": "UNAVAILABLE",
     "baseline_cost": 0.001,
-    "observations": 111,
+    "observations": 112,
     "break_even_cost": null,
     "score": null,
     "scenarios": [
