@@ -25,6 +25,9 @@ class _GuardedSocket:
 
     def __init__(self, sock):
         self._sock = sock
+        # Marker on the wrapper itself so a second copy of this module (imported
+        # both as ``scripts.baostock_socket_guard`` and top-level) does not re-wrap.
+        self._baostock_guarded = True
         try:
             sock.settimeout(BAOSTOCK_SOCKET_TIMEOUT_S)
         except OSError:
@@ -45,7 +48,7 @@ def guard_baostock_socket() -> None:
     import baostock.common.context as context  # type: ignore[import-not-found]
 
     sock = getattr(context, "default_socket", None)
-    if sock is None or isinstance(sock, _GuardedSocket):
+    if sock is None or getattr(sock, "_baostock_guarded", False) or isinstance(sock, _GuardedSocket):
         return
     context.default_socket = _GuardedSocket(sock)
 

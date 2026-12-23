@@ -25,7 +25,7 @@ def test_guarded_socket_turns_eof_into_connection_error(monkeypatch):
     monkeypatch.setattr(context, "default_socket", fake, raising=False)
     guard.guard_baostock_socket()
     guarded = context.default_socket
-    assert isinstance(guarded, guard._GuardedSocket)
+    assert type(guarded).__name__ == "_GuardedSocket"
     assert guarded.recv(8192) == b"payload"
     with pytest.raises(ConnectionError):
         guarded.recv(8192)
@@ -45,5 +45,5 @@ def test_socket_guard_wraps_socket_during_connect(monkeypatch):
     monkeypatch.setattr(context, "default_socket", None, raising=False)
     assert socketutil.SocketUtil.connect.__name__ == "guarded_connect"
     socketutil.SocketUtil().connect()
-    assert isinstance(context.default_socket, guard._GuardedSocket)
+    assert type(context.default_socket).__name__ == "_GuardedSocket"
     assert context.default_socket.recv(8192) == b"login-response"
