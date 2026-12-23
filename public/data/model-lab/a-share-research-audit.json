@@ -2,13 +2,13 @@
   "schema_version": "research_audit_v1",
   "mode": "shadow_research_only",
   "production_rules_changed": false,
-  "generated_at": "2026-12-21T22:01:29.987773+08:00",
+  "generated_at": "2026-12-23T12:00:27.333025+08:00",
   "dataset": {
     "algorithm": "sha256",
-    "value": "d51bfb48f7a1c11fd8cdc215e8f6fad8a3c0f12e115b5d80b091025c01cda4bf",
+    "value": "9967966c9f03ffa1e5a0e20f88f6ab023a20f48f560364f3bc5768eb454dc9dd",
     "record_count": 401,
     "pool_row_count": 98,
-    "as_of": "2026-12-21",
+    "as_of": "2026-12-22",
     "components": {
       "historical_direction_records": {
         "algorithm": "sha256",
@@ -38,9 +38,9 @@
       },
       "current_action_pool": {
         "algorithm": "sha256",
-        "value": "0ef52bd8ff3dde887163d014907c29eec7858db2d7766c8296480db16f99a196",
+        "value": "1203740fc71071ee8583fa75d0c7da91b141563d5c3546619f6f2c6a4b2a0d09",
         "row_count": 98,
-        "as_of": "2026-12-21",
+        "as_of": "2026-12-22",
         "canonical_scope": "complete_action_pool_rows",
         "volatile_fields_excluded": [
           "generated_at",
@@ -182,7 +182,7 @@
   },
   "execution_audit": {
     "row_count": 98,
-    "latest_trade_date": "2026-12-21",
+    "latest_trade_date": "2026-12-22",
     "blockers": {
       "invalid_levels": {
         "status": "known",
@@ -233,19 +233,20 @@
       }
     },
     "gate_failure_counts": {
-      "dual_momentum": 55,
-      "ma20_above_ma60": 83,
-      "ma_rising": 27,
-      "momentum": 59,
-      "price_above_ma": 25
+      "dual_momentum": 75,
+      "ma20_above_ma60": 80,
+      "ma_rising": 23,
+      "momentum": 76,
+      "price_above_ma": 46,
+      "short_ok": 4
     },
     "gate_unknown_counts": {},
     "risk_flag_counts": {
-      "跌破20日线": 25
+      "跌破20日线": 46
     },
     "trade_state_counts": {
-      "观察": 48,
-      "退出": 50
+      "观察": 29,
+      "退出": 69
     },
     "policy": "unknown保持unknown；只有当前静态池可核验字段计入已知数量。"
   },
