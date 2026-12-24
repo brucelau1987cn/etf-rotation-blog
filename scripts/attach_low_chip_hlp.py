@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import fcntl
 import io
+from collections import Counter
 import json
 import math
 import multiprocessing
@@ -47,6 +48,7 @@ LOCAL_BUDGET_SECONDS = 4200
 # 同花顺阶段只是"能算就省事"的快路径：一旦超时就直接转本地兜底，避免
 # 680 只 × 1.35s ≈ 920s 全部花在注定被 100 会话门槛拒绝的请求上。
 THS_STAGE_BUDGET_SECONDS = 300
+LOCAL_MAX_RECONNECTS = 5
 LOCAL_LOCK = Path('/root/.hermes/state/baostock-local.lock')
 SERIES_CACHE = Path('/root/.hermes/state/low-chip-hlp-series.json')
 THS_CHIP_URL = 'https://dq.10jqka.com.cn/fuyao/chip_shape_stock_selection/stock/v1/chip_list'
@@ -265,7 +267,15 @@ def fetch_local_baostock(symbol: str, start: str, end: str) -> pd.DataFrame:
 
 
 def _connection_lost(message: str) -> bool:
-    return any(token in message for token in ('网络接收错误', '未登录', "you don't login", 'socket closed by peer'))
+    lowered = message.lower()
+    return (
+        any(token in message for token in ('网络接收错误', '未登录', "you don't login", 'socket closed by peer'))
+        or any(token in lowered for token in ('broken pipe', 'connection reset', 'socket closed'))
+    )
+
+
+def _is_connection_exc(exc: BaseException) -> bool:
+    return isinstance(exc, ConnectionError) or _connection_lost(str(exc))
 
 
 def fetch_local_batch(symbols: list[str], start: str, end: str, *, sleeper=time.sleep) -> tuple[dict[str, pd.DataFrame], dict[str, str]]:
@@ -305,28 +315,36 @@ def fetch_local_batch(symbols: list[str], start: str, end: str, *, sleeper=time.
         login = bs.login()
         if login.error_code != '0':
             raise RuntimeError(login.error_msg)
-        reconnected = False
+        reconnects = 0
         try:
             for index, symbol in enumerate(symbols, 1):
                 try:
                     results[symbol] = query(symbol)
                 except Exception as exc:
-                    if not reconnected and _connection_lost(str(exc)):
-                        # The server dropped the session (idle close / kick);
-                        # one fresh login beats failing every remaining symbol.
-                        reconnected = True
+                    err: Exception | None = exc
+                    # One reconnect retry per symbol per drop, bounded by a
+                    # shared batch-wide reconnect budget. This avoids both the
+                    # single-reconnect starvation and a login storm on outage.
+                    if _is_connection_exc(err) and reconnects < LOCAL_MAX_RECONNECTS:
+                        reconnects += 1
                         with contextlib.suppress(Exception):
                             bs.logout()
-                        relogin = bs.login()
-                        if relogin.error_code == '0':
-                            try:
-                                results[symbol] = query(symbol)
-                            except Exception as retry_exc:
-                                errors[symbol] = f'{type(retry_exc).__name__}: {retry_exc}'
+                        try:
+                            relogin = bs.login()
+                        except Exception as login_exc:
+                            err = login_exc
                         else:
-                            errors[symbol] = f'{type(exc).__name__}: {exc}'
-                    else:
-                        errors[symbol] = f'{type(exc).__name__}: {exc}'
+                            if relogin.error_code != '0':
+                                err = RuntimeError(relogin.error_msg)
+                            else:
+                                try:
+                                    results[symbol] = query(symbol)
+                                    err = None
+                                except Exception as retry_exc:
+                                    err = retry_exc
+                    if err is not None:
+                        results.pop(symbol, None)
+                        errors[symbol] = f'{type(err).__name__}: {str(err)[:200]}'
                 if index < len(symbols):
                     sleeper(random.uniform(0.35, 0.60))
         finally:
@@ -359,6 +377,10 @@ def calc(df: pd.DataFrame) -> dict:
     return {'hlp': round(h, 4), 'hlp15': round(h15, 4), 'hlp60': round(h60, 4), 'hlp100': round(h100, 4), 'chip_signals': signals, 'source': str(df.attrs.get('source') or 'baostock-cyq')}
 
 
+def _non_empty_frames(frames: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
+    return {k: v for k, v in frames.items() if v is not None and not v.empty}
+
+
 def _baostock_fallback(codes: list[str], start: str, end: str, *, client=None,
                        local_batch_runner=run_local_batch_interruptible,
                        local_budget: float = LOCAL_BUDGET_SECONDS) -> tuple[dict[str, pd.DataFrame], dict[str, str]]:
@@ -366,19 +388,22 @@ def _baostock_fallback(codes: list[str], start: str, end: str, *, client=None,
     errors: dict[str, str] = {}
     try:
         local_frames, local_errors = local_batch_runner(codes, start, end, timeout=local_budget)
-        frames.update(local_frames)
-        errors.update(local_errors)
+        frames.update(_non_empty_frames(local_frames or {}))
+        errors.update(local_errors or {})
     except OverallBudgetTimeout:
         raise
     except Exception as exc:
         errors['local-baostock'] = f'{type(exc).__name__}: {exc}'
-    missing = [symbol for symbol in codes if frames.get(symbol, pd.DataFrame()).empty]
+    missing = [symbol for symbol in codes if symbol not in frames]
     if missing:
         gateway = client or CFBaoStockClient.from_env()
         for offset in range(0, len(missing), CF_BATCH_SIZE):
             batch = missing[offset:offset + CF_BATCH_SIZE]
             try:
-                frames.update(fetch_cf_batch(batch, start, end, client=gateway))
+                cf_frames = fetch_cf_batch(batch, start, end, client=gateway)
+                # Empty CF placeholder frames must not mask real upstream errors
+                # or inflate the local fallback's ready count.
+                frames.update(_non_empty_frames(cf_frames))
             except OverallBudgetTimeout:
                 raise
             except Exception as exc:
@@ -504,7 +529,9 @@ def _build_and_publish(path=DATA, history_loader=None, *, client=None,
             else:
                 frame = fallback_frames.get(symbol, pd.DataFrame())
                 if len(frame) < 100:
-                    raise RuntimeError(f'only {len(frame)} fallback bars')
+                    prior = errors.get(symbol, '')
+                    detail = f'; upstream={prior[:120]}' if prior else ''
+                    raise RuntimeError(f'only {len(frame)} fallback bars{detail}')
                 metrics = calc(frame)
             enrichments[symbol]['hlp_metrics'] = metrics
             computed += 1
@@ -522,7 +549,18 @@ def _build_and_publish(path=DATA, history_loader=None, *, client=None,
         'window_days': THS_LOOKBACK_DAYS, 'errors': errors, 'coverage': coverage,
     }
     if coverage['failed'] or computed != len(codes):
-        raise RuntimeError(f'hlp coverage incomplete at stage={stage}: {coverage}; errors={errors}')
+        code_errors = {k: v for k, v in errors.items() if k in codes}
+        non_code_items = sorted((k, v) for k, v in errors.items() if k not in codes)
+        buckets = Counter(v.split(';', 1)[0][:60] for v in code_errors.values())
+        sample_keys = sorted(code_errors)[:3]
+        sample = {k: code_errors[k][:120] for k in sample_keys}
+        source_summary = {k[:30]: str(v)[:120] for k, v in non_code_items[:2]}
+        raise RuntimeError(
+            f'hlp coverage incomplete at stage={stage}: {coverage}; '
+            f'failed_codes={len(code_errors)}; '
+            f'top_errors={dict(buckets.most_common(3))}; '
+            f'sample_errors={sample}; source_errors={source_summary}'
+        )
     stage = 'publish'
     _ACTIVE_STAGE = stage
     stage_started = clock()

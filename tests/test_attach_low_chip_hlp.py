@@ -640,3 +640,211 @@ def test_local_batch_relogins_once_after_connection_error(monkeypatch):
     assert calls['login'] == 2
     assert calls['queries'].count('sh.600000') == 2
     assert results['600000.SH'].attrs['source'] == 'local-baostock'
+
+
+def _fake_baostock_with_failures(monkeypatch, should_fail):
+    import sys
+    import types
+
+    class Result:
+        def __init__(self, rows, error_code='0', error_msg=''):
+            self._rows = rows
+            self._index = 0
+            self.error_code = error_code
+            self.error_msg = error_msg
+
+        def next(self):
+            return self._index < len(self._rows)
+
+        def get_row_data(self):
+            row = self._rows[self._index]
+            self._index += 1
+            return row
+
+    rows = [['2026-12-21', '11', '9', '10', '1.0', '1']] * 120
+    calls = {'login': 0, 'logout': 0, 'queries': []}
+    state = {'index': 0}
+
+    class FakeBs(types.SimpleNamespace):
+        @staticmethod
+        def set_API_key(_key):
+            pass
+
+        @staticmethod
+        def login():
+            calls['login'] += 1
+            return types.SimpleNamespace(error_code='0', error_msg='success')
+
+        @staticmethod
+        def logout():
+            calls['logout'] += 1
+
+        @staticmethod
+        def query_history_k_data_plus(code, fields, **kwargs):
+            calls['queries'].append(code)
+            idx = state['index']
+            state['index'] += 1
+            if should_fail(idx, code, len(calls['queries'])):
+                return Result([], error_code='10002007', error_msg='网络接收错误。')
+            return Result(rows)
+
+    monkeypatch.setitem(sys.modules, 'baostock', FakeBs)
+    return calls
+
+
+def test_local_batch_recovers_from_multiple_session_drops(monkeypatch):
+    # Drop the session on queries 0, 2 and 4; each symbol retries after a fresh login.
+    calls = _fake_baostock_with_failures(monkeypatch, lambda idx, *_: idx in {0, 2, 4})
+
+    sleeps = []
+    results, errors = module.fetch_local_batch(
+        ['600001.SH', '600002.SH', '600003.SH', '600004.SH'],
+        '2026-01-01', '2026-12-21', sleeper=sleeps.append,
+    )
+
+    assert errors == {}
+    assert len(sleeps) == 3  # rate-limit pacing runs after successful symbols too
+    assert set(results) == {'600001.SH', '600002.SH', '600003.SH', '600004.SH'}
+    assert calls['login'] == 4  # initial login + 3 reconnects
+
+
+def test_local_batch_reconnect_attempts_stay_bounded_on_outage(monkeypatch):
+    calls = _fake_baostock_with_failures(monkeypatch, lambda *_: True)
+
+    symbols = [f'600{i:03d}.SH' for i in range(30)]
+    results, errors = module.fetch_local_batch(
+        symbols, '2026-01-01', '2026-12-21', sleeper=lambda _s: None,
+    )
+
+    assert results == {}
+    assert len(errors) == len(symbols)
+    # Login storms are forbidden: total logins must stay well below symbol count.
+    assert calls['login'] <= 8
+
+
+def test_cf_fallback_omits_empty_frames_and_keeps_local_error():
+    code = '600500.SH'
+    other = '600501.SH'
+
+    def local_runner(symbols, start, end, timeout):
+        return ({}, {code: 'RuntimeError: 网络接收错误。', other: 'RuntimeError: 网络接收错误。'})
+
+    class EmptyCFClient:
+        def klines(self, symbols, start, end, *, fields):
+            return {symbol: [] for symbol in symbols}
+
+    frames, errors = module._baostock_fallback(
+        [code, other], '2026-01-01', '2026-12-24',
+        client=EmptyCFClient(), local_batch_runner=local_runner,
+    )
+
+    assert frames == {}
+    assert '网络接收错误' in errors[code]
+    assert '网络接收错误' in errors[other]
+
+
+def test_incomplete_fallback_error_keeps_root_cause_and_bounded_size(tmp_path, monkeypatch):
+    codes = [f'600{i:03d}.SH' for i in range(120)]
+    target = tmp_path / 'payload.json'
+    original = {
+        'data_as_of': '2026-12-24',
+        'intersection': codes,
+        'enrichments': {code: {} for code in codes},
+    }
+    target.write_text(json.dumps(original), encoding='utf-8')
+    original_bytes = target.read_bytes()
+
+    monkeypatch.setattr(
+        module, 'fetch_ths_chip_profit_series',
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError('THS down')),
+    )
+    monkeypatch.setattr(module.time, 'sleep', lambda _s: None)
+
+    def local_runner(symbols, start, end, timeout):
+        return ({}, {s: 'RuntimeError: 网络接收错误。' for s in symbols})
+
+    class EmptyCFClient:
+        def klines(self, symbols, start, end, *, fields):
+            return {symbol: [] for symbol in symbols}
+
+    monkeypatch.setattr(
+        module.CFBaoStockClient, 'from_env',
+        classmethod(lambda cls: EmptyCFClient()),
+        raising=False,
+    )
+
+    with pytest.raises(RuntimeError) as excinfo:
+        module._build_and_publish(
+            target, local_batch_runner=local_runner, total_budget=600,
+        )
+
+    msg = str(excinfo.value)
+    assert '网络接收错误' in msg
+    assert 'only 0 fallback bars' in msg
+    assert '120' in msg  # failed count visible
+    assert len(msg) < 1800
+    assert target.read_bytes() == original_bytes
+
+
+def test_local_batch_shared_reconnect_budget_across_symbols(monkeypatch):
+    seen = set()
+
+    def fail_first_query_of_each_symbol(_idx, code, _qcount):
+        first = code not in seen
+        seen.add(code)
+        return first
+
+    calls = _fake_baostock_with_failures(monkeypatch, fail_first_query_of_each_symbol)
+    symbols = [f'600{i:03d}.SH' for i in range(10)]
+
+    results, errors = module.fetch_local_batch(
+        symbols, '2026-01-01', '2026-12-21', sleeper=lambda _s: None,
+    )
+
+    # Only the first LOCAL_MAX_RECONNECTS symbols get a fresh-login retry;
+    # the remaining symbols record their error without burning extra logins.
+    assert len(results) == 5
+    assert len(errors) == 5
+    assert calls['login'] == 1 + module.LOCAL_MAX_RECONNECTS
+
+
+def test_failure_summary_bounded_with_long_batch_and_cf_errors(tmp_path, monkeypatch):
+    codes = ['600500.SH', '600501.SH']
+    target = tmp_path / 'payload.json'
+    original = {
+        'data_as_of': '2026-12-24',
+        'intersection': codes,
+        'enrichments': {code: {} for code in codes},
+    }
+    target.write_text(json.dumps(original), encoding='utf-8')
+    original_bytes = target.read_bytes()
+
+    monkeypatch.setattr(
+        module, 'fetch_ths_chip_profit_series',
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError('THS down')),
+    )
+    monkeypatch.setattr(module.time, 'sleep', lambda _s: None)
+
+    def exploding_local(*_args, **_kwargs):
+        raise RuntimeError('E' * 3000)
+
+    class ExplodingCFClient:
+        def klines(self, symbols, start, end, *, fields):
+            raise RuntimeError('C' * 2500)
+
+    monkeypatch.setattr(
+        module.CFBaoStockClient, 'from_env',
+        classmethod(lambda cls: ExplodingCFClient()),
+        raising=False,
+    )
+
+    with pytest.raises(RuntimeError) as excinfo:
+        module._build_and_publish(
+            target, local_batch_runner=exploding_local, total_budget=600,
+        )
+
+    msg = str(excinfo.value)
+    assert len(msg) < 1500
+    assert 'local-baostock' in msg
+    assert '2' in msg
+    assert target.read_bytes() == original_bytes
