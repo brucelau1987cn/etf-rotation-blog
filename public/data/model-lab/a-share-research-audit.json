@@ -2,13 +2,13 @@
   "schema_version": "research_audit_v1",
   "mode": "shadow_research_only",
   "production_rules_changed": false,
-  "generated_at": "2026-12-24T14:44:26.000023+08:00",
+  "generated_at": "2026-12-24T22:02:13.687616+08:00",
   "dataset": {
     "algorithm": "sha256",
-    "value": "c18cc4a49a083c04e3fb41f155602f61a48fa77cec53dda8f5a3f480e1527b29",
+    "value": "18d974df547b799bfa6715ba60f92dfc693efb5135fe1960e6f4216ba9406950",
     "record_count": 401,
     "pool_row_count": 98,
-    "as_of": "2026-12-23",
+    "as_of": "2026-12-24",
     "components": {
       "historical_direction_records": {
         "algorithm": "sha256",
@@ -38,9 +38,9 @@
       },
       "current_action_pool": {
         "algorithm": "sha256",
-        "value": "38f50a242998966aa0e78e84cc7ca8063069c2e02d7a10c6369d5ae8008120ab",
+        "value": "799ad14127edfbfe56a0dd3464e46df0459bc3584e05b10ba30643285da16418",
         "row_count": 98,
-        "as_of": "2026-12-23",
+        "as_of": "2026-12-24",
         "canonical_scope": "complete_action_pool_rows",
         "volatile_fields_excluded": [
           "generated_at",
@@ -182,7 +182,7 @@
   },
   "execution_audit": {
     "row_count": 98,
-    "latest_trade_date": "2026-12-23",
+    "latest_trade_date": "2026-12-24",
     "blockers": {
       "invalid_levels": {
         "status": "known",
@@ -201,12 +201,12 @@
       },
       "ordering_violation": {
         "status": "known",
-        "count": 16,
+        "count": 22,
         "scope": "current_pool"
       },
       "model_not_applicable_for_trade_state": {
         "status": "known",
-        "count": 16,
+        "count": 22,
         "scope": "non_execution_rows"
       },
       "stale_rows": {
@@ -233,20 +233,20 @@
       }
     },
     "gate_failure_counts": {
-      "dual_momentum": 81,
-      "ma20_above_ma60": 76,
-      "ma_rising": 18,
-      "momentum": 81,
-      "price_above_ma": 62,
-      "short_ok": 13
+      "dual_momentum": 77,
+      "ma20_above_ma60": 73,
+      "ma_rising": 14,
+      "momentum": 77,
+      "price_above_ma": 63,
+      "short_ok": 15
     },
     "gate_unknown_counts": {},
     "risk_flag_counts": {
-      "跌破20日线": 62
+      "跌破20日线": 63
     },
     "trade_state_counts": {
-      "观察": 26,
-      "退出": 72
+      "观察": 22,
+      "退出": 76
     },
     "policy": "unknown保持unknown；只有当前静态池可核验字段计入已知数量。"
   },
