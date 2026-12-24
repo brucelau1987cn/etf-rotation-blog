@@ -10,38 +10,6 @@ def test_rolling_subnav_has_insights_after_four_markets():
     assert [text.index(x) for x in labels] == sorted(text.index(x) for x in labels)
     assert "'/rolling/insights/'" in text
 
-def test_latest_daily_report_contract_and_archive():
-    data=(ROOT/'src/data/rolling-daily-insights.ts').read_text(encoding='utf-8')
-    report=json.JSONDecoder().raw_decode(data.split("'2026-12-23': ",1)[1])[0]
-    expected=json.loads('{"symbols": ["600021", "000021", "301511", "688825", "300077", "002185", "SI=F", "06809", "TSLA"], "counts": {"confirmed": 0, "reclaimed": 0, "mixed": 0, "watch": 9}, "events": 19, "names": ["上海电力", "深科技", "德福科技", "长鑫科技", "国民技术", "华天科技", "白银现货", "澜起科技", "特斯拉"], "statuses": {"600021": "watch", "000021": "watch", "301511": "watch", "688825": "watch", "300077": "watch", "002185": "watch", "SI=F": "watch", "06809": "watch", "TSLA": "watch"}, "prices": {"600021": [10.5, 10.53, 10.49, 10.41], "000021": [23.81], "301511": [48.1, 48.09], "688825": [37.17, 37.04], "300077": [17.5], "002185": [13, 12.95], "SI=F": [41.1775, 41.0762], "06809": [], "TSLA": [386.38]}}')
-    assert report['tradeDate']=='2026-12-23' and report['title']=='12月23日滚动信号收盘复盘'
-    assert {s['symbol'] for s in report['signals']}==set(expected['symbols'])
-    assert {k:sum(s['validation']==k for s in report['signals']) for k in expected['counts']}==expected['counts']
-    block=json.dumps(report,ensure_ascii=False)
-    assert block.count('event_id=')==expected['events']
-    for name in expected['names']:
-        assert name in block
-    for word in ('sina-m1','RSI6','UNAVAILABLE','INSUFFICIENT','105m','webhook'):
-        assert word in block
-    assert {s['direction'] for s in report['signals']}=={'SELL','MIXED'}
-    for sig in report['signals']:
-        assert sig['validation']==expected['statuses'][sig['symbol']]
-        for price in expected['prices'][sig['symbol']]:
-            assert str(price) in sig['signalPrices']
-    assert "rollingDailyReports['2026-12-23']" in (ROOT/'src/pages/rolling/insights.astro').read_text()
-    cat=re.search(r'rollingDailyArticleCatalog = \[(.+?)\];',data,re.S).group(1)
-    dates=re.findall(r"tradeDate: '([0-9-]+)'",cat)
-    assert dates==sorted(set(dates),reverse=True)
-    assert "tradeDate: '2026-12-23', href: '/rolling/insights/'" in cat
-    assert "tradeDate: '2026-12-16', href: '/rolling/insights/2026-12-16/'" in cat
-    archive=ROOT/'src/pages/rolling/insights/2026-12-16.astro'
-    assert archive.is_file() and "rollingDailyReports['2026-12-16']" in archive.read_text()
-    rows=[l.split() for l in (ROOT/'public/_redirects').read_text().splitlines() if l.startswith('/rolling/insights/')]
-    old='/rolling/insights/2026-12-16'
-    assert [r for r in rows if r[0] in (old,old+'/')]==[[old,old+'/','301']]
-    for alias in ('/rolling/insights/2026-12-23','/rolling/insights/2026-12-23/'):
-        assert [r for r in rows if r[0]==alias]==[[alias,'/rolling/insights/','302']]
-
 
 def test_previous_2026_12_15_report_preserved():
     data=(ROOT/'src/data/rolling-daily-insights.ts').read_text(encoding='utf-8')
@@ -138,9 +106,9 @@ def test_insights_2026_09_23():
     assert '9月28日滚动信号收盘复盘' in data, 'title missing'
     assert data.index("'2026-09-28':") < data.index("'2026-09-24':"), 'today must come before prev'
     page = (ROOT / 'src/pages/rolling/insights.astro').read_text(encoding='utf-8')
-    assert "rollingDailyReports['2026-12-23']" in page, 'insights.astro not pointing to latest'
+    assert "rollingDailyReports['2026-12-24']" in page, 'insights.astro not pointing to latest'
     cat = re.search(r"rollingDailyArticleCatalog = \[(.+?)\];", data, re.S).group(1)
-    assert "tradeDate: '2026-12-23'" in cat and "/rolling/insights/'" in cat.split("tradeDate: '2026-12-23'")[1].split('},')[0], 'catalog latest must be today'
+    assert "tradeDate: '2026-12-24'" in cat and "/rolling/insights/'" in cat.split("tradeDate: '2026-12-24'")[1].split('},')[0], 'catalog latest must be today'
     assert (ROOT / 'src/pages/rolling/insights/2026-09-24.astro').exists(), 'archive static page missing'
     assert (ROOT / 'src/pages/rolling/insights/2026-09-22.astro').exists(), 'prev static page missing'
     redirects = (ROOT / 'public/_redirects').read_text(encoding='utf-8')
@@ -164,7 +132,7 @@ def test_insights_2026_09_28():
     redirects = (ROOT / 'public/_redirects').read_text(encoding='utf-8')
     assert '/rolling/insights/2026-09-24 /rolling/insights/2026-09-24/ 301' in redirects
     page = (ROOT / 'src/pages/rolling/insights.astro').read_text(encoding='utf-8')
-    assert "rollingDailyReports['2026-12-23']" in page
+    assert "rollingDailyReports['2026-12-24']" in page
 
 
 def test_insights_2026_09_29():
@@ -178,7 +146,7 @@ def test_insights_2026_09_29():
     redirects = (ROOT / 'public/_redirects').read_text(encoding='utf-8')
     assert '/rolling/insights/2026-09-29 /rolling/insights/2026-09-29/ 301' in redirects
     page = (ROOT / 'src/pages/rolling/insights.astro').read_text(encoding='utf-8')
-    assert "rollingDailyReports['2026-12-23']" in page
+    assert "rollingDailyReports['2026-12-24']" in page
 
 
 def test_insights_2026_09_30():
@@ -192,10 +160,10 @@ def test_insights_2026_09_30():
     redirects = (ROOT / 'public/_redirects').read_text(encoding='utf-8')
     assert '/rolling/insights/2026-09-29 /rolling/insights/2026-09-29/ 301' in redirects
     page = (ROOT / 'src/pages/rolling/insights.astro').read_text(encoding='utf-8')
-    assert "rollingDailyReports['2026-12-23']" in page
+    assert "rollingDailyReports['2026-12-24']" in page
     import re as _re
     cat = _re.search(r"rollingDailyArticleCatalog = \[(.+?)\];", data, _re.S).group(1)
-    assert "tradeDate: '2026-12-23'" in cat, 'catalog latest must be today'
+    assert "tradeDate: '2026-12-24'" in cat, 'catalog latest must be today'
 
 
 def test_insights_2026_10_08():
@@ -209,14 +177,14 @@ def test_insights_2026_10_08():
     redirects = (ROOT / 'public/_redirects').read_text(encoding='utf-8')
     assert '/rolling/insights/2026-09-30 /rolling/insights/2026-09-30/ 301' in redirects
     page = (ROOT / 'src/pages/rolling/insights.astro').read_text(encoding='utf-8')
-    assert "rollingDailyReports['2026-12-23']" in page
+    assert "rollingDailyReports['2026-12-24']" in page
 
 def test_insights_2026_10_14():
     import json, re
     data = (ROOT / "src/data/rolling-daily-insights.ts").read_text(encoding="utf-8")
     page = (ROOT / "src/pages/rolling/insights.astro").read_text(encoding="utf-8")
     redirects = (ROOT / "public/_redirects").read_text(encoding="utf-8")
-    assert "rollingDailyReports['2026-12-23']" in page, 'insights.astro latest must be 2026-10-15'
+    assert "rollingDailyReports['2026-12-24']" in page, 'insights.astro latest must be 2026-10-15'
     assert "'2026-10-14':" in data, 'archive 2026-10-14 key missing'
     assert "10月14日滚动信号收盘复盘" in data, 'title missing'
     block = data.split("'2026-10-14': ", 1)[1].split(",\n  '2026-10-13':", 1)[0]
@@ -232,7 +200,7 @@ def test_insights_2026_10_14():
     assert (ROOT / 'src/pages/rolling/insights/2026-10-13.astro').exists(), 'archive 2026-10-13 page missing'
     assert (ROOT / 'src/pages/rolling/insights/2026-10-12.astro').exists(), 'archive 2026-10-12 page missing'
     cat = re.search(r"rollingDailyArticleCatalog = \[(.+?)\];", data, re.S).group(1)
-    assert "tradeDate: '2026-12-23'" in cat and "/rolling/insights/'" in cat.split("tradeDate: '2026-12-23'")[1].split('},')[0], 'catalog latest must be 2026-10-15'
+    assert "tradeDate: '2026-12-24'" in cat and "/rolling/insights/'" in cat.split("tradeDate: '2026-12-24'")[1].split('},')[0], 'catalog latest must be 2026-10-15'
     assert "tradeDate: '2026-10-13'" in cat and "/rolling/insights/2026-10-13/'" in cat.split("tradeDate: '2026-10-13'")[1].split('},')[0], 'catalog must list 2026-10-13 archive'
     assert '/rolling/insights/2026-10-13 /rolling/insights/2026-10-13/ 301' in redirects, '2026-10-13 redirect missing'
     assert '/rolling/insights/2026-10-13/ /rolling/insights/ 301' not in redirects, 'archive must not redirect to root'
@@ -255,9 +223,9 @@ def test_latest_2026_10_15_report_contract():
     assert 'UNAVAILABLE' in block
     assert 'INSUFFICIENT' in block
     page = (ROOT / 'src/pages/rolling/insights.astro').read_text(encoding='utf-8')
-    assert "rollingDailyReports['2026-12-23']" in page
+    assert "rollingDailyReports['2026-12-24']" in page
     cat = re.search(r"rollingDailyArticleCatalog = \[(.+?)\];", data, re.S).group(1)
-    assert "tradeDate: '2026-12-23'" in cat and "/rolling/insights/'" in cat.split("tradeDate: '2026-12-23'")[1].split('},')[0]
+    assert "tradeDate: '2026-12-24'" in cat and "/rolling/insights/'" in cat.split("tradeDate: '2026-12-24'")[1].split('},')[0]
     assert (ROOT / 'src/pages/rolling/insights/2026-10-14.astro').exists()
     redirects = (ROOT / 'public/_redirects').read_text(encoding='utf-8')
     assert '/rolling/insights/2026-10-15 /rolling/insights/2026-10-15/ 301' in redirects
@@ -268,7 +236,7 @@ def test_latest_2026_10_16_report_contract():
     data = (ROOT / 'src/data/rolling-daily-insights.ts').read_text(encoding='utf-8')
     page = (ROOT / 'src/pages/rolling/insights.astro').read_text(encoding='utf-8')
     redirects = (ROOT / 'public/_redirects').read_text(encoding='utf-8')
-    assert "rollingDailyReports['2026-12-23']" in page, 'insights.astro latest must be 2026-10-16'
+    assert "rollingDailyReports['2026-12-24']" in page, 'insights.astro latest must be 2026-10-16'
     block = data.split("'2026-10-16': ", 1)[1].split(",\n  '2026-10-15':", 1)[0]
     report = json.loads(block)
     assert report['title'] == '10月16日滚动信号收盘复盘'
@@ -286,7 +254,7 @@ def test_latest_2026_10_16_report_contract():
     assert data.index("'2026-10-16':") < data.index("'2026-10-15':")
     assert (ROOT / 'src/pages/rolling/insights/2026-10-15.astro').exists(), 'archive 2026-10-15 page missing'
     cat = re.search(r"rollingDailyArticleCatalog = \[(.+?)\];", data, re.S).group(1)
-    assert f"tradeDate: '2026-12-23'" in cat and "/rolling/insights/'" in cat.split(f"tradeDate: '2026-12-23'")[1].split('},')[0]
+    assert f"tradeDate: '2026-12-24'" in cat and "/rolling/insights/'" in cat.split(f"tradeDate: '2026-12-24'")[1].split('},')[0]
     assert '/rolling/insights/2026-10-16 /rolling/insights/2026-10-16/ 301' in redirects
     assert '/rolling/insights/2026-10-16/ /rolling/insights/ 301' not in redirects
 
@@ -306,7 +274,7 @@ def test_latest_2026_10_19_report_contract():
     data = (ROOT / 'src/data/rolling-daily-insights.ts').read_text(encoding='utf-8')
     page = (ROOT / 'src/pages/rolling/insights.astro').read_text(encoding='utf-8')
     redirects = (ROOT / 'public/_redirects').read_text(encoding='utf-8')
-    assert "rollingDailyReports['2026-12-23']" in page, 'insights.astro latest must be 2026-10-19'
+    assert "rollingDailyReports['2026-12-24']" in page, 'insights.astro latest must be 2026-10-19'
     block = data.split("'2026-10-19': ", 1)[1].split(",\n  '2026-10-16':", 1)[0]
     report = json.loads(block)
     assert report['title'] == '10月19日滚动信号收盘复盘'
@@ -321,7 +289,7 @@ def test_latest_2026_10_19_report_contract():
     assert data.index("'2026-10-19':") < data.index("'2026-10-16':")
     assert (ROOT / 'src/pages/rolling/insights/2026-10-16.astro').exists(), 'archive 2026-10-16 page missing'
     cat = re.search(r"rollingDailyArticleCatalog = \[(.+?)\];", data, re.S).group(1)
-    assert "tradeDate: '2026-12-23'" in cat and "/rolling/insights/'" in cat.split("tradeDate: '2026-12-23'")[1].split('},')[0]
+    assert "tradeDate: '2026-12-24'" in cat and "/rolling/insights/'" in cat.split("tradeDate: '2026-12-24'")[1].split('},')[0]
     assert "tradeDate: '2026-10-16'" in cat and "/rolling/insights/2026-10-16/'" in cat.split("tradeDate: '2026-10-16'")[1].split('},')[0]
     assert '/rolling/insights/2026-10-16 /rolling/insights/2026-10-16/ 301' in redirects
     assert '/rolling/insights/2026-10-16/ /rolling/insights/ 301' not in redirects
@@ -339,10 +307,10 @@ def test_insights_2026_10_20():
     redirects = (ROOT / 'public/_redirects').read_text(encoding='utf-8')
     assert '/rolling/insights/2026-10-19 /rolling/insights/2026-10-19/ 301' in redirects
     page = (ROOT / 'src/pages/rolling/insights.astro').read_text(encoding='utf-8')
-    assert "rollingDailyReports['2026-12-23']" in page, 'insights.astro latest must be 2026-10-20'
+    assert "rollingDailyReports['2026-12-24']" in page, 'insights.astro latest must be 2026-10-20'
     cat = re.search(r"rollingDailyArticleCatalog = \[(.+?)\];", data, re.S).group(1)
     first = cat.strip().splitlines()[0]
-    assert "tradeDate: '2026-12-23'" in first and "href: '/rolling/insights/'" in first
+    assert "tradeDate: '2026-12-24'" in first and "href: '/rolling/insights/'" in first
     assert "/rolling/insights/2026-10-19/" in cat
     block = data.split("'2026-10-20': ", 1)[1].split("\n  '2026-10-19':", 1)[0]
     report = json.loads(block[:block.rstrip().rfind('}') + 1].rstrip().rstrip(','))
@@ -369,13 +337,13 @@ def test_insights_2026_10_21():
         assert nid in block, nid
     for word in ('UNAVAILABLE', 'INSUFFICIENT'):
         assert word in block, word
-    assert "rollingDailyReports['2026-12-23']" in page, 'insights.astro latest must be 2026-10-21'
+    assert "rollingDailyReports['2026-12-24']" in page, 'insights.astro latest must be 2026-10-21'
     assert (ROOT / 'src/pages/rolling/insights/2026-10-20.astro').exists(), 'archive 2026-10-20 page missing'
     assert '/rolling/insights/2026-10-20 /rolling/insights/2026-10-20/ 301' in redirects
     assert '/rolling/insights/2026-10-20/ /rolling/insights/ 301' not in redirects
     cat = re.search(r"rollingDailyArticleCatalog = \[(.+?)\];", data, re.S).group(1)
     first = cat.strip().splitlines()[0]
-    assert "tradeDate: '2026-12-23'" in first and "href: '/rolling/insights/'" in first
+    assert "tradeDate: '2026-12-24'" in first and "href: '/rolling/insights/'" in first
     assert "/rolling/insights/2026-10-20/" in cat
 
 
@@ -405,7 +373,7 @@ def test_latest_report_2026_10_26_contract():
     data = (ROOT / "src/data/rolling-daily-insights.ts").read_text(encoding="utf-8")
     page = (ROOT / "src/pages/rolling/insights.astro").read_text(encoding="utf-8")
     redirects = (ROOT / "public/_redirects").read_text(encoding="utf-8")
-    assert "rollingDailyReports['2026-12-23']" in page, 'insights.astro latest must be 2026-10-26'
+    assert "rollingDailyReports['2026-12-24']" in page, 'insights.astro latest must be 2026-10-26'
     block = data.split("'2026-10-26': ", 1)[1].split(",\n  '2026-10-23':", 1)[0]
     report = json.loads(block)
     assert report["tradeDate"] == "2026-10-26"
@@ -424,7 +392,7 @@ def test_latest_report_2026_10_26_contract():
     assert "/rolling/insights/2026-10-23/ /rolling/insights/ 301" not in redirects
     cat = re.search(r"rollingDailyArticleCatalog = \[(.+?)\];", data, re.S).group(1)
     first = cat.strip().splitlines()[0]
-    assert "tradeDate: '2026-12-23'" in first and "href: '/rolling/insights/'" in first
+    assert "tradeDate: '2026-12-24'" in first and "href: '/rolling/insights/'" in first
     assert "/rolling/insights/2026-10-23/" in cat
 
 def test_insights_2026_10_28():
@@ -440,13 +408,13 @@ def test_insights_2026_10_28():
     assert 'SI=F' in block, 'key symbol missing'
     assert '多方贴价确认' in block and '空方确认' in block
     assert '10月28日滚动信号收盘复盘' in data, 'title missing'
-    assert "rollingDailyReports['2026-12-23']" in page, 'insights.astro latest must be today'
+    assert "rollingDailyReports['2026-12-24']" in page, 'insights.astro latest must be today'
     assert (ROOT / 'src/pages/rolling/insights/2026-10-27.astro').exists(), 'archive static page missing'
     assert '/rolling/insights/2026-10-27 /rolling/insights/2026-10-27/ 301' in redirects
     assert '/rolling/insights/2026-10-27/ /rolling/insights/ 301' not in redirects
     cat = re.search(r"rollingDailyArticleCatalog = \[(.+?)\];", data, re.S).group(1)
     first = cat.strip().splitlines()[0]
-    assert "tradeDate: '2026-12-23'" in first and "href: '/rolling/insights/'" in first
+    assert "tradeDate: '2026-12-24'" in first and "href: '/rolling/insights/'" in first
     assert "/rolling/insights/2026-10-27/" in cat
 
 
@@ -481,13 +449,13 @@ def test_insights_2026_10_29():
     assert '空方贴价确认' in seg and '空方收复' in seg
     for word in ('UNAVAILABLE', 'INSUFFICIENT'):
         assert word in seg, word
-    assert "rollingDailyReports['2026-12-23']" in page, 'insights.astro latest must be today'
+    assert "rollingDailyReports['2026-12-24']" in page, 'insights.astro latest must be today'
     assert (ROOT / 'src/pages/rolling/insights/2026-10-28.astro').exists(), 'archive 2026-10-28 page missing'
     assert '/rolling/insights/2026-10-28 /rolling/insights/2026-10-28/ 301' in redirects
     assert '/rolling/insights/2026-10-28/ /rolling/insights/ 301' not in redirects
     cat = _re.search(r"rollingDailyArticleCatalog = \[(.+?)\];", data, _re.S).group(1)
     first = cat.strip().splitlines()[0]
-    assert "tradeDate: '2026-12-23'" in first and "href: '/rolling/insights/'" in first
+    assert "tradeDate: '2026-12-24'" in first and "href: '/rolling/insights/'" in first
     assert "/rolling/insights/2026-10-28/" in cat
 
 
@@ -512,7 +480,7 @@ def test_insights_2026_10_30_inventory_and_price_honesty():
     assert '/rolling/insights/2026-10-29 /rolling/insights/2026-10-29/ 301' in redirects
     assert '/rolling/insights/2026-10-29/ /rolling/insights/ 301' not in redirects
     catalog = re.search(r'rollingDailyArticleCatalog = \[(.+?)\];',data,re.S).group(1)
-    assert "tradeDate: '2026-12-23'" in catalog.strip().splitlines()[0]
+    assert "tradeDate: '2026-12-24'" in catalog.strip().splitlines()[0]
 
 
 def test_insights_2026_11_02():
@@ -537,14 +505,14 @@ def test_insights_2026_11_02():
     for word in ('UNAVAILABLE', 'INSUFFICIENT'):
         assert word in block, word
     assert 'SI=F' in report['discipline']
-    assert "rollingDailyReports['2026-12-23']" in page, 'insights.astro latest must be 2026-11-02'
+    assert "rollingDailyReports['2026-12-24']" in page, 'insights.astro latest must be 2026-11-02'
     assert '11月2日滚动信号收盘复盘' in page or report['title'] in data
     assert (ROOT / 'src/pages/rolling/insights/2026-10-30.astro').exists(), 'archive 2026-10-30 page missing'
     assert '/rolling/insights/2026-10-30 /rolling/insights/2026-10-30/ 301' in redirects
     assert '/rolling/insights/2026-10-30/ /rolling/insights/ 301' not in redirects
     cat = re.search(r'rollingDailyArticleCatalog = \[(.+?)\];', data, re.S).group(1)
     first = cat.strip().splitlines()[0]
-    assert "tradeDate: '2026-12-23'" in first and "href: '/rolling/insights/'" in first
+    assert "tradeDate: '2026-12-24'" in first and "href: '/rolling/insights/'" in first
     assert "tradeDate: '2026-10-30'" in cat and '/rolling/insights/2026-10-30/' in cat
 
 
@@ -566,13 +534,13 @@ def test_insights_2026_11_27():
         assert name in block, name
     assert block.count('event_id=') >= 5
     assert 'UNAVAILABLE' in block and 'INSUFFICIENT' in block
-    assert "rollingDailyReports['2026-12-23']" in page
+    assert "rollingDailyReports['2026-12-24']" in page
     assert (ROOT / 'src/pages/rolling/insights/2026-11-26.astro').is_file()
     assert '/rolling/insights/2026-11-26 /rolling/insights/2026-11-26/ 301' in redirects
     assert '/rolling/insights/2026-11-26/ /rolling/insights/ 301' not in redirects
     cat = re.search(r'rollingDailyArticleCatalog = \[(.+?)\];', data, re.S).group(1)
     first = cat.strip().splitlines()[0]
-    assert "tradeDate: '2026-12-23'" in first and "href: '/rolling/insights/'" in first
+    assert "tradeDate: '2026-12-24'" in first and "href: '/rolling/insights/'" in first
     assert "/rolling/insights/2026-11-26/" in cat
 
 
@@ -655,7 +623,7 @@ def test_restored_component_markers_and_plan_range_format_from_previous_contract
     for marker in ('今日操作结论', '什么时候买', '什么时候卖', '今日信号表', '逐标的计划', '执行纪律'):
         assert marker in component
     data = (ROOT / 'src/data/rolling-daily-insights.ts').read_text(encoding='utf-8')
-    report = json.JSONDecoder().raw_decode(data.split("'2026-12-23': ", 1)[1])[0]
+    report = json.JSONDecoder().raw_decode(data.split("'2026-12-24': ", 1)[1])[0]
     for sig in report['signals']:
         for field in ('buyPlan', 'sellPlan'):
             assert not re.search(r'(?<![\d.])(\d+(?:\.\d+)?)–\1(?![\d.])', sig[field]), (sig['symbol'], field)
@@ -679,3 +647,67 @@ def test_previous_2026_12_16_report_preserved():
         assert sig['validation']==expected['statuses'][sig['symbol']]
         for price in expected['prices'][sig['symbol']]:
             assert str(price) in sig['signalPrices']
+
+
+def test_latest_daily_report_contract_and_archive():
+    data=(ROOT/'src/data/rolling-daily-insights.ts').read_text(encoding='utf-8')
+    report=json.JSONDecoder().raw_decode(data.split("'2026-12-24': ",1)[1])[0]
+    expected=json.loads('{"symbols": ["688825", "01378", "06809"], "counts": {"confirmed": 0, "reclaimed": 0, "mixed": 0, "watch": 3}, "events": 4, "names": ["长鑫科技", "中国宏桥", "澜起科技"], "statuses": {"688825": "watch", "01378": "watch", "06809": "watch"}, "prices": {"688825": [37.17], "01378": [23.48, 23.1], "06809": [261.2]}}')
+    assert report['tradeDate']=='2026-12-24' and report['title']=='12月24日滚动信号收盘复盘'
+    assert {s['symbol'] for s in report['signals']}==set(expected['symbols'])
+    assert {k:sum(s['validation']==k for s in report['signals']) for k in expected['counts']}==expected['counts']
+    block=json.dumps(report,ensure_ascii=False)
+    assert block.count('event_id=')==expected['events']
+    for name in expected['names']:
+        assert name in block
+    for word in ('sina-m1','RSI6','UNAVAILABLE','INSUFFICIENT','105m','webhook'):
+        assert word in block
+    assert {s['direction'] for s in report['signals']}=={'SELL','BUY'}
+    for sig in report['signals']:
+        assert sig['validation']==expected['statuses'][sig['symbol']]
+        for price in expected['prices'][sig['symbol']]:
+            assert str(price) in sig['signalPrices']
+    assert "rollingDailyReports['2026-12-24']" in (ROOT/'src/pages/rolling/insights.astro').read_text()
+    cat=re.search(r'rollingDailyArticleCatalog = \[(.+?)\];',data,re.S).group(1)
+    dates=re.findall(r"tradeDate: '([0-9-]+)'",cat)
+    assert dates==sorted(set(dates),reverse=True)
+    assert "tradeDate: '2026-12-24', href: '/rolling/insights/'" in cat
+    assert "tradeDate: '2026-12-23', href: '/rolling/insights/2026-12-23/'" in cat
+    archive=ROOT/'src/pages/rolling/insights/2026-12-23.astro'
+    assert archive.is_file() and "rollingDailyReports['2026-12-23']" in archive.read_text()
+    rows=[l.split() for l in (ROOT/'public/_redirects').read_text().splitlines() if l.startswith('/rolling/insights/')]
+    old='/rolling/insights/2026-12-23'
+    assert [r for r in rows if r[0] in (old,old+'/')]==[[old,old+'/','301']]
+    for alias in ('/rolling/insights/2026-12-24','/rolling/insights/2026-12-24/'):
+        assert [r for r in rows if r[0]==alias]==[[alias,'/rolling/insights/','302']]
+
+
+
+def test_previous_2026_12_23_report_preserved():
+    data=(ROOT/'src/data/rolling-daily-insights.ts').read_text(encoding='utf-8')
+    report=json.JSONDecoder().raw_decode(data.split("'2026-12-23': ",1)[1])[0]
+    expected=json.loads('{"symbols": ["600021", "000021", "301511", "688825", "300077", "002185", "SI=F", "06809", "TSLA"], "counts": {"confirmed": 0, "reclaimed": 0, "mixed": 0, "watch": 9}, "events": 19, "names": ["上海电力", "深科技", "德福科技", "长鑫科技", "国民技术", "华天科技", "白银现货", "澜起科技", "特斯拉"], "statuses": {"600021": "watch", "000021": "watch", "301511": "watch", "688825": "watch", "300077": "watch", "002185": "watch", "SI=F": "watch", "06809": "watch", "TSLA": "watch"}, "prices": {"600021": [10.5, 10.53, 10.49, 10.41], "000021": [23.81], "301511": [48.1, 48.09], "688825": [37.17, 37.04], "300077": [17.5], "002185": [13, 12.95], "SI=F": [41.1775, 41.0762], "06809": [], "TSLA": [386.38]}}')
+    assert report['tradeDate']=='2026-12-23' and report['title']=='12月23日滚动信号收盘复盘'
+    assert {s['symbol'] for s in report['signals']}==set(expected['symbols'])
+    assert {k:sum(s['validation']==k for s in report['signals']) for k in expected['counts']}==expected['counts']
+    block=json.dumps(report,ensure_ascii=False)
+    assert block.count('event_id=')==expected['events']
+    for name in expected['names']:
+        assert name in block
+    for word in ('sina-m1','RSI6','UNAVAILABLE','INSUFFICIENT','105m','webhook'):
+        assert word in block
+    assert {s['direction'] for s in report['signals']}=={'SELL','MIXED'}
+    for sig in report['signals']:
+        assert sig['validation']==expected['statuses'][sig['symbol']]
+        for price in expected['prices'][sig['symbol']]:
+            assert str(price) in sig['signalPrices']
+
+
+def test_archive_2026_12_16_guards_preserved():
+    data=(ROOT/'src/data/rolling-daily-insights.ts').read_text(encoding='utf-8')
+    assert "tradeDate: '2026-12-16', href: '/rolling/insights/2026-12-16/'" in data
+    page=ROOT/'src/pages/rolling/insights/2026-12-16.astro'
+    assert page.is_file() and "rollingDailyReports['2026-12-16']" in page.read_text()
+    rows=[l.split() for l in (ROOT/'public/_redirects').read_text().splitlines() if l.startswith('/rolling/insights/')]
+    old='/rolling/insights/2026-12-16'
+    assert [r for r in rows if r[0] in (old,old+'/')]==[[old,old+'/','301']]
