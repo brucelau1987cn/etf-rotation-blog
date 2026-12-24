@@ -376,3 +376,71 @@ def test_market_prefix_rules():
     assert client_mod._market_prefix("601868") == "SH"
     assert client_mod._market_prefix("000001") == "SZ"
     assert client_mod._market_prefix("300750") == "SZ"
+
+
+# ============ Tencent bridge proxy routing ============
+
+def test_tencent_proxy_opener_only_routes_tencent_hosts(monkeypatch):
+    """Tencent hosts go through the bridge when configured; Eastmoney stays direct."""
+    monkeypatch.delenv("EM_TENCENT_PROXY", raising=False)
+    monkeypatch.delenv("LOW_CHIP_TRACKING_TENCENT_PROXY", raising=False)
+    assert client_mod._tencent_proxy_opener("https://web.ifzq.gtimg.cn/appstock") is None
+
+    monkeypatch.setenv("EM_TENCENT_PROXY", "http://127.0.0.1:8899")
+    assert client_mod._tencent_proxy_opener("https://web.ifzq.gtimg.cn/appstock") is not None
+    assert client_mod._tencent_proxy_opener("https://qt.gtimg.cn/q=sh600500") is not None
+    assert client_mod._tencent_proxy_opener("https://push2his.eastmoney.com/api") is None
+
+
+def test_daily_closes_with_bridge_proxy_tries_tencent_before_ths(monkeypatch):
+    """With the bridge proxy configured, Tencent answers in ~0.3s while THS
+    intermittently 403s and burns tens of seconds per stock in backoff."""
+    monkeypatch.setenv("EM_TENCENT_PROXY", "http://127.0.0.1:8899")
+
+    def ths(code, count, errors):
+        raise AssertionError("THS must be skipped when the bridge proxy answers Tencent")
+
+    def tencent(url, referer=None):
+        assert url.startswith("https://web.ifzq.gtimg.cn/")
+        return {"data": {"sh600519": {"qfqday": [["2026-10-21", "0", "1309.69"]]}}}
+
+    client = _client(monkeypatch, ths, tencent)
+    assert client.daily_closes("600519.SH", count=120) == [1309.69]
+
+
+def test_tencent_proxy_rejects_spoofed_suffix_and_bad_value(monkeypatch):
+    monkeypatch.setenv("EM_TENCENT_PROXY", "http://127.0.0.1:8899")
+    assert client_mod._tencent_proxy_opener("https://evilgtimg.cn/appstock") is None
+    monkeypatch.setenv("EM_TENCENT_PROXY", "127.0.0.1:8899")
+    with pytest.raises(ValueError):
+        client_mod._tencent_proxy_url()
+
+
+def test_tracking_proxy_env_is_honoured_as_fallback(monkeypatch):
+    monkeypatch.delenv("EM_TENCENT_PROXY", raising=False)
+    monkeypatch.setenv("LOW_CHIP_TRACKING_TENCENT_PROXY", "http://127.0.0.1:8899")
+    assert client_mod._tencent_proxy_url() == "http://127.0.0.1:8899"
+    assert client_mod._tencent_proxy_opener("https://web.ifzq.gtimg.cn/x") is not None
+
+
+def test_daily_closes_with_proxy_falls_back_to_ths_and_keeps_both_errors(monkeypatch):
+    """Bridge configured but Tencent unreachable: THS still answers, and a total
+    failure must report the Tencent host reasons alongside the THS reason."""
+    monkeypatch.setenv("EM_TENCENT_PROXY", "http://127.0.0.1:8899")
+
+    def tencent(url, referer=None):
+        raise client_mod.EastmoneyError("HTTP 501")
+
+    client = _client(monkeypatch, lambda code, count, errors: [10.0, 11.0], tencent)
+    assert client.daily_closes("600519.SH", count=120) == [10.0, 11.0]
+
+    def ths(code, count, errors):
+        errors.append("ths: no rows")
+        return []
+
+    client = _client(monkeypatch, ths, tencent)
+    with pytest.raises(client_mod.EastmoneyError) as excinfo:
+        client.daily_closes("600519.SH", count=120)
+    message = str(excinfo.value)
+    assert "ths: no rows" in message
+    assert "web.ifzq.gtimg.cn" in message and "501" in message

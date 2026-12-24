@@ -751,6 +751,7 @@ def test_quarantine_restores_prior_files_when_git_lookup_fails(tmp_path, monkeyp
 def mocked_release(tmp_path, monkeypatch):
     """Exercise the orchestrator with every command/network boundary mocked."""
     module = load_module()
+    monkeypatch.setattr(module, '_bridge_proxy_available', lambda: False)
     monkeypatch.setattr(module, 'ROOT', tmp_path)
     monkeypatch.setattr(module, 'Path', lambda value: tmp_path / 'backup' if str(value) == '/tmp/low-chip-cron-backup' else Path(value))
     monkeypatch.delenv('LOW_CHIP_SKIP_BUILD', raising=False)

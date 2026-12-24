@@ -29,6 +29,7 @@ fund holds emweb.securities.eastmoney.com  PC_HSF10/ShareholderResearch/PageAjax
 """
 from __future__ import annotations
 
+import functools
 import gzip
 import io
 import json
@@ -95,6 +96,44 @@ def _secucode(full_code: str) -> str:
     return f"{full_code}.{_market_prefix(full_code)}"
 
 
+TENCENT_BRIDGE_PROXY = "http://127.0.0.1:8899"
+
+
+def _tencent_proxy_url() -> str | None:
+    """Return the local bridge proxy for Tencent hosts when configured.
+
+    Tencent's fqkline/qt hosts answer 501 to direct requests from this host;
+    the local socks->http bridge reaches them. Only Tencent hosts are routed
+    through it so Eastmoney keeps its direct path. The value is validated the
+    same way update_low_chip_tracking.py validates it: a typo would otherwise
+    burn every request's retry/backoff before falling back to THS.
+    """
+    proxy = os.environ.get("EM_TENCENT_PROXY") or os.environ.get("LOW_CHIP_TRACKING_TENCENT_PROXY")
+    if not proxy:
+        return None
+    if proxy != TENCENT_BRIDGE_PROXY:
+        raise ValueError(f"Tencent bridge proxy must be {TENCENT_BRIDGE_PROXY}, got {proxy!r}")
+    return proxy
+
+
+@functools.lru_cache(maxsize=8)
+def _bridge_opener(proxy: str):
+    return urllib.request.build_opener(
+        urllib.request.ProxyHandler({"http": proxy, "https": proxy})
+    ).open
+
+
+def _tencent_proxy_opener(url: str):
+    """Open callable for Tencent hosts through the bridge, or None for direct."""
+    host = urllib.parse.urlsplit(url).hostname or ""
+    if host != "gtimg.cn" and not host.endswith(".gtimg.cn"):
+        return None
+    proxy = _tencent_proxy_url()
+    if proxy is None:
+        return None
+    return _bridge_opener(proxy)
+
+
 class EastmoneyClient:
     def __init__(
         self,
@@ -129,7 +168,9 @@ class EastmoneyClient:
             self._pacer.wait_turn()
             try:
                 req = urllib.request.Request(url, headers=headers)
-                with urllib.request.urlopen(req, timeout=self._timeout) as resp:
+                opener = _tencent_proxy_opener(url)
+                open_request = opener or urllib.request.urlopen
+                with open_request(req, timeout=self._timeout) as resp:
                     raw = resp.read()
                     encoding = (resp.headers.get("Content-Encoding") or "").lower()
                 if "gzip" in encoding:
@@ -276,6 +317,12 @@ class EastmoneyClient:
              in case THS changes its JSONP shape.
           3. CF BaoStock — slowest (~5s per 5-symbol batch) and lags by a day.
 
+        When the local bridge proxy is configured (EM_TENCENT_PROXY or
+        LOW_CHIP_TRACKING_TENCENT_PROXY), steps 1 and 2 swap: Tencent through
+        the bridge answers in ~0.3s, while THS intermittently answers 403 and
+        burns tens of seconds per stock in retry/backoff. With no proxy set
+        the order above is unchanged.
+
         Never return a partial/empty list on a source failure: raising is what
         lets the caller mark the stage degraded instead of silently screening
         on stale RSI.
@@ -284,32 +331,54 @@ class EastmoneyClient:
         ex = "sh" if code.startswith(("6", "5", "9")) else "sz"
         errors: list[str] = []
 
+        # When the local bridge proxy is configured for Tencent, use it first:
+        # THS intermittently answers 403 here and its retry/backoff costs tens of
+        # seconds per stock, while Tencent via the bridge answers in ~0.3s.
+        # Through the bridge, web.ifzq.gtimg.cn answers 200 while ifzq.gtimg.cn
+        # still returns 501, so the proxy path probes web first.
+        via_proxy = _tencent_proxy_url() is not None
+
+        def tencent_closes() -> list[float]:
+            hosts = (
+                ("web.ifzq.gtimg.cn", "ifzq.gtimg.cn") if via_proxy
+                else ("ifzq.gtimg.cn", "web.ifzq.gtimg.cn")
+            )
+            for host in hosts:
+                url = (
+                    "https://" + host + "/appstock/app/fqkline/get?"
+                    f"param={ex}{code},day,,,{count},qfq"
+                )
+                try:
+                    payload = self._get_json(url, referer="https://gu.qq.com/")
+                except EastmoneyError as exc:
+                    errors.append(f"{host}: {exc}")
+                    continue
+                node = ((payload or {}).get("data") or {}).get(f"{ex}{code}") or {}
+                bars = node.get("qfqday") or node.get("day") or []
+                found: list[float] = []
+                for bar in bars:
+                    try:
+                        found.append(float(bar[2]))
+                    except (TypeError, ValueError, IndexError):
+                        continue
+                if found:
+                    return found
+                errors.append(f"{host}: empty bars")
+            return []
+
+        if via_proxy:
+            closes = tencent_closes()
+            if closes:
+                return closes
+
         closes = self._ths_daily_closes(code, count, errors)
         if closes:
             return closes
 
-        hosts = ("ifzq.gtimg.cn", "web.ifzq.gtimg.cn")
-        for host in hosts:
-            url = (
-                "https://" + host + "/appstock/app/fqkline/get?"
-                f"param={ex}{code},day,,,{count},qfq"
-            )
-            try:
-                payload = self._get_json(url, referer="https://gu.qq.com/")
-            except EastmoneyError as exc:
-                errors.append(f"{host}: {exc}")
-                continue
-            node = ((payload or {}).get("data") or {}).get(f"{ex}{code}") or {}
-            bars = node.get("qfqday") or node.get("day") or []
-            closes = []
-            for bar in bars:
-                try:
-                    closes.append(float(bar[2]))
-                except (TypeError, ValueError, IndexError):
-                    continue
+        if not via_proxy:
+            closes = tencent_closes()
             if closes:
                 return closes
-            errors.append(f"{host}: empty bars")
         raise EastmoneyError(f"no daily bars for {full_code}: {'; '.join(errors)}")
 
     def _ths_daily_closes(self, code: str, count: int, errors: list[str]) -> list[float]:
@@ -403,7 +472,9 @@ def outer_inner(full_code: str) -> tuple[float | None, float | None]:
         f"https://qt.gtimg.cn/q={ex}{code}",
         headers={"User-Agent": USER_AGENT, "Referer": "https://gu.qq.com/"},
     )
-    with urllib.request.urlopen(req, timeout=DEFAULT_TIMEOUT_S) as resp:
+    opener = _tencent_proxy_opener(f"https://qt.gtimg.cn/q={ex}{code}")
+    open_request = opener or urllib.request.urlopen
+    with open_request(req, timeout=DEFAULT_TIMEOUT_S) as resp:
         text = resp.read().decode("gbk", "ignore")
     body = text.split("=", 1)[1].strip().strip('";') if "=" in text else ""
     fields = body.split("~")

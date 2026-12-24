@@ -6,6 +6,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 import tempfile
 import time
 from pathlib import Path
@@ -21,6 +22,7 @@ DEFAULT_INPUT = ROOT / "public/data/a-low-chip-stocks.json"
 DEFAULT_OUTPUT = ROOT / "public/data/ftshare-shadow.json"
 SDK_BASE_URL = "https://market.ft.tech/gateway/"
 SDK_VERSION = "0.1.1"
+FTSHARE_ENV_FILE = Path("/root/.hermes/credentials/ftshare-api.env")
 # Probed 2026-12-12: limit-up-pool returns 404 for all three configured keys and 403 (route_not_allowed)
 # anonymously. The 打板层 snapshot is produced by limit_up_snapshot.py, so the pool routes stay off here
 # instead of marking every run degraded. Set True only after the routes are verified live again.
@@ -42,15 +44,18 @@ def shadow_calendar_gate(trade_date: str, lookup=None) -> dict[str, str]:
 
 
 def create_retry_session() -> requests.Session:
+    # 429 is deliberately NOT retried: the anonymous quota is a rolling 24h ban
+    # ("请等待 N 秒后再试") and retrying extends it, so a 429 must surface at once
+    # and let the caller rotate keys or stop.
     retry = Retry(
         total=3,
         connect=3,
         read=3,
         status=3,
         backoff_factor=1.0,
-        status_forcelist=[429, 500, 502, 503, 504],
+        status_forcelist=[500, 502, 503, 504],
         allowed_methods=frozenset({"GET", "POST"}),
-        respect_retry_after_header=True,
+        respect_retry_after_header=False,
         raise_on_status=False,
     )
     adapter = HTTPAdapter(max_retries=retry)
@@ -60,10 +65,145 @@ def create_retry_session() -> requests.Session:
     return session
 
 
-def create_sdk_client(timeout: int):
-    from ftshare.client import FtshareClient
+def _read_ftshare_keys_file() -> str:
+    """Read FTSHARE_API_KEYS from the host credential file; unreadable means unset."""
+    try:
+        content = FTSHARE_ENV_FILE.read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    for line in content.splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and line.startswith("FTSHARE_API_KEYS="):
+            return line.split("=", 1)[1].strip().strip('"').strip("'")
+    return ""
 
-    return FtshareClient(base_url=SDK_BASE_URL, timeout=timeout, session=create_retry_session())
+
+def ftshare_api_keys() -> list[str]:
+    raw = os.environ.get("FTSHARE_API_KEYS") or _read_ftshare_keys_file()
+    keys: list[str] = []
+    seen: set[str] = set()
+    for key in raw.split(","):
+        key = key.strip()
+        if key and key not in seen:
+            seen.add(key)
+            keys.append(key)
+    return keys
+
+
+def redact_credentials(text: str, keys: list[str | None] | None = None) -> str:
+    for key in sorted((key for key in (keys if keys is not None else ftshare_api_keys()) if key), key=len, reverse=True):
+        text = text.replace(key, "[REDACTED]")
+    return text
+
+
+class CredentialsExhausted(RuntimeError):
+    """Every configured credential has reached a terminal quota/auth failure."""
+
+
+def _error_details(exc: BaseException) -> tuple[set[str], str]:
+    # Inspect SDK fields before its lossy/truncated string representation.
+    payload = getattr(exc, "payload", None)
+    codes = {str(getattr(exc, field, "")) for field in ("code", "status_code")}
+    messages = [str(exc)]
+    if isinstance(payload, dict):
+        codes.add(str(payload.get("code", "")))
+        messages.extend(str(payload.get(field) or "") for field in ("message", "msg"))
+    return codes, " ".join(messages).lower()
+
+
+def is_rate_limited_error(exc: BaseException) -> bool:
+    codes, text = _error_details(exc)
+    if "429" in codes:
+        return True
+    return bool(re.search(r"(?<!\d)429(?!\d)", text)) or "最多访问" in text or "rate_limited" in text
+
+
+def is_credential_error(exc: BaseException) -> bool:
+    codes, text = _error_details(exc)
+    return isinstance(exc, CredentialsExhausted) or "401" in codes or is_rate_limited_error(exc) or bool(re.search(r"(?<!\d)401(?!\d)", text)) or any(
+        marker in text for marker in ("api_key_malformed", "api_key_invalid", "invalid_api_key", "api_key_expired")
+    )
+
+
+def check_raw_errors(payload: Any) -> None:
+    pages = payload if isinstance(payload, list) else [payload]
+    for page in pages:
+        if isinstance(page, dict) and page.get("code") not in (None, 0, "0", 200, "200"):
+            raise RuntimeError(f"FTShare API error {page['code']}: {page.get('message') or page.get('msg')}")
+
+
+class RotatingFtshareClient:
+    """FTShare SDK client that rotates API keys on 429.
+
+    Anonymous access is capped at 500 calls/day and a 429 bans the source for a
+    rolling window, so a full-pool run (2 calls per symbol) must carry a key.
+    When a key is rate limited the next configured key is tried; with no keys
+    left the 429 propagates and the collector stops instead of grinding through
+    every remaining symbol.
+    """
+
+    def __init__(self, timeout: int, keys: list[str] | None = None):
+        self._keys: list[str | None] = list(keys if keys is not None else ftshare_api_keys()) or [None]
+        self._index = 0
+        self._timeout = timeout
+        self._client: Any = None
+        self._exhausted = False
+        self._connect()
+
+    def _connect(self) -> None:
+        from ftshare.client import FtshareClient
+
+        key = self._keys[self._index]
+        headers = {"FTSHARE_API_KEY": key} if key else None
+        self._client = FtshareClient(
+            base_url=SDK_BASE_URL,
+            timeout=self._timeout,
+            session=create_retry_session(),
+            headers=headers,
+        )
+
+    def _call(self, name: str, **kwargs: Any) -> Any:
+        if self._exhausted:
+            raise CredentialsExhausted("FTShare credentials exhausted")
+        while True:
+            try:
+                result = getattr(self._client, name)(**kwargs)
+                check_raw_errors(result)
+                return result
+            except Exception as exc:  # noqa: BLE001
+                if is_credential_error(exc):
+                    self.close()
+                    if self._index + 1 < len(self._keys):
+                        self._index += 1
+                        self._connect()
+                        continue
+                    self._exhausted = True
+                    raise CredentialsExhausted("FTShare credentials exhausted (quota/auth failure)") from None
+                if isinstance(exc, (requests.exceptions.Timeout, requests.exceptions.ConnectionError)):
+                    for error_type in (requests.exceptions.ConnectTimeout, requests.exceptions.ReadTimeout,
+                                       requests.exceptions.Timeout, requests.exceptions.ConnectionError):
+                        if isinstance(exc, error_type):
+                            raise error_type("FTShare transport temporarily unavailable") from None
+                raise RuntimeError("FTShare request failed") from None
+
+    def stock_holders_number(self, **kwargs: Any) -> Any:
+        return self._call("stock_holders_number", **kwargs)
+
+    def stock_float_holders(self, **kwargs: Any) -> Any:
+        return self._call("stock_float_holders", **kwargs)
+
+    @property
+    def key_index(self) -> int:
+        return self._index
+
+    def close(self) -> None:
+        close = getattr(self._client, "close", None)
+        if callable(close):
+            close()
+
+
+def create_sdk_client(timeout: int):
+    return RotatingFtshareClient(timeout)
 
 
 def unwrap_sdk_rows(payload: Any) -> list[dict[str, Any]]:
@@ -203,11 +343,16 @@ def count_low_chip_incomplete(collected: dict[str, Any]) -> int:
 
 
 def error_dict(exc: Exception) -> dict[str, Any]:
-    return {
-        "code": type(exc).__name__,
-        "message": str(exc),
-        "retryable": type(exc).__name__ in {"ConnectionError", "ConnectTimeout", "ReadTimeout", "Timeout"},
-    }
+    # Public snapshots accept only locally defined summaries and type names.
+    if isinstance(exc, CredentialsExhausted):
+        code, message = "CredentialsExhausted", "FTShare credentials exhausted"
+    else:
+        for error_type in (requests.exceptions.ConnectTimeout, requests.exceptions.ReadTimeout,
+                           requests.exceptions.Timeout, requests.exceptions.ConnectionError):
+            if isinstance(exc, error_type):
+                return {"code": error_type.__name__, "message": "FTShare transport temporarily unavailable", "retryable": True}
+        code, message = "RuntimeError", "FTShare request failed"
+    return {"code": code, "message": message, "retryable": False}
 
 
 def collect_low_chip(client: Any, symbols: list[str], sleep_seconds: float = 0.15) -> dict[str, Any]:
@@ -215,6 +360,7 @@ def collect_low_chip(client: Any, symbols: list[str], sleep_seconds: float = 0.1
     errors: dict[str, Any] = {}
     holder_success = 0
     float_success = 0
+    stopped_reason = None
     for index, symbol in enumerate(symbols):
         item: dict[str, Any] = {"symbol": symbol, "quality": {}}
         symbol_errors: dict[str, Any] = {}
@@ -233,6 +379,11 @@ def collect_low_chip(client: Any, symbols: list[str], sleep_seconds: float = 0.1
             holder_success += 1
         except Exception as exc:  # noqa: BLE001
             symbol_errors["holders"] = error_dict(exc)
+            if is_credential_error(exc):
+                stopped_reason = "credentials_exhausted"
+                items[symbol] = item
+                errors[symbol] = symbol_errors
+                break
         if sleep_seconds:
             time.sleep(sleep_seconds)
         try:
@@ -250,15 +401,21 @@ def collect_low_chip(client: Any, symbols: list[str], sleep_seconds: float = 0.1
             float_success += 1
         except Exception as exc:  # noqa: BLE001
             symbol_errors["float_holders"] = error_dict(exc)
+            if is_credential_error(exc):
+                stopped_reason = "credentials_exhausted"
         items[symbol] = item
         if symbol_errors:
             errors[symbol] = symbol_errors
+        if stopped_reason:
+            break
         if sleep_seconds and index + 1 < len(symbols):
             time.sleep(sleep_seconds)
     return {
         "requested": len(symbols),
         "holder_success": holder_success,
         "float_holder_success": float_success,
+        "stopped_reason": stopped_reason,
+        "unattempted_symbols": symbols[index + 1:] if stopped_reason else [],
         "items": items,
         "errors": errors,
     }
