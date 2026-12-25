@@ -1,5 +1,6 @@
 import json
 import sqlite3
+from datetime import date
 from pathlib import Path
 
 import pandas as pd
@@ -265,6 +266,78 @@ def test_next_cn_sessions_falls_back_to_local_after_cf_error(monkeypatch):
     local = list(pd.bdate_range("2026-09-16", periods=5))
     monkeypatch.setattr(kronos, "_calendar_from_local_baostock", lambda *args: local)
     assert kronos.next_cn_sessions(pd.Timestamp("2026-09-15").date()) == local
+
+
+def test_next_cn_sessions_bridges_year_end_with_official_sse_notice(monkeypatch):
+    monkeypatch.delenv("CF_BAOSTOCK_BASE_URL", raising=False)
+    monkeypatch.delenv("CF_BAOSTOCK_TOKEN", raising=False)
+    local = list(pd.bdate_range("2026-12-28", periods=4))  # through 2026-12-31 only
+    monkeypatch.setattr(kronos, "_calendar_from_local_baostock", lambda *args: local)
+
+    sessions = kronos.next_cn_sessions(date(2026, 12, 25), 5)
+
+    assert [s.date().isoformat() for s in sessions] == [
+        "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-04",
+    ]
+
+
+def test_next_cn_sessions_bridge_skips_spring_festival(monkeypatch):
+    monkeypatch.delenv("CF_BAOSTOCK_BASE_URL", raising=False)
+    monkeypatch.delenv("CF_BAOSTOCK_TOKEN", raising=False)
+    monkeypatch.setattr(kronos, "_calendar_from_local_baostock", lambda *args: [pd.Timestamp("2027-02-04")])
+
+    sessions = kronos.next_cn_sessions(date(2027, 2, 3), 5)
+
+    assert [s.date().isoformat() for s in sessions] == [
+        "2027-02-04", "2027-02-15", "2027-02-16", "2027-02-17", "2027-02-18",
+    ]
+
+
+def test_next_cn_sessions_bridge_refuses_without_primary_coverage(monkeypatch):
+    monkeypatch.delenv("CF_BAOSTOCK_BASE_URL", raising=False)
+    monkeypatch.delenv("CF_BAOSTOCK_TOKEN", raising=False)
+    monkeypatch.setattr(kronos, "_calendar_from_local_baostock", lambda *args: [])
+
+    with pytest.raises(RuntimeError, match="official SSE"):
+        kronos.next_cn_sessions(date(2026, 12, 25), 5)
+
+
+def test_next_cn_sessions_bridge_refuses_beyond_notice_year(monkeypatch):
+    monkeypatch.delenv("CF_BAOSTOCK_BASE_URL", raising=False)
+    monkeypatch.delenv("CF_BAOSTOCK_TOKEN", raising=False)
+    monkeypatch.setattr(
+        kronos, "_calendar_from_local_baostock",
+        lambda *args: [pd.Timestamp("2027-12-30"), pd.Timestamp("2027-12-31")],
+    )
+
+    with pytest.raises(RuntimeError, match="official SSE"):
+        kronos.next_cn_sessions(date(2027, 12, 29), 5)
+
+
+def test_next_cn_sessions_bridge_detects_closed_range_conflict(monkeypatch):
+    monkeypatch.delenv("CF_BAOSTOCK_BASE_URL", raising=False)
+    monkeypatch.delenv("CF_BAOSTOCK_TOKEN", raising=False)
+    # Upstream returns 2026-12-28..31 plus a bogus open day on 2027-01-01 (official holiday).
+    monkeypatch.setattr(
+        kronos, "_calendar_from_local_baostock",
+        lambda *args: list(pd.bdate_range("2026-12-28", periods=4)) + [pd.Timestamp("2027-01-01")],
+    )
+
+    with pytest.raises(RuntimeError, match="official SSE"):
+        kronos.next_cn_sessions(date(2026, 12, 25), 5)
+
+
+def test_next_cn_sessions_bridge_conflict_also_checked_on_partial_primary(monkeypatch):
+    monkeypatch.delenv("CF_BAOSTOCK_BASE_URL", raising=False)
+    monkeypatch.delenv("CF_BAOSTOCK_TOKEN", raising=False)
+    # Fewer than count sessions so bridge path runs; contains official holiday 2027-01-01.
+    monkeypatch.setattr(
+        kronos, "_calendar_from_local_baostock",
+        lambda *args: [pd.Timestamp("2026-12-31"), pd.Timestamp("2027-01-01")],
+    )
+
+    with pytest.raises(RuntimeError, match="official SSE"):
+        kronos.next_cn_sessions(date(2026, 12, 25), 3)
 
 
 def test_generate_shadow_payload_and_reuse_cache(tmp_path):

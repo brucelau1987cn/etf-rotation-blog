@@ -176,6 +176,74 @@ def _calendar_from_local_baostock(start: date, end: date) -> list[pd.Timestamp]:
             bs.logout()
 
 
+# 上交所《关于2027年部分节假日休市安排的通知》（上证函〔2026〕4229号，2026-12-23）
+# Official source: https://www.sse.com.cn/disclosure/announcement/general/c/c_20261223_10841920.shtml
+# BaoStock 与 exchange_calendars 的预置交易日历常滞后于年末公告；主源返回不足 count 天时，
+# 仅在主源已验证覆盖范围之外、且属于本通知覆盖年份内，用工作日减去官方休市区间桥接。
+SSE_2027_NOTICE_COVERAGE = (date(2027, 1, 1), date(2027, 12, 31))
+SSE_2027_CLOSED_RANGES = (
+    (date(2027, 1, 1), date(2027, 1, 3)),    # 元旦：1月4日（周一）起照常开市
+    (date(2027, 2, 5), date(2027, 2, 13)),   # 春节：2月15日起开市（2月14日周日休市）
+    (date(2027, 4, 3), date(2027, 4, 5)),    # 清明节：4月6日起开市
+    (date(2027, 5, 1), date(2027, 5, 5)),    # 劳动节：5月6日起开市
+    (date(2027, 6, 9), date(2027, 6, 9)),    # 端午节：6月10日起开市
+    (date(2027, 9, 15), date(2027, 9, 15)),  # 中秋节：9月16日起开市
+    (date(2027, 10, 1), date(2027, 10, 7)),  # 国庆节：10月8日起开市
+)
+
+
+def _is_sse_2027_closed_day(day: date) -> bool:
+    return any(start <= day <= end for start, end in SSE_2027_CLOSED_RANGES)
+
+
+def _assert_no_official_closed_conflict(primary_sessions: list[pd.Timestamp]) -> None:
+    conflicts = sorted({pd.Timestamp(ts).date().isoformat() for ts in primary_sessions
+                        if _is_sse_2027_closed_day(pd.Timestamp(ts).date())})
+    if conflicts:
+        raise RuntimeError(
+            f"official SSE notice closed-date conflict on primary calendar dates: {conflicts}"
+        )
+
+
+def _bridge_cn_sessions_official_notice(
+    after: date, count: int, primary_sessions: list[pd.Timestamp], errors: list[str]
+) -> list[pd.Timestamp]:
+    detail = "; ".join(errors) or "primary calendar horizon shorter than requested count"
+    by_day: dict[date, pd.Timestamp] = {}
+    for ts in primary_sessions:
+        stamp = pd.Timestamp(ts)
+        by_day.setdefault(stamp.date(), stamp)
+    if not by_day:
+        raise RuntimeError(
+            f"official SSE notice bridge refused: primary calendar returned no sessions ({detail})"
+        )
+    max_primary = max(by_day)
+    notice_start, notice_end = SSE_2027_NOTICE_COVERAGE
+    out: list[pd.Timestamp] = []
+    day = after + timedelta(days=1)
+    while day <= notice_end and len(out) < count:
+        if day <= max_primary:
+            if day in by_day:
+                out.append(by_day[day])
+        elif day >= notice_start and day.weekday() < 5 and not _is_sse_2027_closed_day(day):
+            out.append(pd.Timestamp(day))
+        day += timedelta(days=1)
+    if len(out) < count:
+        raise RuntimeError(
+            f"official SSE notice bridge returned {len(out)}/{count} sessions within notice "
+            f"coverage through {notice_end.isoformat()} ({detail})"
+        )
+    extended = [s.date().isoformat() for s in out if s.date() > max_primary]
+    if extended:
+        print(
+            f"[kronos-calendar] official SSE 2027 notice bridge beyond primary coverage "
+            f"({max_primary.isoformat()}): {','.join(extended)}",
+            file=sys.stderr,
+            flush=True,
+        )
+    return out
+
+
 def next_cn_sessions(after: date, count: int = HORIZON) -> list[pd.Timestamp]:
     start = after + timedelta(days=1)
     end = after + timedelta(days=max(20, count * 5))
@@ -191,9 +259,9 @@ def next_cn_sessions(after: date, count: int = HORIZON) -> list[pd.Timestamp]:
             sessions = _calendar_from_local_baostock(start, end)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"local calendar: {type(exc).__name__}: {exc}")
+    _assert_no_official_closed_conflict(sessions)
     if len(sessions) < count:
-        detail = "; ".join(errors) or "no calendar provider configured"
-        raise RuntimeError(f"exchange calendar returned {len(sessions)}/{count} future sessions ({detail})")
+        return _bridge_cn_sessions_official_notice(after, count, sessions, errors)
     return sessions[:count]
 
 
