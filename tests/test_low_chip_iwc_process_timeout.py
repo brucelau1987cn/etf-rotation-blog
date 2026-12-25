@@ -116,3 +116,75 @@ def test_timeout_tolerates_group_already_exited_and_still_reaps(mod, monkeypatch
     assert caught.value is expired
     assert signals == [signal.SIGTERM, signal.SIGKILL]
     assert deadlines == [25, 1, None]
+
+
+def test_transient_timeout_retries_and_recovers_on_later_attempt(mod, monkeypatch):
+    events = []
+    sleeps = []
+
+    class Process:
+        def __init__(self, pid, mode):
+            self.pid = pid
+            self.mode = mode
+            self.returncode = None
+            self.args = ["iwencai-market-query"]
+
+        def communicate(self, timeout=None):
+            events.append((self.pid, "communicate", timeout))
+            if self.mode == "timeout" and timeout == 25:
+                raise subprocess.TimeoutExpired("iwencai-market-query", 25)
+            self.returncode = 0
+            return '{"datas": [{"股票代码": "000001"}]}', ""
+
+    procs = [Process(1001, "timeout"), Process(1002, "ok")]
+    monkeypatch.setattr(mod.subprocess, "Popen", lambda *a, **k: procs.pop(0))
+    monkeypatch.setattr(mod.os, "killpg", lambda pid, sig: events.append((pid, "killpg", sig)))
+    monkeypatch.setattr(mod.time, "sleep", sleeps.append)
+
+    result = mod.iwc("q", timeout=20, attempts=3)
+
+    assert result == {"datas": [{"股票代码": "000001"}]}
+    assert sleeps == [5]
+    # First timed-out process group was terminated, killed and reaped before retry.
+    assert events[:5] == [
+        (1001, "communicate", 25),
+        (1001, "killpg", signal.SIGTERM),
+        (1001, "communicate", 1),
+        (1001, "killpg", signal.SIGKILL),
+        (1001, "communicate", None),
+    ]
+    assert (1002, "communicate", 25) in events
+
+
+def test_repeated_timeouts_reraise_last_timeout_after_all_attempts(mod, monkeypatch):
+    expired = [
+        subprocess.TimeoutExpired("iwencai-market-query", 25),
+        subprocess.TimeoutExpired("iwencai-market-query", 25),
+        subprocess.TimeoutExpired("iwencai-market-query", 25),
+    ]
+    attempts_seen = [0]
+
+    class Process:
+        def __init__(self, pid):
+            self.pid = pid
+            self.returncode = None
+
+        def communicate(self, timeout=None):
+            if timeout == 25:
+                idx = attempts_seen[0]
+                attempts_seen[0] += 1
+                raise expired[idx]
+            return "", ""
+
+    pids = iter([2001, 2002, 2003])
+    sleeps = []
+    monkeypatch.setattr(mod.subprocess, "Popen", lambda *a, **k: Process(next(pids)))
+    monkeypatch.setattr(mod.os, "killpg", lambda *a: None)
+    monkeypatch.setattr(mod.time, "sleep", sleeps.append)
+
+    with pytest.raises(subprocess.TimeoutExpired) as caught:
+        mod.iwc("q", timeout=20, attempts=3)
+
+    assert caught.value is expired[-1]
+    assert attempts_seen[0] == 3
+    assert sleeps == [5, 10]

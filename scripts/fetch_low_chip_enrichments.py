@@ -104,6 +104,12 @@ def iwc(query, page=1, limit=50, timeout=90, attempts=3):
                 except ProcessLookupError:
                     pass
                 process.communicate()  # Drain pipes and reap the direct child.
+            last_err = f"timeout after {timeout + 5}s"
+            # Timeout is transient (line 117 contract): retry within the same
+            # attempt budget and only re-raise once attempts are exhausted.
+            if attempt + 1 < attempts:
+                time.sleep(5 * (attempt + 1))
+                continue
             raise
         r = subprocess.CompletedProcess(process.args, process.returncode, stdout, stderr)
         if r.returncode == 0:
