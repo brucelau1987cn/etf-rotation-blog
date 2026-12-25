@@ -152,7 +152,7 @@ class EastmoneyClient:
 
     # ---------------- low level ----------------
 
-    def _fetch(self, url: str, referer: str | None = None) -> bytes:
+    def _fetch(self, url: str, referer: str | None = None, *, force_direct: bool = False) -> bytes:
         headers = {
             "User-Agent": USER_AGENT,
             "Accept": "application/json, text/plain, */*",
@@ -168,7 +168,7 @@ class EastmoneyClient:
             self._pacer.wait_turn()
             try:
                 req = urllib.request.Request(url, headers=headers)
-                opener = _tencent_proxy_opener(url)
+                opener = None if force_direct else _tencent_proxy_opener(url)
                 open_request = opener or urllib.request.urlopen
                 with open_request(req, timeout=self._timeout) as resp:
                     raw = resp.read()
@@ -209,8 +209,8 @@ class EastmoneyClient:
         delay = self._backoff_base * (2 ** (attempt - 1))
         time.sleep(delay + random.uniform(0.0, 0.4))
 
-    def _get_json(self, url: str, referer: str | None = None) -> Any:
-        raw = self._fetch(url, referer=referer)
+    def _get_json(self, url: str, referer: str | None = None, *, force_direct: bool = False) -> Any:
+        raw = self._fetch(url, referer=referer, force_direct=force_direct)
         try:
             return json.loads(raw.decode("utf-8", "ignore"))
         except json.JSONDecodeError as exc:
@@ -344,19 +344,26 @@ class EastmoneyClient:
         via_proxy = _tencent_proxy_url() is not None
 
         def tencent_closes() -> list[float]:
-            hosts = (
-                ("web.ifzq.gtimg.cn", "ifzq.gtimg.cn") if via_proxy
-                else ("ifzq.gtimg.cn", "web.ifzq.gtimg.cn")
+            # WAF 501 is per exit-IP route: bridge can block `web` while allowing `ifzq`
+            # or vice versa, and direct `web.ifzq.gtimg.cn` reaches a clean route. Try
+            # bridge routes first (fast), then direct routes before slow THS fallback.
+            routes = (
+                (("web.ifzq.gtimg.cn", False), ("ifzq.gtimg.cn", False),
+                 ("web.ifzq.gtimg.cn", True), ("ifzq.gtimg.cn", True)) if via_proxy
+                else (("ifzq.gtimg.cn", False), ("web.ifzq.gtimg.cn", False))
             )
-            for host in hosts:
+            for host, direct in routes:
                 url = (
                     "https://" + host + "/appstock/app/fqkline/get?"
                     f"param={ex}{code},day,,,{count},qfq"
                 )
                 try:
-                    payload = self._get_json(url, referer="https://gu.qq.com/")
+                    payload = (
+                        self._get_json(url, referer="https://gu.qq.com/", force_direct=True)
+                        if direct else self._get_json(url, referer="https://gu.qq.com/")
+                    )
                 except EastmoneyError as exc:
-                    errors.append(f"{host}: {exc}")
+                    errors.append(f"{host}{'(direct)' if direct else ''}: {exc}")
                     continue
                 node = ((payload or {}).get("data") or {}).get(f"{ex}{code}") or {}
                 bars = node.get("qfqday") or node.get("day") or []

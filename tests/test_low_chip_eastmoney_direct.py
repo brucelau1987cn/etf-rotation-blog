@@ -428,7 +428,7 @@ def test_daily_closes_with_proxy_falls_back_to_ths_and_keeps_both_errors(monkeyp
     failure must report the Tencent host reasons alongside the THS reason."""
     monkeypatch.setenv("EM_TENCENT_PROXY", "http://127.0.0.1:8899")
 
-    def tencent(url, referer=None):
+    def tencent(url, referer=None, force_direct=False):
         raise client_mod.EastmoneyError("HTTP 501")
 
     client = _client(monkeypatch, lambda code, count, errors: [10.0, 11.0], tencent)
@@ -491,3 +491,24 @@ def test_tencent_501_skips_same_host_backoff_and_uses_second_host(monkeypatch):
     assert "web.ifzq.gtimg.cn" in requests[0] and "ifzq.gtimg.cn" in requests[1]
     assert sleeps == [], f"501 must fail over without backoff sleeps, got {sleeps}"
     assert ths_called == []
+
+
+def test_daily_closes_bridge_501_falls_back_to_direct_web_before_ths(monkeypatch):
+    """When bridge exit IPs 501 on both hosts, direct web.ifzq.gtimg.cn still serves 200 fast."""
+    monkeypatch.setenv("EM_TENCENT_PROXY", "http://127.0.0.1:8899")
+    calls = []
+
+    def tencent(url, referer=None, force_direct=False):
+        calls.append((url, force_direct))
+        if not force_direct:
+            raise client_mod.EastmoneyError("HTTP 501")
+        assert "web.ifzq.gtimg.cn" in url
+        return {"data": {"sh600519": {"qfqday": [["2026-12-25", "0", "1309.69"]]}}}
+
+    def ths(*a, **k):
+        raise AssertionError("THS must not be called once direct web answers")
+
+    client = _client(monkeypatch, ths, tencent)
+    assert client.daily_closes("600519.SH", count=120) == [1309.69]
+    assert len(calls) == 3
+    assert calls[-1][1] is True and "web.ifzq.gtimg.cn" in calls[-1][0]
