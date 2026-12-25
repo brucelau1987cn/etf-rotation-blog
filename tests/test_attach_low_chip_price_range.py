@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import sys
+import urllib.parse
 from pathlib import Path
 
 import pytest
@@ -135,6 +136,8 @@ def test_tencent_waf_block_disables_host_for_the_rest_of_the_run(monkeypatch):
     把 wrapper 的 900s 预算耗尽，整轮低筹码发布失败。
     """
     monkeypatch.setattr(mod, "_TENCENT_BLOCKED", False)
+    monkeypatch.delenv("EM_TENCENT_PROXY", raising=False)
+    monkeypatch.delenv("LOW_CHIP_TRACKING_TENCENT_PROXY", raising=False)
     monkeypatch.setattr(mod.time, "sleep", lambda *_: None)
     calls = []
 
@@ -235,6 +238,99 @@ def test_price_range_only_channel_updates_single_column():
     assert 'parser.add_argument("--price-range-only"' in sync
     assert 'body["price_range_only"] = True' in sync
     assert "price_range_only=price_range_only" in sync
+
+
+def test_fetch_tencent_raw_uses_bridge_proxy_when_configured(monkeypatch):
+    monkeypatch.setenv("EM_TENCENT_PROXY", "http://127.0.0.1:8899")
+    monkeypatch.setattr(mod, "_TENCENT_BLOCKED", False)
+
+    fake_calls = []
+
+    class FakeResp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return json.dumps({"data": {"sh600500": {"day": [["2026-12-25", "10.0", "10.2", "10.3", "9.9"]]}}}).encode()
+
+    class FakeOpener:
+        def open(self, req, timeout=None):
+            fake_calls.append((req.full_url if hasattr(req, "full_url") else str(req), timeout))
+            return FakeResp()
+
+    handlers_seen = []
+    def fake_build_opener(handlers):
+        handlers_seen.append(handlers)
+        return FakeOpener()
+
+    monkeypatch.setattr(mod.urllib.request, "build_opener", fake_build_opener)
+    monkeypatch.setattr(mod.urllib.request, "urlopen", lambda *a, **k: pytest.fail("direct urlopen used while proxy configured"))
+
+    out, source = mod.fetch_tencent_raw({"code": "600500", "market": "XSHG"}, "2026-12-25")
+
+    assert source == "tencent-day-unadjusted" and out[0]["low"] == 9.9
+    assert len(fake_calls) == 1 and fake_calls[0][1] == 20
+    assert len(handlers_seen) == 1
+
+
+def test_invalid_tencent_proxy_value_is_rejected(monkeypatch):
+    monkeypatch.setenv("EM_TENCENT_PROXY", "http://10.0.0.9:8080")
+    with pytest.raises(ValueError, match="bridge proxy"):
+        mod._tencent_open("https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh600500,day,,,900,")
+
+
+def test_proxy_mode_tries_second_host_before_waf_circuit_break(monkeypatch):
+    monkeypatch.setenv("EM_TENCENT_PROXY", "http://127.0.0.1:8899")
+    monkeypatch.setattr(mod, "_TENCENT_BLOCKED", False)
+    monkeypatch.setattr(mod.time, "sleep", lambda *_: None)
+    seen_hosts = []
+
+    class FakeOpener:
+        def open(self, req, timeout=None):
+            host = urllib.parse.urlsplit(req.full_url).hostname
+            seen_hosts.append(host)
+            if host == "web.ifzq.gtimg.cn":
+                raise mod.urllib.error.HTTPError(req.full_url, 501, "Not Implemented", None, None)
+
+            class Resp:
+                def __enter__(self): return self
+                def __exit__(self, *a): return False
+                def read(self):
+                    return json.dumps({"data": {"sh600500": {"day": [["2026-12-25", "10", "10.2", "10.3", "9.8"]]}}}).encode()
+            return Resp()
+
+    monkeypatch.setattr(mod.urllib.request, "build_opener", lambda h: FakeOpener())
+    monkeypatch.setattr(mod.urllib.request, "urlopen", lambda *a, **k: pytest.fail("direct urlopen used with proxy"))
+
+    out, source = mod.fetch_tencent_raw({"code": "600500", "market": "XSHG"}, "2026-12-25")
+
+    assert source == "tencent-day-unadjusted" and out[0]["low"] == 9.8
+    assert seen_hosts == ["web.ifzq.gtimg.cn", "ifzq.gtimg.cn"]
+    assert mod._TENCENT_BLOCKED is False
+
+
+def test_attach_stage_budget_marks_remaining_unavailable_without_rollback(monkeypatch):
+    payload = _payload()
+    payload["intersection"] = ["600000.SH", "000001.SZ", "600001.SH"]
+    payload["enrichments"]["600001.SH"] = {}
+    calls = []
+    ticks = iter([0.0, 10.0, 2000.0, 2100.0])
+
+    monkeypatch.setattr(mod, "load_bars", lambda s, d: (calls.append(s) or (bars(("2026-01-05", 5.0, 5.5)), "tencent-day-unadjusted")))
+    monkeypatch.setattr(mod.time, "sleep", lambda *_: None)
+
+    contract = mod.attach(payload, dry_run=True, budget_s=1500.0, clock=lambda: next(ticks, 9999.0))
+
+    assert calls == ["600000.SH"]
+    assert contract["status"] == "degraded" and contract["covered"] == 1
+    assert set(contract["failed"]) == {"000001.SZ", "600001.SH"}
+    for sym in ("000001.SZ", "600001.SH"):
+        m = payload["enrichments"][sym]["price_range"]
+        assert m["status"] == "UNAVAILABLE" and "budget" in m["reason"]
+    assert contract["requested"] == 3
 
 
 def test_d1_worker_and_sync_carry_price_range():

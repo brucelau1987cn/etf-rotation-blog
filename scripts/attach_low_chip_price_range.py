@@ -22,10 +22,12 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import date, timedelta
 from pathlib import Path
@@ -36,6 +38,9 @@ DATA = ROOT / "public/data/a-low-chip-stocks.json"
 ADJUSTMENT = "none"
 TENCENT_COUNT = 900  # ≈ 3.5 年交易日，覆盖三年窗口
 REQUEST_INTERVAL_S = 0.12
+# Must stay well below the orchestrator's 1800s subprocess kill so a slow source
+# degrades explicit UNAVAILABLE rows instead of rolling back the whole release.
+PRICE_RANGE_BUDGET_S = 1500.0
 MAX_RETRIES = 2
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 THS_HEADERS = {**UA, "Referer": "https://stockpage.10jqka.com.cn/"}
@@ -85,6 +90,19 @@ def _normalize(bars: list[dict], as_of: str) -> list[dict]:
     return [by_date[day] for day in sorted(by_date)]
 
 
+def _tencent_open(url: str):
+    """Use the validated local bridge proxy opener for gtimg.cn hosts when configured."""
+    proxy = os.environ.get('EM_TENCENT_PROXY') or os.environ.get('LOW_CHIP_TRACKING_TENCENT_PROXY')
+    host = urllib.parse.urlsplit(url).hostname or ''
+    if proxy and (host == 'gtimg.cn' or host.endswith('.gtimg.cn')):
+        if proxy != 'http://127.0.0.1:8899':
+            raise ValueError(f'Tencent bridge proxy must be http://127.0.0.1:8899, got {proxy!r}')
+        return urllib.request.build_opener(
+            urllib.request.ProxyHandler({'http': proxy, 'https': proxy})
+        ).open
+    return urllib.request.urlopen
+
+
 def fetch_tencent_raw(item: dict, as_of: str) -> tuple[list[dict], str]:
     """腾讯日K 不复权：param 末位留空 → 响应 'day' 键即真实成交价。"""
     global _TENCENT_BLOCKED
@@ -92,12 +110,18 @@ def fetch_tencent_raw(item: dict, as_of: str) -> tuple[list[dict], str]:
         raise RuntimeError("tencent fqkline disabled for this run after WAF block")
     symbol = ("sh" if item["market"] == "XSHG" else "sz") + item["code"]
     last_error: Exception | None = None
-    for host in ("ifzq.gtimg.cn", "web.ifzq.gtimg.cn"):
+    proxy_enabled = bool(
+        os.environ.get('EM_TENCENT_PROXY') or os.environ.get('LOW_CHIP_TRACKING_TENCENT_PROXY')
+    )
+    # Bridge proxy reaches web.ifzq.gtimg.cn reliably; ifzq.gtimg.cn can 501 via proxy.
+    hosts = ("web.ifzq.gtimg.cn", "ifzq.gtimg.cn") if proxy_enabled else ("ifzq.gtimg.cn", "web.ifzq.gtimg.cn")
+    for host in hosts:
         url = f"https://{host}/appstock/app/fqkline/get?param={symbol},day,,,{TENCENT_COUNT},"
+        opener = _tencent_open(url)
         for attempt in range(MAX_RETRIES + 1):
             try:
                 req = urllib.request.Request(url, headers=UA)
-                with urllib.request.urlopen(req, timeout=20) as resp:
+                with opener(req, timeout=20) as resp:
                     payload = json.loads(resp.read().decode("utf-8"))
                 node = (payload.get("data") or {}).get(symbol) or {}
                 rows = node.get("day") or []
@@ -111,6 +135,9 @@ def fetch_tencent_raw(item: dict, as_of: str) -> tuple[list[dict], str]:
                 last_error = exc
                 if exc.code in WAF_STATUSES:
                     # 整站 WAF 拒绝：重试其它 host 也一样，直接关掉腾讯这一源。
+                    # 桥代理模式下先让另一个 gtimg host 兜底，避免单 host 501 关掉整源。
+                    if proxy_enabled and host != hosts[-1]:
+                        break
                     _TENCENT_BLOCKED = True
                     raise
                 if attempt < MAX_RETRIES:
@@ -256,15 +283,30 @@ def snapshot_price(payload: dict, symbol: str) -> float | None:
     return None
 
 
-def attach(payload: dict, *, dry_run: bool = False) -> dict:
+def attach(payload: dict, *, dry_run: bool = False,
+           budget_s: float = PRICE_RANGE_BUDGET_S, clock=time.monotonic) -> dict:
     as_of = str(payload.get("data_as_of") or "")[:10]
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", as_of):
         raise SystemExit(f"invalid data_as_of in payload: {payload.get('data_as_of')!r}")
     codes = list(payload.get("intersection") or [])
     enrichments = payload.setdefault("enrichments", {})
     covered, failed = 0, []
+    started = clock()
+    budget_exhausted = False
     for symbol in codes:
         enr = enrichments.setdefault(symbol, {})
+        if not budget_exhausted and clock() - started >= budget_s:
+            budget_exhausted = True
+        if budget_exhausted:
+            metrics = {
+                "status": "UNAVAILABLE",
+                "reason": f"stage budget {budget_s:g}s exhausted; remaining price_range marked UNAVAILABLE",
+                "adjustment": ADJUSTMENT,
+                "as_of": as_of,
+            }
+            failed.append(symbol)
+            enr["price_range"] = metrics
+            continue
         try:
             bars, source = load_bars(symbol, as_of)
             metrics = price_range_metrics(bars, as_of, snapshot_price(payload, symbol))
