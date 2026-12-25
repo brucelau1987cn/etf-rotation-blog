@@ -182,6 +182,11 @@ class EastmoneyClient:
                 return raw
             except urllib.error.HTTPError as exc:
                 last_error = f"HTTP {exc.code}"
+                if exc.code == 501:
+                    # WAF 501 is a JS challenge on this route/exit IP; sleeping on
+                    # the same host burns ~10s per host. Fail over to the next route now.
+                    self.failures += 1
+                    raise EastmoneyError(f"{last_error} for {url}") from exc
                 if exc.code in (403, 429) or 500 <= exc.code < 600:
                     self._sleep_backoff(attempt)
                     continue

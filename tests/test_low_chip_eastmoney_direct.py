@@ -444,3 +444,50 @@ def test_daily_closes_with_proxy_falls_back_to_ths_and_keeps_both_errors(monkeyp
     message = str(excinfo.value)
     assert "ths: no rows" in message
     assert "web.ifzq.gtimg.cn" in message and "501" in message
+
+
+def test_tencent_501_skips_same_host_backoff_and_uses_second_host(monkeypatch):
+    """WAF 501 is a JS challenge, not transient 5xx: don't sleep/backoff 4x on host 1."""
+    monkeypatch.setenv("EM_TENCENT_PROXY", "http://127.0.0.1:8899")
+    monkeypatch.setattr(client_mod, "_tencent_proxy_opener", lambda url: fake_open)
+
+    requests = []
+    sleeps = []
+
+    class FakeResp:
+        def __init__(self, body):
+            self._body = body
+            self.headers = {}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return self._body
+
+    def fake_open(req, timeout=None):
+        url = req.full_url if hasattr(req, "full_url") else str(req)
+        requests.append(url)
+        if "web.ifzq.gtimg.cn" in url:
+            raise client_mod.urllib.error.HTTPError(url, 501, "Not Implemented", {}, None)
+        body = json.dumps({"data": {"sh600519": {"qfqday": [["2026-12-25", "0", "1309.69"]]}}}).encode()
+        return FakeResp(body)
+
+    monkeypatch.setattr(client_mod.urllib.request, "urlopen", lambda *a, **k: (_ for _ in ()).throw(AssertionError("direct urlopen not expected on bridge route")))
+    monkeypatch.setattr(client_mod.time, "sleep", lambda s: sleeps.append(s))
+
+    client = client_mod.EastmoneyClient(min_interval_s=0.0)
+    client._pacer.wait_turn = lambda: None
+
+    ths_called = []
+    monkeypatch.setattr(client, "_ths_daily_closes", lambda *a, **k: ths_called.append(1) or [])
+    closes = client.daily_closes("600519.SH", count=120)
+
+    assert closes == [1309.69]
+    assert len(requests) == 2
+    assert "web.ifzq.gtimg.cn" in requests[0] and "ifzq.gtimg.cn" in requests[1]
+    assert sleeps == [], f"501 must fail over without backoff sleeps, got {sleeps}"
+    assert ths_called == []
