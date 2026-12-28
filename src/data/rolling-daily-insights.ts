@@ -32,6 +32,161 @@ export type DailyInsightReport = {
 };
 
 export const rollingDailyReports = {
+  '2026-12-28': {
+  "tradeDate": "2026-12-28",
+  "shortDate": "12/28",
+  "title": "12月28日滚动信号收盘复盘",
+  "subtitle": "四市场16个启用标的全量核查：14条D1首次入库、6个信号标的；盘后、缺价及未完成会话分层观察。",
+  "cutoff": "北京时间2026-12-28 18:33左右；A股日线与港股腾讯收盘；COMEX纽约会话未完成，白银仅盘中。",
+  "summary": "确认2、收复0、分化0、观察4。创新医疗盘中90m与国民技术空方在收盘侧成立；华天科技仅盘后入库；港股两只D1首次价缺失，API投影与同日行情尺度冲突；白银会话未结束。其余启用标的今日 D1 无新增，不把历史冒充今日。",
+  "buyRule": "先等正式多方与回踩承接；观察窗不替代正式买点。港股价格尺度未核、缺价和盘后节点均不得当作已验证入场。",
+  "sellRule": "盘中空方只做收盘侧复核，不等于自动减仓；盘后信号下一会话验证。首次价缺失或尺度冲突不输出可执行锚。",
+  "discipline": "保持D1首次入库身份和原始价格；同标的同方向最大/最小不超过1.01合并信号簇，缺价不作零价。收到时间与真实触发时刻分开，A股sina-m1接收时间不能证明分钟可成交。正式多方重置此前卖轮；多轮时序不计成独立样本。UNAVAILABLE / INSUFFICIENT明确缺口；收益/MFE/MAE/胜率未重算，不估算；只读研究，不改权重、仓位或动作。",
+  "signals": [
+    {
+      "name": "创新医疗",
+      "symbol": "002173",
+      "market": "A股",
+      "direction": "SELL",
+      "nodes": "90m SELL；120m SELL（首次入库；正式窗，105m/5m仅观察）",
+      "signalPrices": "90m 14.07（sina-m1）；120m 13.92（sina-m1）",
+      "close": "13.92 CNY（2026-12-28收盘）",
+      "change": "-2.59%",
+      "validation": "confirmed",
+      "validationLabel": "确认：收盘侧成立",
+      "verdict": "收盘13.92；盘中空方锚收盘侧确认。盘后节点单列观察，不计为可执行盘中样本。",
+      "support": "13.85（日低）",
+      "pressure": "13.92；14.07（首次锚）；14.21（日高）",
+      "buyPlan": "先观察13.85附近止跌；需正式多方信号与回踩承接，不能以RSI低直接抄底。",
+      "sellPlan": "反抽首次空方锚受阻或跌破13.85时复核原有风险约束；盘后信号下一交易日再验证，不自动调整仓位。",
+      "evidence": [
+        "D1首次入库 event_id=evt_1798427709436_epvdb0；90m SELL；triggered_at=2026-12-28T03:15:09.436Z；received_at=2026-12-28T03:15:09.436Z；原始价14.07；source=sina-m1。",
+        "D1首次入库 event_id=evt_1798442220538_kb9ctv；120m SELL；triggered_at=2026-12-28T07:17:00.538Z；received_at=2026-12-28T07:17:00.538Z；原始价13.92；source=sina-m1。",
+        "近价簇（同方向最大/最小不超过1.01）：120m @ 13.92；90m @ 14.07。缺价节点不形成价格簇。",
+        "iWenCai 20261228：开 14.08、高 14.21、低 13.85、收 13.92、成交量 12349293、换手率 2.934、MA5 14.59、MA10 14.801、MA20 15.299、DIF -0.363、DEA -0.273、RSI6 33.474、RSI12 39.6；量比/主力资金净流入/获利盘/平均成本/90%筹码集中度UNAVAILABLE；Tencent同日收盘交叉核验一致。"
+      ]
+    },
+    {
+      "name": "国民技术",
+      "symbol": "300077",
+      "market": "A股",
+      "direction": "SELL",
+      "nodes": "10m SELL；30m SELL（首次入库；正式窗，105m/5m仅观察）",
+      "signalPrices": "10m 17.16（sina-m1）；30m 17.39（sina-m1）",
+      "close": "16.83 CNY（2026-12-28收盘）",
+      "change": "-5.82%",
+      "validation": "confirmed",
+      "validationLabel": "确认：收盘侧成立",
+      "verdict": "收盘16.83；盘中空方锚收盘侧确认。",
+      "support": "16.8（日低）",
+      "pressure": "17.16；17.39（首次锚）；18.65（日高）",
+      "buyPlan": "先观察16.8附近止跌；需正式多方信号与回踩承接，不能以RSI低直接抄底。",
+      "sellPlan": "反抽首次空方锚受阻或跌破16.8时复核原有风险约束；盘后信号下一交易日再验证，不自动调整仓位。",
+      "evidence": [
+        "D1首次入库 event_id=evt_1798422904494_b1x9e7；10m SELL；triggered_at=2026-12-28T01:55:04.494Z；received_at=2026-12-28T01:55:04.494Z；原始价17.16；source=sina-m1。",
+        "D1首次入库 event_id=evt_1798424108470_2hh8q9；30m SELL；triggered_at=2026-12-28T02:15:08.470Z；received_at=2026-12-28T02:15:08.470Z；原始价17.39；source=sina-m1。",
+        "近价簇（同方向最大/最小不超过1.01）：10m @ 17.16；30m @ 17.39。缺价节点不形成价格簇。",
+        "iWenCai 20261228：开 18.26、高 18.65、低 16.8、收 16.83、成交量 58361927、换手率 10.231、MA5 17.716、MA10 18.156、MA20 18.181、DIF 0.355、DEA 0.58、RSI6 33.402、RSI12 44.277；量比/主力资金净流入/获利盘/平均成本/90%筹码集中度UNAVAILABLE；Tencent同日收盘交叉核验一致。"
+      ]
+    },
+    {
+      "name": "华天科技",
+      "symbol": "002185",
+      "market": "A股",
+      "direction": "SELL",
+      "nodes": "240m SELL（首次入库；正式窗，105m/5m仅观察）",
+      "signalPrices": "240m 12.46（sina-m1）",
+      "close": "12.46 CNY（2026-12-28收盘）",
+      "change": "-0.80%",
+      "validation": "watch",
+      "validationLabel": "观察：证据或时序不足",
+      "verdict": "收盘12.46；仅有15:17盘后入库节点，不能用同一个收盘价自我确认，留待下一交易日观察。盘后节点单列观察，不计为可执行盘中样本。",
+      "support": "12.32（日低）",
+      "pressure": "12.46（首次锚）；12.66（日高）",
+      "buyPlan": "先观察12.32附近止跌；需正式多方信号与回踩承接，不能以RSI低直接抄底。",
+      "sellPlan": "反抽首次空方锚受阻或跌破12.32时复核原有风险约束；盘后信号下一交易日再验证，不自动调整仓位。",
+      "evidence": [
+        "D1首次入库 event_id=evt_1798442221216_846w3l；240m SELL；triggered_at=2026-12-28T07:17:01.216Z；received_at=2026-12-28T07:17:01.216Z；原始价12.46；source=sina-m1。",
+        "近价簇（同方向最大/最小不超过1.01）：240m @ 12.46。缺价节点不形成价格簇。",
+        "iWenCai 20261228：开 12.53、高 12.66、低 12.32、收 12.46、成交量 52317604、换手率 1.571、MA5 12.838、MA10 13.238、MA20 13.734、DIF -0.434、DEA -0.321、RSI6 17.295、RSI12 31.734；量比/主力资金净流入/获利盘/平均成本/90%筹码集中度UNAVAILABLE；Tencent同日收盘交叉核验一致。"
+      ]
+    },
+    {
+      "name": "白银现货",
+      "symbol": "SI=F",
+      "market": "期货",
+      "direction": "SELL",
+      "nodes": "10m SELL；15m SELL；30m SELL（首次入库；正式窗，105m/5m仅观察）",
+      "signalPrices": "10m 42.0105（webhook）；15m 41.735（webhook）；30m 41.6404（webhook）",
+      "close": "41.975 USD/oz（Yahoo盘中，非结算）",
+      "change": "-1.82%",
+      "validation": "watch",
+      "validationLabel": "观察：证据或时序不足",
+      "verdict": "纽约12月28日交易时段尚未结束，三个空方节点合并一个近价簇；仅作盘中价格侧观察，不能宣称收盘或结算确认。",
+      "support": "41.67（Yahoo盘中低）",
+      "pressure": "43.24（Yahoo盘中高）",
+      "buyPlan": "等待本会话结束与正式多方信号；现货与期货分开，不用盘中收复代替结算验证。",
+      "sellPlan": "观察首次空方簇与同源盘中高低位，待完整会话再复核；不跨品种生成操作。",
+      "evidence": [
+        "D1首次入库 event_id=evt_1798424400860_qtizt7；10m SELL；triggered_at=2026-12-28T02:20:00Z；received_at=2026-12-28T02:20:00.860Z；原始价42.0105；source=webhook。",
+        "D1首次入库 event_id=evt_1798426802359_8m7c6m；15m SELL；triggered_at=2026-12-28T03:00:00Z；received_at=2026-12-28T03:00:02.359Z；原始价41.735；source=webhook。",
+        "D1首次入库 event_id=evt_1798443003513_13j1vh；30m SELL；triggered_at=2026-12-28T07:30:00Z；received_at=2026-12-28T07:30:03.513Z；原始价41.6404；source=webhook。",
+        "近价簇（同方向最大/最小不超过1.01）：30m/15m/10m @ 41.6404,41.735,42.0105。缺价节点不形成价格簇。",
+        "Yahoo SI=F / COMEX / Silver Mar 27，快照2026-12-28T18:22:21+08:00：41.975 USD/oz，日高43.24、日低41.67、量13971；当前纽约会话未完成。",
+        "Sina hf_XAG现货旁证：2026-12-28T18:32:00+08:00，41.73 USD/oz，-2.09%；不同合约/现货只作旁证，不替代SI=F收盘。期货筹码/RSI6 UNAVAILABLE。"
+      ]
+    },
+    {
+      "name": "中国宏桥",
+      "symbol": "01378",
+      "market": "港股",
+      "direction": "SELL",
+      "nodes": "60m SELL（首次入库；正式窗，105m/5m仅观察）",
+      "signalPrices": "60m D1首次价UNAVAILABLE；API投影22.86（tencent-minute，非原始价）",
+      "close": "16.68 HKD（2026-12-28收盘）",
+      "change": "-2.17%",
+      "validation": "watch",
+      "validationLabel": "观察：证据或时序不足",
+      "verdict": "公开API投影锚（非D1首次价）与腾讯同日行情尺度明显不一致，全部保留原值并标为观察；不可把大幅价差当作空方确认。",
+      "support": "16.63（腾讯日低）",
+      "pressure": "17.22（腾讯日高）；API投影锚暂不作有效执行位",
+      "buyPlan": "仅参考同源当日日低至日高观察承接；先消歧首次价来源与尺度，再评估正式多方，不用缺价节点下单。",
+      "sellPlan": "首次锚尺度待核，不以该锚生成交易价位；参考同源日低失守情形复核既定风险约束。",
+      "evidence": [
+        "D1首次入库 event_id=evt_1798427705144_3s3mbg；60m SELL；triggered_at=2026-12-28T03:15:05.144Z；received_at=2026-12-28T03:15:05.144Z；原始价UNAVAILABLE；source=UNAVAILABLE。",
+        "D1上述节点首次价全部NULL，不能作为可执行价格簇。公开API的tencent-minute投影与同日腾讯行情尺度冲突，未验证，不替代首次价。",
+        "Tencent 2026/12/28 16:08:07：开17.050、高17.220、低16.630、收16.680 HKD，涨跌-2.17%；API投影锚不在同日高低区间，身份/复权/价格尺度未独立消歧，验证UNAVAILABLE / INSUFFICIENT，不回填或改写原始锚。"
+      ]
+    },
+    {
+      "name": "澜起科技",
+      "symbol": "06809",
+      "market": "港股",
+      "direction": "MIXED",
+      "nodes": "150m SELL；5h BUY；5.5h BUY；3h BUY；180m SELL（首次入库；正式窗，105m/5m仅观察）",
+      "signalPrices": "150m D1首次价UNAVAILABLE；API投影260.6（tencent-minute，非原始价）；5h D1首次价UNAVAILABLE；5.5h D1首次价UNAVAILABLE；3h D1首次价UNAVAILABLE；API投影266（tencent-minute，非原始价）；180m D1首次价UNAVAILABLE；API投影266（tencent-minute，非原始价）",
+      "close": "146.7 HKD（2026-12-28收盘）",
+      "change": "-4.93%",
+      "validation": "watch",
+      "validationLabel": "观察：证据或时序不足",
+      "verdict": "公开API投影锚（非D1首次价）与腾讯同日行情尺度明显不一致，全部保留原值并标为观察；不可把大幅价差当作空方确认。5h/5.5h多方缺价，3h多方与180m空方均16:27盘后入库且D1原始价均缺失；正式多方重置此前卖轮，仅作多轮时序展示。",
+      "support": "144.8（腾讯日低）",
+      "pressure": "154.9（腾讯日高）；API投影锚暂不作有效执行位",
+      "buyPlan": "仅参考同源当日日低至日高观察承接；先消歧首次价来源与尺度，再评估正式多方，不用缺价节点下单。",
+      "sellPlan": "首次锚尺度待核，不以该锚生成交易价位；参考同源日低失守情形复核既定风险约束。",
+      "evidence": [
+        "D1首次入库 event_id=evt_1798429506707_4xttc2；150m SELL；triggered_at=2026-12-28T03:45:06.707Z；received_at=2026-12-28T03:45:06.707Z；原始价UNAVAILABLE；source=UNAVAILABLE。",
+        "D1首次入库 event_id=evt_1798438510741_ecb5vc；5h BUY；triggered_at=2026-12-28T06:15:10.741Z；received_at=2026-12-28T06:15:10.741Z；原始价UNAVAILABLE；source=UNAVAILABLE。",
+        "D1首次入库 event_id=evt_1798440314814_rhuw62；5.5h BUY；triggered_at=2026-12-28T06:45:14.814Z；received_at=2026-12-28T06:45:14.814Z；原始价UNAVAILABLE；source=UNAVAILABLE。",
+        "D1首次入库 event_id=evt_1798446420364_4d7d6a；3h BUY；triggered_at=2026-12-28T08:27:00.364Z；received_at=2026-12-28T08:27:00.364Z；原始价UNAVAILABLE；source=UNAVAILABLE。",
+        "D1首次入库 event_id=evt_1798446420653_k2aobs；180m SELL；triggered_at=2026-12-28T08:27:00.653Z；received_at=2026-12-28T08:27:00.653Z；原始价UNAVAILABLE；source=UNAVAILABLE。",
+        "D1上述节点首次价全部NULL，不能作为可执行价格簇。公开API的tencent-minute投影与同日腾讯行情尺度冲突，未验证，不替代首次价。",
+        "Tencent 2026/12/28 16:08:11：开154.900、高154.900、低144.800、收146.700 HKD，涨跌-4.93%；API投影锚不在同日高低区间，身份/复权/价格尺度未独立消歧，验证UNAVAILABLE / INSUFFICIENT，不回填或改写原始锚。"
+      ]
+    }
+  ],
+  "sources": "BaoStock query_trade_dates 2026-12-28 trading_day=true（calendar.txt）；公开启用清单items/count=16；batch精确覆盖16/16，六标的fresh/live，单标的storage=d1复核；D1原始事件已按event_id对账；iWenCai多key wrapper：完整复合查询空，简化批量retry覆盖3/3，trace_id=f1de0f6598ba9f769083f721c2280790bbe6146b154f88c6747818bf89a35248；20261228全部日期字段验证；腾讯A股收盘独立交叉一致；Tencent hk01378/hk06809同日收盘，D1首次价全部NULL且API投影不在当日区间，保留冲突待核；Yahoo SI=F盘中+Sina hf_XAG现货，分清COMEX/现货与纽约会话；美国TSLA今日D1无新增"
+},
   '2026-12-25': {
   "tradeDate": "2026-12-25",
   "shortDate": "12/25",
@@ -8945,7 +9100,8 @@ export const rollingDailyReports = {
 };
 
 export const rollingDailyArticleCatalog = [
-  { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-25', href: '/rolling/insights/' },
+  { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-28', href: '/rolling/insights/' },
+  { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-25', href: '/rolling/insights/2026-12-25/' },
   { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-24', href: '/rolling/insights/2026-12-24/' },
 { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-23', href: '/rolling/insights/2026-12-23/' },
 { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-16', href: '/rolling/insights/2026-12-16/' },
