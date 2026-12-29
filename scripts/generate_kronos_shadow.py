@@ -17,6 +17,8 @@ import random
 import sqlite3
 import sys
 import tempfile
+import urllib.parse
+import urllib.request
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -176,6 +178,40 @@ def _calendar_from_local_baostock(start: date, end: date) -> list[pd.Timestamp]:
             bs.logout()
 
 
+PUBLIC_CALENDAR_URL = "https://etf.peekabo.cc/api/public/v1/market-calendar"
+
+
+def _calendar_from_public_market_calendar(start: date, end: date) -> list[pd.Timestamp]:
+    """Future CN sessions from the site's D1 exchange calendar (exchange_calendars XSHG).
+
+    Third source: when both BaoStock routes answer (blacklist / edge failure) the public
+    calendar still covers the year end, and the official SSE 2027 notice bridge extends
+    it past its horizon.
+    """
+    limit = (end - start).days + 1
+    query = urllib.parse.urlencode({"market": "CN_A", "from": start.isoformat(), "limit": limit})
+    request = urllib.request.Request(
+        f"{PUBLIC_CALENDAR_URL}?{query}",
+        headers={"User-Agent": "ETF-Compass-Kronos-Calendar/1.0", "Cache-Control": "no-cache"},
+    )
+    with urllib.request.urlopen(request, timeout=15) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+    rows = payload.get("sessions") if isinstance(payload, dict) else None
+    if not isinstance(rows, list):
+        raise RuntimeError("public calendar response lacks sessions")
+    sessions: list[pd.Timestamp] = []
+    for row in rows:
+        if not isinstance(row, dict) or not row.get("trade_date"):
+            continue
+        value = row.get("is_open")
+        if type(value) not in (int, bool) or value not in (0, 1):
+            continue
+        day = date.fromisoformat(str(row["trade_date"]))
+        if start <= day <= end and bool(value):
+            sessions.append(pd.Timestamp(day))
+    return sorted(set(sessions))
+
+
 # 上交所《关于2027年部分节假日休市安排的通知》（上证函〔2026〕4229号，2026-12-23）
 # Official source: https://www.sse.com.cn/disclosure/announcement/general/c/c_20261223_10841920.shtml
 # BaoStock 与 exchange_calendars 的预置交易日历常滞后于年末公告；主源返回不足 count 天时，
@@ -259,6 +295,14 @@ def next_cn_sessions(after: date, count: int = HORIZON) -> list[pd.Timestamp]:
             sessions = _calendar_from_local_baostock(start, end)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"local calendar: {type(exc).__name__}: {exc}")
+    if len(sessions) < count:
+        try:
+            public_sessions = _calendar_from_public_market_calendar(start, end)
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"public calendar: {type(exc).__name__}: {exc}")
+        else:
+            if len(public_sessions) > len(sessions):
+                sessions = public_sessions
     _assert_no_official_closed_conflict(sessions)
     if len(sessions) < count:
         return _bridge_cn_sessions_official_notice(after, count, sessions, errors)

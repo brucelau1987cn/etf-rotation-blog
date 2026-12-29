@@ -268,11 +268,49 @@ def test_next_cn_sessions_falls_back_to_local_after_cf_error(monkeypatch):
     assert kronos.next_cn_sessions(pd.Timestamp("2026-09-15").date()) == local
 
 
+def test_next_cn_sessions_falls_back_to_public_calendar_when_baostock_fails(monkeypatch):
+    monkeypatch.delenv("CF_BAOSTOCK_BASE_URL", raising=False)
+    monkeypatch.delenv("CF_BAOSTOCK_TOKEN", raising=False)
+    monkeypatch.setattr(kronos, "_calendar_from_local_baostock", lambda *args: (_ for _ in ()).throw(RuntimeError("blacklist")))
+    public = [pd.Timestamp("2026-12-29"), pd.Timestamp("2026-12-30"), pd.Timestamp("2026-12-31"),
+              pd.Timestamp("2027-01-04"), pd.Timestamp("2027-01-05")]
+    calls = []
+
+    def fake_public(start, end):
+        calls.append((start, end))
+        return public
+
+    monkeypatch.setattr(kronos, "_calendar_from_public_market_calendar", fake_public)
+
+    sessions = kronos.next_cn_sessions(date(2026, 12, 28), 5)
+
+    assert [item.date().isoformat() for item in sessions] == [item.date().isoformat() for item in public]
+    assert calls == [(date(2026, 12, 29), date(2027, 1, 22))]
+
+
+def test_next_cn_sessions_public_calendar_year_end_then_notice_bridge(monkeypatch):
+    monkeypatch.delenv("CF_BAOSTOCK_BASE_URL", raising=False)
+    monkeypatch.delenv("CF_BAOSTOCK_TOKEN", raising=False)
+    monkeypatch.setattr(kronos, "_calendar_from_local_baostock", lambda *args: (_ for _ in ()).throw(RuntimeError("blacklist")))
+    # The D1 calendar stops at 2026-12-31; the SSE 2027 notice bridge adds the January sessions.
+    monkeypatch.setattr(
+        kronos, "_calendar_from_public_market_calendar",
+        lambda *args: [pd.Timestamp("2026-12-29"), pd.Timestamp("2026-12-30"), pd.Timestamp("2026-12-31")],
+    )
+
+    sessions = kronos.next_cn_sessions(date(2026, 12, 28), 5)
+
+    assert [item.date().isoformat() for item in sessions] == [
+        "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-04", "2027-01-05",
+    ]
+
+
 def test_next_cn_sessions_bridges_year_end_with_official_sse_notice(monkeypatch):
     monkeypatch.delenv("CF_BAOSTOCK_BASE_URL", raising=False)
     monkeypatch.delenv("CF_BAOSTOCK_TOKEN", raising=False)
     local = list(pd.bdate_range("2026-12-28", periods=4))  # through 2026-12-31 only
     monkeypatch.setattr(kronos, "_calendar_from_local_baostock", lambda *args: local)
+    monkeypatch.setattr(kronos, "_calendar_from_public_market_calendar", lambda *args: [])
 
     sessions = kronos.next_cn_sessions(date(2026, 12, 25), 5)
 
@@ -285,6 +323,7 @@ def test_next_cn_sessions_bridge_skips_spring_festival(monkeypatch):
     monkeypatch.delenv("CF_BAOSTOCK_BASE_URL", raising=False)
     monkeypatch.delenv("CF_BAOSTOCK_TOKEN", raising=False)
     monkeypatch.setattr(kronos, "_calendar_from_local_baostock", lambda *args: [pd.Timestamp("2027-02-04")])
+    monkeypatch.setattr(kronos, "_calendar_from_public_market_calendar", lambda *args: [])
 
     sessions = kronos.next_cn_sessions(date(2027, 2, 3), 5)
 
@@ -297,6 +336,7 @@ def test_next_cn_sessions_bridge_refuses_without_primary_coverage(monkeypatch):
     monkeypatch.delenv("CF_BAOSTOCK_BASE_URL", raising=False)
     monkeypatch.delenv("CF_BAOSTOCK_TOKEN", raising=False)
     monkeypatch.setattr(kronos, "_calendar_from_local_baostock", lambda *args: [])
+    monkeypatch.setattr(kronos, "_calendar_from_public_market_calendar", lambda *args: [])
 
     with pytest.raises(RuntimeError, match="official SSE"):
         kronos.next_cn_sessions(date(2026, 12, 25), 5)
@@ -309,6 +349,7 @@ def test_next_cn_sessions_bridge_refuses_beyond_notice_year(monkeypatch):
         kronos, "_calendar_from_local_baostock",
         lambda *args: [pd.Timestamp("2027-12-30"), pd.Timestamp("2027-12-31")],
     )
+    monkeypatch.setattr(kronos, "_calendar_from_public_market_calendar", lambda *args: [])
 
     with pytest.raises(RuntimeError, match="official SSE"):
         kronos.next_cn_sessions(date(2027, 12, 29), 5)
@@ -335,6 +376,7 @@ def test_next_cn_sessions_bridge_conflict_also_checked_on_partial_primary(monkey
         kronos, "_calendar_from_local_baostock",
         lambda *args: [pd.Timestamp("2026-12-31"), pd.Timestamp("2027-01-01")],
     )
+    monkeypatch.setattr(kronos, "_calendar_from_public_market_calendar", lambda *args: [])
 
     with pytest.raises(RuntimeError, match="official SSE"):
         kronos.next_cn_sessions(date(2026, 12, 25), 3)
