@@ -779,11 +779,16 @@ def collect_supervised(universe, worker_count: int, state_path: Path):
 
 IWENCAI_CLI = "/root/.hermes/scripts/iwencai-market-query"
 IWENCAI_BATCH = 30
-IWENCAI_FIELDS = ("市盈率(pe,ttm)", "市净率", "市销率ttm", "市现率ttm", "总股本", "收盘价")
+IWENCAI_FIELDS = ("市盈率(pe,ttm)", "市净率", "市销率ttm", "市现率ttm", "总股本", "收盘价", "涨跌幅")
 
 
-def _iwencai_rows(codes: list[str], trade_date: str) -> dict[str, dict[str, Any]]:
-    """One iWenCai query for up to 30 codes at one date; {} when it cannot answer."""
+def _iwencai_rows(codes: list[str], trade_date: str, depth: int = 0) -> dict[str, dict[str, Any]]:
+    """One iWenCai query for up to 30 codes at one date; {} when it cannot answer.
+
+    iWenCai intermittently answers a valid batch with ``code_count: 0``; retry,
+    then split the batch in half (the provider parses narrower queries more
+    reliably) before giving up on a code.
+    """
     ymd = trade_date.replace("-", "")
     tail = "、".join(f"{field}[{ymd}]" for field in IWENCAI_FIELDS)
     query = "、".join(codes) + " " + tail
@@ -803,6 +808,11 @@ def _iwencai_rows(codes: list[str], trade_date: str) -> dict[str, dict[str, Any]
         if parsed:
             return parsed
         time.sleep(2)
+    if len(codes) > 1 and depth < 3:
+        middle = len(codes) // 2
+        merged = _iwencai_rows(codes[:middle], trade_date, depth + 1)
+        merged.update(_iwencai_rows(codes[middle:], trade_date, depth + 1))
+        return merged
     return {}
 
 
@@ -827,6 +837,8 @@ def _iwencai_values(row: dict[str, Any], trade_date: str) -> dict[str, float | N
             target = "total_share"
         elif field.startswith("收盘价"):
             target = "close"
+        elif field.startswith("涨跌幅"):
+            target = "pct_change"
         if target:
             values[target] = finite_or_none(raw)
     return values
@@ -850,7 +862,9 @@ def collect_iwencai(universe: list[dict[str, str]], trade_date: str) -> tuple[li
             if values.get("close") is None or values.get("close") <= 0:
                 failures[code] = "iWenCai close missing"
                 continue
-            pct = finite_or_none(row.get("最新涨跌幅"))
+            pct = values.get("pct_change")
+            if pct is None:
+                pct = finite_or_none(row.get("最新涨跌幅"))
             items.append({
                 "stock_code": code,
                 "stock_name": names.get(code) or str(row.get("股票简称") or ""),
