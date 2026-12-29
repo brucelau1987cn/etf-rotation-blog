@@ -859,8 +859,17 @@ def collect_iwencai(universe: list[dict[str, str]], trade_date: str) -> tuple[li
                 failures[code] = "iWenCai returned no valuation row"
                 continue
             values = _iwencai_values(row, trade_date)
+            if values.get("close") is None or values.get("close") <= 0 or not values.get("total_share"):
+                # 批量查询偶发丢字段（总股本/收盘价）：单只回查一次再判定失败
+                retry = _iwencai_rows([code], trade_date).get(code)
+                if retry is not None:
+                    values = _iwencai_values(retry, trade_date)
+                    row = retry
             if values.get("close") is None or values.get("close") <= 0:
                 failures[code] = "iWenCai close missing"
+                continue
+            if not values.get("total_share"):
+                failures[code] = "iWenCai total_share missing"
                 continue
             pct = values.get("pct_change")
             if pct is None:

@@ -496,3 +496,31 @@ def test_finalize_iwencai_batch_builds_shadow_metric():
     assert metric["pct_change"] == -0.18
     assert metric["fundamental_shadow_status"] == "ACCUMULATING"
     assert metric["fundamental_shadow_sessions"] == 12
+
+
+def test_collect_iwencai_retries_single_code_when_batch_row_loses_share(monkeypatch):
+    """批量查询偶发丢总股本字段时，单只回查一次补齐，不能整批崩掉夜间流水线。"""
+    from scripts import a_share_fundamental_shadow as shadow
+
+    calls = []
+
+    def fake_rows(codes, trade_date, depth=0):
+        calls.append(list(codes))
+        if len(codes) > 1:
+            return {
+                "000001": {"股票代码": "000001.SZ", "收盘价[20261229]": 12.14,
+                           "总股本[20261229]": 1e9, "市盈率(pe,ttm)[20261229]": 5.0},
+                "002809": {"股票代码": "002809.SZ", "收盘价[20261229]": 6.06},
+            }
+        return {"002809": {"股票代码": "002809.SZ", "收盘价[20261229]": 6.06,
+                           "总股本[20261229]": 240260213.0, "市盈率(pe,ttm)[20261229]": 20.0}}
+
+    monkeypatch.setattr(shadow, "_iwencai_rows", fake_rows)
+    universe = [{"code": "000001", "name": "平安银行"}, {"code": "002809", "name": "红墙股份"}]
+
+    items, failures = shadow.collect_iwencai(universe, "2026-12-29")
+
+    assert failures == {}
+    assert calls == [["000001", "002809"], ["002809"]]
+    shares = {item["stock_code"]: item["total_share"] for item in items}
+    assert shares == {"000001": 1e9, "002809": 240260213.0}
