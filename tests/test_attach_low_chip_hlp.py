@@ -9,11 +9,16 @@ import pytest
 
 from scripts import attach_low_chip_hlp as module
 
+REAL_FETCH_TENCENT_FRAMES = module.fetch_tencent_frames
+
 
 @pytest.fixture(autouse=True)
 def isolate_hlp_cache(monkeypatch, tmp_path):
     monkeypatch.setattr(module, "SERIES_CACHE", tmp_path / "hlp-series.json")
     monkeypatch.setattr(module, "LOCAL_LOCK", tmp_path / "baostock.lock")
+    # 腾讯本地 CYQ 兜底默认返回空集，既有用例仍按 BaoStock 路径断言；
+    # 需要验证腾讯兜底的用例自行覆盖本桩。
+    monkeypatch.setattr(module, "fetch_tencent_frames", lambda *_args, **_kwargs: {})
 
 
 class CFClient:
@@ -419,7 +424,8 @@ def test_overall_budget_failure_names_stage_and_preserves_formal_data(tmp_path, 
     monkeypatch.setattr(module, 'fetch_ths_chip_profit_series', lambda *_args, **_kwargs: [])
     fallback = pd.DataFrame([{'date': str(index)} for index in range(100)])
 
-    with pytest.raises(module.StageTimeout, match=r'overall budget .* stage=local-baostock'):
+    # 2026-12-29：THS 之后新增腾讯本地 CYQ 兜底阶段，预算首先在它这里耗尽，stage 名应指向该阶段。
+    with pytest.raises(module.StageTimeout, match=r'overall budget .* stage=tencent-qfq-cyq'):
         module.build_and_publish(
             target, total_budget=1, local_budget=1,
             clock=lambda: next(ticks),
@@ -848,3 +854,182 @@ def test_failure_summary_bounded_with_long_batch_and_cf_errors(tmp_path, monkeyp
     assert 'local-baostock' in msg
     assert '2' in msg
     assert target.read_bytes() == original_bytes
+
+
+def test_tencent_cyq_fallback_replaces_baostock_when_ths_series_short(tmp_path, monkeypatch):
+    """同花顺 chip-list 只回 40 个交易日时，腾讯本地 CYQ 兜底先于 BaoStock。"""
+    code = '600000.SH'
+    target = tmp_path / 'stocks.json'
+    target.write_text(json.dumps({
+        'data_as_of': '2026-12-29', 'intersection': [code], 'enrichments': {code: {}},
+    }), encoding='utf-8')
+    short = [
+        {'date': f'2026-11-{(index % 28) + 1:02d}', 'profit_ratio': 1.0,
+         'close': 10.0, 'average_cost': 9.0}
+        for index in range(40)
+    ]
+    short[-1]['date'] = '2026-12-29'
+    frame = pd.DataFrame([
+        {'date': f'2026-{index // 28 + 1:02d}-{index % 28 + 1:02d}', 'high': 11.0, 'low': 9.0,
+         'close': 10.0, 'turn': 1.0, 'tradestatus': '1'}
+        for index in range(100)
+    ])
+    frame.attrs['source'] = 'tencent-qfq-cyq'
+    calls = []
+
+    def fake_tencent(codes, start, end, **kwargs):
+        calls.append((list(codes), start, end))
+        return {symbol: frame.copy() for symbol in codes}
+
+    monkeypatch.setattr(module, 'fetch_ths_chip_profit_series', lambda *_a, **_k: list(short))
+    monkeypatch.setattr(module, 'fetch_tencent_frames', fake_tencent)
+    monkeypatch.setattr(module, 'calc', lambda df: {'hlp': 1, 'source': df.attrs['source'], 'chip_signals': []})
+    monkeypatch.setattr(module, 'fetch_local_batch', lambda *_a, **_k: pytest.fail('BaoStock called'))
+    monkeypatch.setattr(module, 'fetch_cf_batch', lambda *_a, **_k: pytest.fail('CF BaoStock called'))
+
+    coverage = module.build_and_publish(target)
+
+    assert coverage == {'requested': 1, 'computed': 1, 'failed': 0}
+    assert calls and calls[0][0] == [code]
+    payload = json.loads(target.read_text(encoding='utf-8'))
+    assert payload['enrichments'][code]['hlp_metrics']['source'] == 'tencent-qfq-cyq'
+    assert '腾讯前复权日线本地CYQ' in payload['hlp_contract']['source']
+
+
+def test_tencent_stage_failure_falls_through_to_baostock(tmp_path, monkeypatch):
+    code = '600000.SH'
+    target = tmp_path / 'stocks.json'
+    target.write_text(json.dumps({
+        'data_as_of': '2026-12-29', 'intersection': [code], 'enrichments': {code: {}},
+    }), encoding='utf-8')
+    frame = pd.DataFrame([
+        {'date': f'2026-{index // 28 + 1:02d}-{index % 28 + 1:02d}', 'high': 11.0, 'low': 9.0,
+         'close': 10.0, 'turn': 1.0, 'tradestatus': '1'}
+        for index in range(100)
+    ])
+    frame.attrs['source'] = 'local-baostock'
+
+    monkeypatch.setattr(module, 'fetch_ths_chip_profit_series', lambda *_a, **_k: [])
+    monkeypatch.setattr(module, 'fetch_tencent_frames',
+                        lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError('tencent WAF 501')))
+    monkeypatch.setattr(module, 'fetch_local_batch', lambda *_a, **_k: ({code: frame}, {}))
+    monkeypatch.setattr(module, 'calc', lambda df: {'hlp': 1, 'source': df.attrs['source'], 'chip_signals': []})
+
+    coverage = module.build_and_publish(target)
+
+    assert coverage == {'requested': 1, 'computed': 1, 'failed': 0}
+    payload = json.loads(target.read_text(encoding='utf-8'))
+    assert payload['enrichments'][code]['hlp_metrics']['source'] == 'local-baostock'
+    assert 'tencent WAF 501' in payload['hlp_contract']['errors']['tencent-qfq-cyq']
+
+
+def _fake_cyq_module(kline_rows, float_shares, *, rate_limited_at=None, timeout_at=None):
+    import types
+    from scripts import attach_low_chip_hlp as hlp_module
+
+    class TencentRateLimited(RuntimeError):
+        pass
+
+    calls = []
+
+    def fake_kline(code):
+        calls.append(code)
+        if timeout_at is not None and len(calls) >= timeout_at:
+            raise hlp_module.OverallBudgetTimeout('alarm')
+        if rate_limited_at is not None and len(calls) >= rate_limited_at:
+            raise TencentRateLimited('tencent WAF HTTP 501')
+        return kline_rows.get(code, [])
+
+    def fake_frame(rows, shares, start, end):
+        records = [{'date': r[0], 'open': r[1], 'high': r[3], 'low': r[4], 'close': r[2],
+                    'turn': min(100.0, r[5] / shares * 100.0), 'tradestatus': '1'} for r in rows]
+        return pd.DataFrame(records, columns=('date', 'open', 'high', 'low', 'close', 'turn', 'tradestatus'))
+
+    return types.SimpleNamespace(
+        TENCENT_SLEEP=0.0,
+        TencentRateLimited=TencentRateLimited,
+        bare=lambda code: code.split('.')[0],
+        fetch_tencent_float_shares=lambda codes: {c.split('.')[0]: float_shares for c in codes},
+        _tencent_kline_rows=fake_kline,
+        _tencent_frame=fake_frame,
+    ), calls
+
+
+def _kline_rows(count, last='2026-12-29'):
+    rows = []
+    for index in range(count):
+        day = f'2026-{(index // 28) + 1:02d}-{(index % 28) + 1:02d}'
+        rows.append([day, 10.0, 10.0, 11.0, 9.0, 1000.0])
+    rows[-1][0] = last
+    return rows
+
+
+def test_fetch_tencent_frames_tags_source_and_rejects_short_series(monkeypatch):
+    import sys
+
+    fake, calls = _fake_cyq_module({'600000': _kline_rows(120), '000001': _kline_rows(40)}, 1e6)
+    monkeypatch.setitem(sys.modules, 'cyq_chip_shadow', fake)
+    monkeypatch.setattr(module, 'fetch_tencent_frames', REAL_FETCH_TENCENT_FRAMES)
+    errors = {}
+
+    frames = module.fetch_tencent_frames(['600000.SH', '000001.SZ'], '2026-01-01', '2026-12-29', errors=errors)
+
+    assert set(frames) == {'600000.SH'}
+    assert frames['600000.SH'].attrs['source'] == 'tencent-qfq-cyq'
+    assert errors['000001.SZ'] == 'tencent: only 40 bars'
+    assert calls == ['600000', '000001']
+
+
+def test_fetch_tencent_frames_records_batch_errors(monkeypatch):
+    import sys
+
+    fake, _calls = _fake_cyq_module({'600000': _kline_rows(120), '000001': _kline_rows(120)}, 1e6, rate_limited_at=2)
+    monkeypatch.setitem(sys.modules, 'cyq_chip_shadow', fake)
+    monkeypatch.setattr(module, 'fetch_tencent_frames', REAL_FETCH_TENCENT_FRAMES)
+    errors = {}
+
+    frames = module.fetch_tencent_frames(['600000.SH', '000001.SZ'], '2026-01-01', '2026-12-29', errors=errors)
+
+    assert set(frames) == {'600000.SH'}
+    assert 'rate limited' in errors['tencent-qfq-cyq']
+
+
+def test_fetch_tencent_frames_propagates_budget_timeout(monkeypatch):
+    import sys
+
+    fake, _calls = _fake_cyq_module({'600000': _kline_rows(120)}, 1e6, timeout_at=1)
+    monkeypatch.setitem(sys.modules, 'cyq_chip_shadow', fake)
+    monkeypatch.setattr(module, 'fetch_tencent_frames', REAL_FETCH_TENCENT_FRAMES)
+
+    with pytest.raises(module.OverallBudgetTimeout):
+        module.fetch_tencent_frames(['600000.SH'], '2026-01-01', '2026-12-29')
+
+
+def test_short_tencent_frame_falls_back_to_baostock(tmp_path, monkeypatch):
+    code = '600000.SH'
+    target = tmp_path / 'stocks.json'
+    target.write_text(json.dumps({
+        'data_as_of': '2026-12-29', 'intersection': [code], 'enrichments': {code: {}},
+    }), encoding='utf-8')
+    frame = pd.DataFrame([
+        {'date': f'2026-{index // 28 + 1:02d}-{index % 28 + 1:02d}', 'high': 11.0, 'low': 9.0,
+         'close': 10.0, 'turn': 1.0, 'tradestatus': '1'}
+        for index in range(100)
+    ])
+    frame.attrs['source'] = 'local-baostock'
+    seen = []
+
+    def short_tencent(codes, start, end, **kwargs):
+        seen.append(list(codes))
+        return {}
+
+    monkeypatch.setattr(module, 'fetch_ths_chip_profit_series', lambda *_a, **_k: [])
+    monkeypatch.setattr(module, 'fetch_tencent_frames', short_tencent)
+    monkeypatch.setattr(module, 'fetch_local_batch', lambda *_a, **_k: ({code: frame}, {}))
+    monkeypatch.setattr(module, 'calc', lambda df: {'hlp': 1, 'source': df.attrs['source'], 'chip_signals': []})
+
+    coverage = module.build_and_publish(target)
+
+    assert seen == [[code]]
+    assert coverage == {'requested': 1, 'computed': 1, 'failed': 0}
+    assert json.loads(target.read_text(encoding='utf-8'))['enrichments'][code]['hlp_metrics']['source'] == 'local-baostock'

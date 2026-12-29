@@ -377,6 +377,72 @@ def calc(df: pd.DataFrame) -> dict:
     return {'hlp': round(h, 4), 'hlp15': round(h15, 4), 'hlp60': round(h60, 4), 'hlp100': round(h100, 4), 'chip_signals': signals, 'source': str(df.attrs.get('source') or 'baostock-cyq')}
 
 
+TENCENT_STAGE_BUDGET_SECONDS = 2400
+MIN_HLP_SESSIONS = 100
+
+
+def fetch_tencent_frames(codes: list[str], start: str, end: str, *, errors: dict[str, str] | None = None,
+                         stage_budget: float = TENCENT_STAGE_BUDGET_SECONDS,
+                         sleep=time.sleep) -> dict[str, pd.DataFrame]:
+    """腾讯前复权日线 + 流通股本换手率 → 本地 CYQ 帧（BaoStock 不可用时的兜底源）。
+
+    逐只限速并检查阶段预算；不足 100 会话的帧不接收（交回 BaoStock 兜底），
+    超时异常（StageTimeout）一律向上抛，不被单只失败吞掉。
+    """
+    try:
+        from cyq_chip_shadow import (
+            TENCENT_SLEEP, TencentRateLimited, _tencent_frame, _tencent_kline_rows, bare,
+            fetch_tencent_float_shares,
+        )
+    except ModuleNotFoundError:
+        from scripts.cyq_chip_shadow import (
+            TENCENT_SLEEP, TencentRateLimited, _tencent_frame, _tencent_kline_rows, bare,
+            fetch_tencent_float_shares,
+        )
+    errors = errors if errors is not None else {}
+    out: dict[str, pd.DataFrame] = {}
+    started = time.monotonic()
+    try:
+        shares = fetch_tencent_float_shares(list(codes))
+    except StageTimeout:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        errors['tencent-qfq-cyq'] = f'quote unavailable: {type(exc).__name__}: {exc}'
+        return out
+    for index, symbol in enumerate(codes):
+        if time.monotonic() - started > stage_budget:
+            errors['tencent-qfq-cyq'] = f'stage budget {stage_budget:g}s exhausted'
+            break
+        if index:
+            sleep(TENCENT_SLEEP)
+        code = bare(symbol)
+        float_shares = shares.get(code)
+        if not float_shares:
+            errors[symbol] = 'tencent: float shares unavailable'
+            continue
+        try:
+            rows = _tencent_kline_rows(code)
+            frame = _tencent_frame(rows, float_shares, start, end)
+        except StageTimeout:
+            raise
+        except TencentRateLimited as exc:
+            errors['tencent-qfq-cyq'] = f'rate limited: {exc}'
+            break
+        except Exception as exc:  # noqa: BLE001
+            errors[symbol] = f'tencent: {type(exc).__name__}: {exc}'
+            continue
+        if frame is None or frame.empty:
+            errors[symbol] = 'tencent: empty kline'
+            continue
+        if len(frame) < MIN_HLP_SESSIONS:
+            errors[symbol] = f'tencent: only {len(frame)} bars'
+            continue
+        frame = frame.copy()
+        frame.attrs['source'] = 'tencent-qfq-cyq'
+        out[symbol] = frame
+    return out
+
+
 def _non_empty_frames(frames: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
     return {k: v for k, v in frames.items() if v is not None and not v.empty}
 
@@ -495,6 +561,24 @@ def _build_and_publish(path=DATA, history_loader=None, *, client=None,
         save_series_cache(series_cache)
 
     fallback_frames: dict[str, pd.DataFrame] = {}
+    if pending and history_loader is None:
+        # 2026-12-29：BaoStock 双通道（本机黑名单 / CF 网关 502）整体不可用时，
+        # 本地 CYQ 兜底改走腾讯前复权日线 + 流通股本换手率；BaoStock 只补腾讯缺口。
+        stage = 'tencent-qfq-cyq'
+        _ACTIVE_STAGE = stage
+        stage_started = clock()
+        require_budget(stage)
+        try:
+            tencent_frames = fetch_tencent_frames(pending, bs_start, end, errors=errors)
+        except OverallBudgetTimeout:
+            raise
+        except Exception as exc:
+            tencent_frames = {}
+            errors['tencent-qfq-cyq'] = f'{type(exc).__name__}: {exc}'
+        fallback_frames.update(tencent_frames)
+        pending = [symbol for symbol in pending if symbol not in fallback_frames]
+        finish_stage(stage, stage_started, f'ready={len(fallback_frames)}/{len(codes)}')
+
     if pending:
         stage = 'history-loader' if history_loader is not None else 'local-baostock'
         _ACTIVE_STAGE = stage
@@ -544,8 +628,15 @@ def _build_and_publish(path=DATA, history_loader=None, *, client=None,
 
     coverage = {'requested': len(codes), 'computed': computed, 'failed': len([key for key in errors if key in codes])}
     payload['hlp_contract'] = {
-        'formula': 'HLP=THS closing_profit; HLP15/60/100=MA(HLP,N)',
-        'source': '同花顺官方 chip-list → 本地BaoStock单会话 → CF BaoStock补缺',
+        'formula': 'HLP=THS closing_profit（同花顺源）/ 本地CYQ收盘获利比例（本地源）; HLP15/60/100=MA(HLP,N)',
+        'source': '同花顺官方 chip-list → 腾讯前复权日线本地CYQ → 本地BaoStock单会话 → CF BaoStock补缺',
+        'sources': {
+            'ths-chip-list': '同花顺官方 chip_list 曲线复算收盘获利（官方口径）',
+            'tencent-qfq-cyq': '腾讯前复权日线 + 换手率本地 CYQ 推演（估算口径）',
+            'local-baostock': 'BaoStock 前复权日线 + 真实换手率本地 CYQ 推演（估算口径）',
+            'cf-baostock': 'CF 边缘 BaoStock 前复权日线本地 CYQ 推演（估算口径）',
+        },
+        'turn_proxy': 'tencent-qfq-cyq 的换手率 = 成交量 / 当前流通股本 × 100（按最新流通股本折算，非历史时点真实换手率）',
         'window_days': THS_LOOKBACK_DAYS, 'errors': errors, 'coverage': coverage,
     }
     if coverage['failed'] or computed != len(codes):
