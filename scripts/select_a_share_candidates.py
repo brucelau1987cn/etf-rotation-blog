@@ -243,7 +243,7 @@ def atomic_write(path: Path, payload: dict[str, Any]) -> None:
     fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(payload, handle, ensure_ascii=False, indent=2, allow_nan=False)
+            json.dump(payload, handle, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
             handle.write("\n")
             handle.flush()
             os.fsync(handle.fileno())
