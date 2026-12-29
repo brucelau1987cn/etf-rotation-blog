@@ -504,7 +504,7 @@ def test_collect_iwencai_retries_single_code_when_batch_row_loses_share(monkeypa
 
     calls = []
 
-    def fake_rows(codes, trade_date, depth=0, fields=None):
+    def fake_rows(codes, trade_date, depth=0, fields=None, attempts=3):
         calls.append((list(codes), tuple(fields) if fields else None))
         if len(codes) > 1:
             return {

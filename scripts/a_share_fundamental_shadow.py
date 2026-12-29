@@ -786,7 +786,8 @@ IWENCAI_CORE_FIELDS = ("总股本", "收盘价", "涨跌幅")
 
 
 def _iwencai_rows(codes: list[str], trade_date: str, depth: int = 0,
-                  fields: tuple[str, ...] = IWENCAI_FIELDS) -> dict[str, dict[str, Any]]:
+                  fields: tuple[str, ...] = IWENCAI_FIELDS,
+                  attempts: int = 3) -> dict[str, dict[str, Any]]:
     """One iWenCai query for up to 30 codes at one date; {} when it cannot answer.
 
     iWenCai intermittently answers a valid batch with ``code_count: 0``; retry,
@@ -796,7 +797,7 @@ def _iwencai_rows(codes: list[str], trade_date: str, depth: int = 0,
     ymd = trade_date.replace("-", "")
     tail = "、".join(f"{field}[{ymd}]" for field in fields)
     query = "、".join(codes) + " " + tail
-    for attempt in range(3):
+    for attempt in range(attempts):
         try:
             done = subprocess.run(
                 [IWENCAI_CLI, "-q", query, "--limit", str(max(10, len(codes) * 2)), "--timeout", "90"],
@@ -814,8 +815,8 @@ def _iwencai_rows(codes: list[str], trade_date: str, depth: int = 0,
         time.sleep(2)
     if len(codes) > 1 and depth < 3:
         middle = len(codes) // 2
-        merged = _iwencai_rows(codes[:middle], trade_date, depth + 1, fields)
-        merged.update(_iwencai_rows(codes[middle:], trade_date, depth + 1, fields))
+        merged = _iwencai_rows(codes[:middle], trade_date, depth + 1, fields, attempts)
+        merged.update(_iwencai_rows(codes[middle:], trade_date, depth + 1, fields, attempts))
         return merged
     return {}
 
@@ -864,7 +865,7 @@ def collect_iwencai(universe: list[dict[str, str]], trade_date: str) -> tuple[li
                     or not values.get("total_share")):
                 # 批量查询偶发丢字段，或个别标的某个估值字段无值（亏损股没有 PE）
                 # 导致整条问句返回空：按最小字段集单只回查一次再判定失败。
-                retry = _iwencai_rows([code], trade_date, fields=IWENCAI_CORE_FIELDS).get(code)
+                retry = _iwencai_rows([code], trade_date, fields=IWENCAI_CORE_FIELDS, attempts=1).get(code)
                 if retry is not None:
                     values = _iwencai_values(retry, trade_date)
                     row = retry
