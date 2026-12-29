@@ -504,8 +504,8 @@ def test_collect_iwencai_retries_single_code_when_batch_row_loses_share(monkeypa
 
     calls = []
 
-    def fake_rows(codes, trade_date, depth=0):
-        calls.append(list(codes))
+    def fake_rows(codes, trade_date, depth=0, fields=None):
+        calls.append((list(codes), tuple(fields) if fields else None))
         if len(codes) > 1:
             return {
                 "000001": {"股票代码": "000001.SZ", "收盘价[20261229]": 12.14,
@@ -521,6 +521,6 @@ def test_collect_iwencai_retries_single_code_when_batch_row_loses_share(monkeypa
     items, failures = shadow.collect_iwencai(universe, "2026-12-29")
 
     assert failures == {}
-    assert calls == [["000001", "002809"], ["002809"]]
+    assert calls == [(["000001", "002809"], None), (["002809"], shadow.IWENCAI_CORE_FIELDS)]
     shares = {item["stock_code"]: item["total_share"] for item in items}
     assert shares == {"000001": 1e9, "002809": 240260213.0}

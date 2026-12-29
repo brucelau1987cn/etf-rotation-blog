@@ -932,7 +932,7 @@ def _fake_cyq_module(kline_rows, float_shares, *, rate_limited_at=None, timeout_
 
     calls = []
 
-    def fake_kline(code, blocked=None, get=None, rate_limited=()):
+    def fake_kline(code, blocked=None, get=None, rate_limited=(), offset=0):
         calls.append(code)
         if timeout_at is not None and len(calls) >= timeout_at:
             raise hlp_module.OverallBudgetTimeout('alarm')

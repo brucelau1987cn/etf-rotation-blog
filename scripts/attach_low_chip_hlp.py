@@ -389,11 +389,16 @@ TENCENT_KLINE_ENDPOINTS = (
 TENCENT_KLINE_COUNT = 320
 
 
-def _tencent_kline_rows(code: str, blocked: set[str], *, get=None, rate_limited=()) -> list:
-    """按端点顺序取前复权日线；某端点 WAF 后记入 blocked 并不再尝试。"""
+def _tencent_kline_rows(code: str, blocked: set[str], *, get=None, rate_limited=(), offset: int = 0) -> list:
+    """按端点轮转取前复权日线；某端点 WAF 后记入 blocked 并不再尝试。
+
+    轮转起点随标的序号变化，让 300 多只的请求摊到三个入口上，降低单个入口
+    触发 WAF 的概率；被封的入口从后续轮转里剔除。
+    """
     secode = f'sh{code}' if code[:1] == '6' else f'sz{code}'
     last_error = 'tencent kline unavailable'
-    for endpoint in TENCENT_KLINE_ENDPOINTS:
+    rotated = TENCENT_KLINE_ENDPOINTS[offset % len(TENCENT_KLINE_ENDPOINTS):] + TENCENT_KLINE_ENDPOINTS[:offset % len(TENCENT_KLINE_ENDPOINTS)]
+    for endpoint in rotated:
         if endpoint in blocked:
             continue
         url = f'https://{endpoint}?param={secode},day,,,{TENCENT_KLINE_COUNT},qfq'
@@ -455,7 +460,7 @@ def fetch_tencent_frames(codes: list[str], start: str, end: str, *, errors: dict
             errors[symbol] = 'tencent: float shares unavailable'
             continue
         try:
-            rows = _tencent_kline_rows(code, blocked, get=get, rate_limited=TencentRateLimited)
+            rows = _tencent_kline_rows(code, blocked, get=get, rate_limited=TencentRateLimited, offset=index)
             frame = _tencent_frame(rows, float_shares, start, end)
         except StageTimeout:
             raise

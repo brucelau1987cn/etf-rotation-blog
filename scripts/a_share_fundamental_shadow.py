@@ -780,9 +780,13 @@ def collect_supervised(universe, worker_count: int, state_path: Path):
 IWENCAI_CLI = "/root/.hermes/scripts/iwencai-market-query"
 IWENCAI_BATCH = 30
 IWENCAI_FIELDS = ("市盈率(pe,ttm)", "市净率", "市销率ttm", "市现率ttm", "总股本", "收盘价", "涨跌幅")
+# 单只回查用的最小字段集：只要总股本/收盘价/涨跌幅。某个估值字段对个别标的
+# 无值（如亏损股没有 PE）时，整条多字段问句会返回 code_count=0，必须降级到这套。
+IWENCAI_CORE_FIELDS = ("总股本", "收盘价", "涨跌幅")
 
 
-def _iwencai_rows(codes: list[str], trade_date: str, depth: int = 0) -> dict[str, dict[str, Any]]:
+def _iwencai_rows(codes: list[str], trade_date: str, depth: int = 0,
+                  fields: tuple[str, ...] = IWENCAI_FIELDS) -> dict[str, dict[str, Any]]:
     """One iWenCai query for up to 30 codes at one date; {} when it cannot answer.
 
     iWenCai intermittently answers a valid batch with ``code_count: 0``; retry,
@@ -790,7 +794,7 @@ def _iwencai_rows(codes: list[str], trade_date: str, depth: int = 0) -> dict[str
     reliably) before giving up on a code.
     """
     ymd = trade_date.replace("-", "")
-    tail = "、".join(f"{field}[{ymd}]" for field in IWENCAI_FIELDS)
+    tail = "、".join(f"{field}[{ymd}]" for field in fields)
     query = "、".join(codes) + " " + tail
     for attempt in range(3):
         try:
@@ -810,8 +814,8 @@ def _iwencai_rows(codes: list[str], trade_date: str, depth: int = 0) -> dict[str
         time.sleep(2)
     if len(codes) > 1 and depth < 3:
         middle = len(codes) // 2
-        merged = _iwencai_rows(codes[:middle], trade_date, depth + 1)
-        merged.update(_iwencai_rows(codes[middle:], trade_date, depth + 1))
+        merged = _iwencai_rows(codes[:middle], trade_date, depth + 1, fields)
+        merged.update(_iwencai_rows(codes[middle:], trade_date, depth + 1, fields))
         return merged
     return {}
 
@@ -855,16 +859,18 @@ def collect_iwencai(universe: list[dict[str, str]], trade_date: str) -> tuple[li
         rows = _iwencai_rows(chunk, trade_date)
         for code in chunk:
             row = rows.get(code)
-            if row is None:
-                failures[code] = "iWenCai returned no valuation row"
-                continue
-            values = _iwencai_values(row, trade_date)
-            if values.get("close") is None or values.get("close") <= 0 or not values.get("total_share"):
-                # 批量查询偶发丢字段（总股本/收盘价）：单只回查一次再判定失败
-                retry = _iwencai_rows([code], trade_date).get(code)
+            values = _iwencai_values(row, trade_date) if row is not None else {}
+            if (row is None or values.get("close") is None or values.get("close") <= 0
+                    or not values.get("total_share")):
+                # 批量查询偶发丢字段，或个别标的某个估值字段无值（亏损股没有 PE）
+                # 导致整条问句返回空：按最小字段集单只回查一次再判定失败。
+                retry = _iwencai_rows([code], trade_date, fields=IWENCAI_CORE_FIELDS).get(code)
                 if retry is not None:
                     values = _iwencai_values(retry, trade_date)
                     row = retry
+            if row is None:
+                failures[code] = "iWenCai returned no valuation row"
+                continue
             if values.get("close") is None or values.get("close") <= 0:
                 failures[code] = "iWenCai close missing"
                 continue
