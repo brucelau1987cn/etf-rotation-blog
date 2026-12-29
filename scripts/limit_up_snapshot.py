@@ -29,27 +29,31 @@ CN_TZ = timezone(timedelta(hours=8))
 
 
 def latest_trade_date(max_back: int = 7) -> str:
-    """用 baostock 交易日历找最近交易日（YYYYMMDD）；未收盘则回退上一交易日。
+    """用站点 D1 交易日历找最近交易日（YYYYMMDD）；未收盘则回退上一交易日。
 
     东财 push2ex 传非交易日/未收盘日期会静默回吐上一交易日数据（不报错），
     不能用「返回非空」判断交易日——必须用交易日历，否则会把今天(未开盘)误判成有数据。
     """
-    import baostock as bs
+    import urllib.parse
+    import urllib.request
+
     now = datetime.now(CN_TZ)
     start = (now.date() - timedelta(days=max_back)).strftime("%Y-%m-%d")
-    end = now.date().strftime("%Y-%m-%d")
-    lg = bs.login()
-    try:
-        rs = bs.query_trade_dates(start_date=start, end_date=end)
-        trading = []
-        while rs.next():
-            row = rs.get_row_data()
-            if row[1] == "1":
-                trading.append(row[0])
-    finally:
-        bs.logout()
+    query = urllib.parse.urlencode({"market": "CN_A", "from": start, "limit": max_back + 1})
+    request = urllib.request.Request(
+        f"https://etf.peekabo.cc/api/public/v1/market-calendar?{query}",
+        headers={"User-Agent": "ETF-Compass-LimitUp/1.0", "Cache-Control": "no-cache"},
+    )
+    with urllib.request.urlopen(request, timeout=10) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+    sessions = payload.get("sessions") if isinstance(payload, dict) else None
+    trading = []
+    for row in sessions or []:
+        if isinstance(row, dict) and row.get("trade_date") and row.get("is_open") in (1, True):
+            trading.append(str(row["trade_date"]))
     if not trading:
-        raise RuntimeError("baostock 交易日历查询失败")
+        raise RuntimeError("交易日历查询失败")
+    trading.sort()
     latest = trading[-1]
     # 今天是交易日但尚未收盘（A股 15:00 收盘）→ 用上一交易日，避免拿到盘中不完整数据
     if latest == now.strftime("%Y-%m-%d") and now.hour < 15:
