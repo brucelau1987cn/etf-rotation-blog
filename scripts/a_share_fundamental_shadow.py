@@ -8,6 +8,7 @@ import json
 import pickle
 import signal
 import select
+import subprocess
 import sys
 import math
 import multiprocessing as mp
@@ -776,26 +777,143 @@ def collect_supervised(universe, worker_count: int, state_path: Path):
             raise CollectionCancelled(f"fundamental collection cancelled: {cancelled}")
 
 
+IWENCAI_CLI = "/root/.hermes/scripts/iwencai-market-query"
+IWENCAI_BATCH = 30
+IWENCAI_FIELDS = ("市盈率(pe,ttm)", "市净率", "市销率ttm", "市现率ttm", "总股本", "收盘价")
+
+
+def _iwencai_rows(codes: list[str], trade_date: str) -> dict[str, dict[str, Any]]:
+    """One iWenCai query for up to 30 codes at one date; {} when it cannot answer."""
+    ymd = trade_date.replace("-", "")
+    tail = "、".join(f"{field}[{ymd}]" for field in IWENCAI_FIELDS)
+    query = "、".join(codes) + " " + tail
+    for attempt in range(3):
+        try:
+            done = subprocess.run(
+                [IWENCAI_CLI, "-q", query, "--limit", str(max(10, len(codes) * 2)), "--timeout", "90"],
+                capture_output=True, text=True, check=False, timeout=150,
+            )
+            if done.returncode != 0:
+                continue
+            payload = json.loads(done.stdout)
+            rows = payload.get("datas") or []
+        except (subprocess.SubprocessError, json.JSONDecodeError):
+            rows = []
+        parsed = {str(row.get("股票代码") or "").split(".")[0]: row for row in rows if row.get("股票代码")}
+        if parsed:
+            return parsed
+        time.sleep(2)
+    return {}
+
+
+def _iwencai_values(row: dict[str, Any], trade_date: str) -> dict[str, float | None]:
+    ymd = trade_date.replace("-", "")
+    values: dict[str, float | None] = {}
+    for key, raw in row.items():
+        name = str(key)
+        if not name.endswith(f"[{ymd}]"):
+            continue
+        field = name[: -len(ymd) - 2].lower()
+        target = None
+        if field.startswith("市盈率"):
+            target = "pe_ttm"
+        elif field.startswith("市净率"):
+            target = "pb"
+        elif field.startswith("市销率"):
+            target = "ps_ttm"
+        elif field.startswith("市现率"):
+            target = "pcf_ttm"
+        elif field.startswith("总股本"):
+            target = "total_share"
+        elif field.startswith("收盘价"):
+            target = "close"
+        if target:
+            values[target] = finite_or_none(raw)
+    return values
+
+
+def collect_iwencai(universe: list[dict[str, str]], trade_date: str) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    """Valuation snapshot from iWenCai (replaces the BaoStock session pool)."""
+    codes = [item["code"] for item in universe]
+    names = {item["code"]: item.get("name") or "" for item in universe}
+    items: list[dict[str, Any]] = []
+    failures: dict[str, str] = {}
+    for start in range(0, len(codes), IWENCAI_BATCH):
+        chunk = codes[start:start + IWENCAI_BATCH]
+        rows = _iwencai_rows(chunk, trade_date)
+        for code in chunk:
+            row = rows.get(code)
+            if row is None:
+                failures[code] = "iWenCai returned no valuation row"
+                continue
+            values = _iwencai_values(row, trade_date)
+            if values.get("close") is None or values.get("close") <= 0:
+                failures[code] = "iWenCai close missing"
+                continue
+            pct = finite_or_none(row.get("最新涨跌幅"))
+            items.append({
+                "stock_code": code,
+                "stock_name": names.get(code) or str(row.get("股票简称") or ""),
+                "trade_date": trade_date,
+                "close": values["close"],
+                "pe_ttm": values.get("pe_ttm"), "pb": values.get("pb"),
+                "ps_ttm": values.get("ps_ttm"), "pcf_ttm": values.get("pcf_ttm"),
+                "total_share": values.get("total_share"),
+                "pct_change": round(pct, 2) if pct is not None else None,
+            })
+    return items, failures
+
+
+def finalize_iwencai_batch(items: list[dict[str, Any]], *, observation_sessions: int) -> list[dict[str, Any]]:
+    metrics: list[dict[str, Any]] = []
+    for item in items:
+        if item.get("total_share") is None or item["total_share"] <= 0:
+            raise ValueError(f"{item['stock_code']} has no reliable share observation")
+        metric = build_shadow_metric(
+            trade_date=item["trade_date"], stock_code=item["stock_code"], name=item["stock_name"],
+            close=item["close"], pe_ttm=item.get("pe_ttm"), pb=item.get("pb"),
+            ps_ttm=item.get("ps_ttm"), pcf_ttm=item.get("pcf_ttm"),
+            total_share=item["total_share"], observation_sessions=observation_sessions,
+        )
+        metric["share_observed_date"] = item["trade_date"]
+        metric["pct_change"] = item.get("pct_change")
+        shadow = metric.pop("fundamental_shadow")
+        metric["fundamental_shadow_status"] = shadow["status"]
+        metric["fundamental_shadow_sessions"] = shadow["observation_sessions"]
+        metrics.append(metric)
+    return metrics
+
+
 def run(
     *, pool_path: Path = DEFAULT_POOL, state_path: Path = DEFAULT_STATE,
     output_path: Path = DEFAULT_OUTPUT, workers: int = 4,
     endpoint: str = DEFAULT_ENDPOINT, token: str | None = None,
-    write_d1: bool = True,
+    write_d1: bool = True, source: str | None = None,
 ) -> dict[str, Any]:
     worker_count = validate_baostock_workers(workers)
     universe = load_universe(pool_path)
     if not universe:
         raise RuntimeError("fundamental shadow universe is empty")
-    results = collect_supervised(universe, worker_count, state_path)
-    raw_items = [row for _, status, row, _ in results if status == "succeeded" and row is not None]
-    empty = sum(status == "empty" for _, status, _, _ in results)
-    failures = {code: error for code, status, _, error in results if status == "failed"}
-    batch_dates = {str(item["valuation_rows"][-1][0]) for item in raw_items}
-    if len(batch_dates) != 1:
-        raise RuntimeError(f"STAGING BLOCKER inconsistent latest trade dates: {sorted(batch_dates)}")
-    trade_date = next(iter(batch_dates))
-    sessions = observation_sessions(state_path, trade_date)
-    metrics = finalize_trade_batch(raw_items, observation_sessions=sessions)
+    source = source or os.environ.get("FUNDAMENTAL_SHADOW_SOURCE", "iwencai")
+    if source == "iwencai":
+        trade_date = date.today().isoformat()
+        raw_items, failures = collect_iwencai(universe, trade_date)
+        empty = 0
+        sessions = observation_sessions(state_path, trade_date)
+        metrics = finalize_iwencai_batch(raw_items, observation_sessions=sessions)
+    elif source == "baostock":
+        results = collect_supervised(universe, worker_count, state_path)
+        raw_items = [row for _, status, row, _ in results if status == "succeeded" and row is not None]
+        empty = sum(status == "empty" for _, status, _, _ in results)
+        failures = {code: error for code, status, _, error in results if status == "failed"}
+        batch_dates = {str(item["valuation_rows"][-1][0]) for item in raw_items}
+        if len(batch_dates) != 1:
+            raise RuntimeError(f"STAGING BLOCKER inconsistent latest trade dates: {sorted(batch_dates)}")
+        trade_date = next(iter(batch_dates))
+        sessions = observation_sessions(state_path, trade_date)
+        metrics = finalize_trade_batch(raw_items, observation_sessions=sessions)
+    else:
+        raise ValueError(f"unknown fundamental shadow source: {source}")
     coverage = build_coverage(
         expected=len(universe), succeeded=len(metrics), empty=empty,
         failed_symbols=list(failures),

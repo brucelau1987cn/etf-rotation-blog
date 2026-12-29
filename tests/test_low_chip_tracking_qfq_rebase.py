@@ -415,3 +415,35 @@ def test_contract_symbol_fetches_tencent_before_other_symbols(monkeypatch, tmp_p
     except Exception:
         pass
     assert calls[0] == '000582.SZ'
+
+
+@pytest.mark.parametrize('symbol', ['000582.SZ', '603383.SH'])
+def test_tencent_dividend_evidence_replaces_baostock_envelope(symbol):
+    m = load_module()
+    rec, bars, contract = inputs(symbol, 'THS')
+    contract = copy.deepcopy(contract)
+    evidence = contract['corporate_actions']
+    evidence.pop('error_code', None)
+    evidence['source'] = 'tencent_dividend'
+    result, provenance = m.validated_qfq_rebase(symbol, rec, bars, 'THS', '2026-11-23', contract)
+    assert [r['close'] for r in result] == [r['close'] for r in bars]
+    assert provenance['rebase']['corporate_actions']['source'] == 'tencent_dividend'
+
+
+def test_tencent_dividend_evidence_requires_complete_envelope():
+    m = load_module()
+    rec, bars, contract = inputs('000582.SZ', 'THS')
+    contract = copy.deepcopy(contract)
+    contract['corporate_actions']['source'] = 'tencent_dividend'
+    contract['corporate_actions']['complete'] = False
+    with pytest.raises(ValueError, match='corporate action envelope'):
+        m.validated_qfq_rebase('000582.SZ', rec, bars, 'THS', '2026-11-23', contract)
+
+
+def test_unknown_corporate_action_source_is_rejected():
+    m = load_module()
+    rec, bars, contract = inputs('000582.SZ', 'THS')
+    contract = copy.deepcopy(contract)
+    contract['corporate_actions']['source'] = 'some_other_feed'
+    with pytest.raises(ValueError, match='corporate action envelope'):
+        m.validated_qfq_rebase('000582.SZ', rec, bars, 'THS', '2026-11-23', contract)

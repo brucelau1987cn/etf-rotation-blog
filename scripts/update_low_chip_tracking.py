@@ -1153,10 +1153,12 @@ def validated_qfq_rebase(symbol: str, rec: dict, incoming: object, provider: str
     require(any(float(row["close"]) != float(old[row["date"]]["close"])
                 for row in clean if row["date"] in old), "unchanged overlap")
     evidence = contract.get("corporate_actions")
-    require(isinstance(evidence, dict) and evidence.get("source") == "baostock_adjust_factor"
+    require(isinstance(evidence, dict) and evidence.get("source") in ("baostock_adjust_factor", "tencent_dividend")
             and evidence.get("symbol") == symbol and evidence.get("start") == previous
-            and evidence.get("end") == basis and evidence.get("error_code") == "0"
+            and evidence.get("end") == basis
             and evidence.get("complete") is True, "corporate action envelope")
+    if evidence.get("source") == "baostock_adjust_factor":
+        require(evidence.get("error_code") == "0", "corporate action envelope")
     actions = evidence.get("rows")
     require(isinstance(actions, list) and bool(actions), "corporate action missing")
     expected_code = ("sh." if symbol.endswith(".SH") else "sz.") + symbol.split(".")[0]

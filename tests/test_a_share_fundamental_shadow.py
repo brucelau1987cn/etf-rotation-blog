@@ -335,7 +335,7 @@ def test_failed_coverage_keeps_the_previous_persisted_shadow(tmp_path, monkeypat
     with pytest.raises(RuntimeError, match="STAGING BLOCKER fundamental coverage"):
         shadow.run(
             pool_path=pool, state_path=tmp_path / "state.json", output_path=output,
-            workers=1, write_d1=False,
+            workers=1, write_d1=False, source="baostock",
         )
     assert json.loads(output.read_text(encoding="utf-8")) == previous
 
@@ -458,3 +458,41 @@ def test_data_level_failure_is_not_retried_again(monkeypatch):
 
     assert calls == [["A"]]
     assert repaired == [("A", "failed", None, "no reliable share observation")]
+
+
+def test_iwencai_values_parse_dated_valuation_fields():
+    from scripts import a_share_fundamental_shadow as shadow
+
+    row = {
+        "股票代码": "600278.SH",
+        "市盈率(pe,ttm)[20261229]": "23.857",
+        "市净率[20261229]": "0.582",
+        "市销率ttm[20261229]": 0.147374,
+        "市现率ttm[20261229]": -7.498273,
+        "总股本[20261229]": 860518657.0,
+        "收盘价[20261229]": "5.41",
+        "市盈率(pe,ttm)[20261228]": 99.0,
+    }
+    values = shadow._iwencai_values(row, "2026-12-29")
+    assert values == {
+        "pe_ttm": 23.857, "pb": 0.582, "ps_ttm": 0.147374,
+        "pcf_ttm": -7.498273, "total_share": 860518657.0, "close": 5.41,
+    }
+
+
+def test_finalize_iwencai_batch_builds_shadow_metric():
+    from scripts import a_share_fundamental_shadow as shadow
+
+    metrics = shadow.finalize_iwencai_batch([{
+        "stock_code": "600278", "stock_name": "东方创业", "trade_date": "2026-12-29",
+        "close": 5.41, "pe_ttm": 23.857, "pb": 0.582, "ps_ttm": 0.147374,
+        "pcf_ttm": -7.498273, "total_share": 860518657.0, "pct_change": -0.18,
+    }], observation_sessions=12)
+    metric = metrics[0]
+    assert metric["trade_date"] == "20261229"
+    assert metric["stock_code"] == "600278"
+    assert metric["pe_ttm"] == 23.857
+    assert metric["total_mv"] == pytest.approx(5.41 * 860518657.0)
+    assert metric["pct_change"] == -0.18
+    assert metric["fundamental_shadow_status"] == "ACCUMULATING"
+    assert metric["fundamental_shadow_sessions"] == 12
