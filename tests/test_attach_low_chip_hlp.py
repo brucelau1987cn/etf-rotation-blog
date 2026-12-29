@@ -932,7 +932,7 @@ def _fake_cyq_module(kline_rows, float_shares, *, rate_limited_at=None, timeout_
 
     calls = []
 
-    def fake_kline(code):
+    def fake_kline(code, blocked=None, get=None, rate_limited=()):
         calls.append(code)
         if timeout_at is not None and len(calls) >= timeout_at:
             raise hlp_module.OverallBudgetTimeout('alarm')
@@ -952,6 +952,7 @@ def _fake_cyq_module(kline_rows, float_shares, *, rate_limited_at=None, timeout_
         fetch_tencent_float_shares=lambda codes: {c.split('.')[0]: float_shares for c in codes},
         _tencent_kline_rows=fake_kline,
         _tencent_frame=fake_frame,
+        _tencent_get=lambda url: b'{}',
     ), calls
 
 
@@ -970,6 +971,7 @@ def test_fetch_tencent_frames_tags_source_and_rejects_short_series(monkeypatch):
     fake, calls = _fake_cyq_module({'600000': _kline_rows(120), '000001': _kline_rows(40)}, 1e6)
     monkeypatch.setitem(sys.modules, 'cyq_chip_shadow', fake)
     monkeypatch.setattr(module, 'fetch_tencent_frames', REAL_FETCH_TENCENT_FRAMES)
+    monkeypatch.setattr(module, '_tencent_kline_rows', fake._tencent_kline_rows)
     errors = {}
 
     frames = module.fetch_tencent_frames(['600000.SH', '000001.SZ'], '2026-01-01', '2026-12-29', errors=errors)
@@ -986,6 +988,7 @@ def test_fetch_tencent_frames_records_batch_errors(monkeypatch):
     fake, _calls = _fake_cyq_module({'600000': _kline_rows(120), '000001': _kline_rows(120)}, 1e6, rate_limited_at=2)
     monkeypatch.setitem(sys.modules, 'cyq_chip_shadow', fake)
     monkeypatch.setattr(module, 'fetch_tencent_frames', REAL_FETCH_TENCENT_FRAMES)
+    monkeypatch.setattr(module, '_tencent_kline_rows', fake._tencent_kline_rows)
     errors = {}
 
     frames = module.fetch_tencent_frames(['600000.SH', '000001.SZ'], '2026-01-01', '2026-12-29', errors=errors)
@@ -1000,6 +1003,7 @@ def test_fetch_tencent_frames_propagates_budget_timeout(monkeypatch):
     fake, _calls = _fake_cyq_module({'600000': _kline_rows(120)}, 1e6, timeout_at=1)
     monkeypatch.setitem(sys.modules, 'cyq_chip_shadow', fake)
     monkeypatch.setattr(module, 'fetch_tencent_frames', REAL_FETCH_TENCENT_FRAMES)
+    monkeypatch.setattr(module, '_tencent_kline_rows', fake._tencent_kline_rows)
 
     with pytest.raises(module.OverallBudgetTimeout):
         module.fetch_tencent_frames(['600000.SH'], '2026-01-01', '2026-12-29')
@@ -1033,3 +1037,24 @@ def test_short_tencent_frame_falls_back_to_baostock(tmp_path, monkeypatch):
     assert seen == [[code]]
     assert coverage == {'requested': 1, 'computed': 1, 'failed': 0}
     assert json.loads(target.read_text(encoding='utf-8'))['enrichments'][code]['hlp_metrics']['source'] == 'local-baostock'
+
+
+def test_tencent_kline_fails_over_to_mirror_endpoint(monkeypatch):
+    """主站返回 501 时自动切到 proxy.finance.qq.com 镜像，并记住被封端点。"""
+    class TencentRateLimited(RuntimeError):
+        pass
+
+    calls = []
+
+    def fake_get(url):
+        calls.append(url)
+        if 'proxy.finance.qq.com' not in url:
+            raise TencentRateLimited('tencent WAF HTTP 501')
+        return json.dumps({'data': {'sh600000': {'qfqday': [['2026-12-29', '10', '11', '11.5', '9.8', '100']]}}}).encode()
+
+    blocked = set()
+    rows = module._tencent_kline_rows('600000', blocked, get=fake_get, rate_limited=TencentRateLimited)
+
+    assert rows and rows[0][0] == '2026-12-29'
+    assert blocked == {module.TENCENT_KLINE_ENDPOINTS[0], module.TENCENT_KLINE_ENDPOINTS[1]}
+    assert 'proxy.finance.qq.com' in calls[-1]

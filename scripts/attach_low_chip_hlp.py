@@ -379,11 +379,43 @@ def calc(df: pd.DataFrame) -> dict:
 
 TENCENT_STAGE_BUDGET_SECONDS = 2400
 MIN_HLP_SESSIONS = 100
+# 腾讯前复权日线入口：主站两处 + proxy.finance.qq.com 镜像（前两处 501 时兜底）。
+# 实测 0.5s 间隔约 290 只后主站整体返回 501（本机出口 WAF），镜像仍可用。
+TENCENT_KLINE_ENDPOINTS = (
+    'web.ifzq.gtimg.cn/appstock/app/fqkline/get',
+    'ifzq.gtimg.cn/appstock/app/fqkline/get',
+    'proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get',
+)
+TENCENT_KLINE_COUNT = 320
+
+
+def _tencent_kline_rows(code: str, blocked: set[str], *, get=None, rate_limited=()) -> list:
+    """按端点顺序取前复权日线；某端点 WAF 后记入 blocked 并不再尝试。"""
+    secode = f'sh{code}' if code[:1] == '6' else f'sz{code}'
+    last_error = 'tencent kline unavailable'
+    for endpoint in TENCENT_KLINE_ENDPOINTS:
+        if endpoint in blocked:
+            continue
+        url = f'https://{endpoint}?param={secode},day,,,{TENCENT_KLINE_COUNT},qfq'
+        try:
+            payload = json.loads(get(url).decode('utf-8'))
+        except Exception as exc:  # noqa: BLE001
+            if rate_limited and isinstance(exc, rate_limited):
+                blocked.add(endpoint)
+                last_error = f'{endpoint}: {exc}'
+                continue
+            raise
+        rows = (((payload or {}).get('data') or {}).get(secode) or {})
+        rows = rows.get('qfqday') or rows.get('day') or []
+        if rows:
+            return rows
+        last_error = f'{endpoint}: empty kline'
+    raise RuntimeError(last_error)
 
 
 def fetch_tencent_frames(codes: list[str], start: str, end: str, *, errors: dict[str, str] | None = None,
                          stage_budget: float = TENCENT_STAGE_BUDGET_SECONDS,
-                         sleep=time.sleep) -> dict[str, pd.DataFrame]:
+                         sleep=time.sleep, get=None) -> dict[str, pd.DataFrame]:
     """腾讯前复权日线 + 流通股本换手率 → 本地 CYQ 帧（BaoStock 不可用时的兜底源）。
 
     逐只限速并检查阶段预算；不足 100 会话的帧不接收（交回 BaoStock 兜底），
@@ -391,15 +423,16 @@ def fetch_tencent_frames(codes: list[str], start: str, end: str, *, errors: dict
     """
     try:
         from cyq_chip_shadow import (
-            TENCENT_SLEEP, TencentRateLimited, _tencent_frame, _tencent_kline_rows, bare,
+            TENCENT_SLEEP, TencentRateLimited, _tencent_frame, _tencent_get, bare,
             fetch_tencent_float_shares,
         )
     except ModuleNotFoundError:
         from scripts.cyq_chip_shadow import (
-            TENCENT_SLEEP, TencentRateLimited, _tencent_frame, _tencent_kline_rows, bare,
+            TENCENT_SLEEP, TencentRateLimited, _tencent_frame, _tencent_get, bare,
             fetch_tencent_float_shares,
         )
     errors = errors if errors is not None else {}
+    get = get or _tencent_get
     out: dict[str, pd.DataFrame] = {}
     started = time.monotonic()
     try:
@@ -409,6 +442,7 @@ def fetch_tencent_frames(codes: list[str], start: str, end: str, *, errors: dict
     except Exception as exc:  # noqa: BLE001
         errors['tencent-qfq-cyq'] = f'quote unavailable: {type(exc).__name__}: {exc}'
         return out
+    blocked: set[str] = set()
     for index, symbol in enumerate(codes):
         if time.monotonic() - started > stage_budget:
             errors['tencent-qfq-cyq'] = f'stage budget {stage_budget:g}s exhausted'
@@ -421,7 +455,7 @@ def fetch_tencent_frames(codes: list[str], start: str, end: str, *, errors: dict
             errors[symbol] = 'tencent: float shares unavailable'
             continue
         try:
-            rows = _tencent_kline_rows(code)
+            rows = _tencent_kline_rows(code, blocked, get=get, rate_limited=TencentRateLimited)
             frame = _tencent_frame(rows, float_shares, start, end)
         except StageTimeout:
             raise
@@ -430,6 +464,9 @@ def fetch_tencent_frames(codes: list[str], start: str, end: str, *, errors: dict
             break
         except Exception as exc:  # noqa: BLE001
             errors[symbol] = f'tencent: {type(exc).__name__}: {exc}'
+            if len(blocked) == len(TENCENT_KLINE_ENDPOINTS):
+                errors['tencent-qfq-cyq'] = f'all endpoints blocked: {exc}'
+                break
             continue
         if frame is None or frame.empty:
             errors[symbol] = 'tencent: empty kline'
