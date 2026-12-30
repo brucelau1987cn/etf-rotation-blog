@@ -32,6 +32,135 @@ export type DailyInsightReport = {
 };
 
 export const rollingDailyReports = {
+  '2026-12-30': {
+  "tradeDate": "2026-12-30",
+  "shortDate": "12/30",
+  "title": "12月30日滚动信号收盘复盘",
+  "subtitle": "全市场16个启用标的核查：9条D1首次入库、5个信号标的；A股4只收盘证据完整，白银按纽约会话单列观察。",
+  "cutoff": "北京时间2026-12-30 18:33左右；A股为当日收盘，白银节点对应纽约12/29，12/30行情仅盘中旁证。",
+  "summary": "确认0、收复3、分化1、观察1。华天科技、民爆光电、德福科技虽然日线下跌，收盘均高于首次空方锚，判收复；创新医疗收盘介于两个空方锚之间，分化；白银前一纽约会话日线成交量仅38，观察。其余启用标的今日 D1 无新增，不把历史冒充今日。",
+  "buyRule": "收复不是自动买入：四只A股收盘仍低于各自MA5，须等待正式多方与回踩承接。观察窗不替代正式信号；不以低RSI或供应商获利盘独立下单。",
+  "sellRule": "创新医疗14.00与13.90两锚分别复核，不把分化写成全确认；已收复空方需新信号或关键支撑失守再评估。白银低量会话暂不生成可执行结论。",
+  "discipline": "D1 first-write与北京时间trade_date身份不变；9条原始节点全部保留。同标的同方向最大/最小不超过1.01合并近价簇，不重复计样本。触发与接收时间分别展示；A股sina-m1收到时刻不证明分钟可成交。正式多方重置较早卖轮。港/美启用标的今日无新增，不用LKG回填。UNAVAILABLE明确缺口，前瞻收益/MFE/MAE/胜率INSUFFICIENT不估算；只读研究，不改正式池、权重、仓位或动作。",
+  "signals": [
+    {
+      "name": "创新医疗",
+      "symbol": "002173",
+      "market": "A股",
+      "direction": "SELL",
+      "nodes": "15m SELL；10m SELL（首次入库；正式空方；105m多方/5m空方仅观察）",
+      "signalPrices": "15m 14（sina-m1）；10m 13.9（sina-m1）",
+      "evidence": [
+        "D1首次入库 event_id=evt_1798596016114_1eeuvq；15m SELL；triggered_at=2026-12-30T02:00:16.114Z；received_at=2026-12-30T02:00:16.114Z；原始价14；source=sina-m1。",
+        "D1首次入库 event_id=evt_1798596903423_1ofa11；10m SELL；triggered_at=2026-12-30T02:15:03.423Z；received_at=2026-12-30T02:15:03.423Z；原始价13.9；source=sina-m1。",
+        "近价簇（同方向最大/最小不超过1.01）：10m/15m @ 13.9,14。同簇不重复计算独立样本。",
+        "iWenCai 20261230：开 14.3、高 14.32、低 13.85、收 13.91、成交量/股 16449806、换手率% 3.909、量比 0.741、MA5 14.36、MA10 14.664、MA20 15.149、DIF -0.41、DEA -0.315、RSI6 36.892、RSI12 40.808、主力净流入/元 -18951175、iWenCai收盘获利% 1.4、平均成本 15.16、90%集中度% 9.1；Tencent同日收盘交叉核验一致。iWenCai收盘获利为供应商口径，不等于同花顺App筹码获利，不作App标答。"
+      ],
+      "close": "13.91 CNY（2026-12-30收盘）",
+      "change": "-3.60%",
+      "validation": "mixed",
+      "validationLabel": "分化：节点验证不一致",
+      "verdict": "收盘13.91介于15m锚14与10m锚13.90之间：前者收盘侧成立，后者被收复，不能合并为全数确认。当日涨跌不等于信号后的收益，日跌但锚上收盘仍可判收复。",
+      "support": "13.85（日低）",
+      "pressure": "13.9；14（首次空方锚）；14.32（日高）",
+      "buyPlan": "先观察13.85附近承接；站回MA5 14.36并出现正式多方后再评估回踩，不因低RSI6直接抄底。",
+      "sellPlan": "反抽首次空方锚受阻或跌破13.85时复核既定风险约束；已收复节点须等待新空方，报告不自动改变仓位。"
+    },
+    {
+      "name": "德福科技",
+      "symbol": "301511",
+      "market": "A股",
+      "direction": "SELL",
+      "nodes": "15m SELL；10m SELL（首次入库；正式空方；105m多方/5m空方仅观察）",
+      "signalPrices": "15m 44.32（sina-m1）；10m 44.32（sina-m1）",
+      "evidence": [
+        "D1首次入库 event_id=evt_1798596906876_8367so；15m SELL；triggered_at=2026-12-30T02:15:06.876Z；received_at=2026-12-30T02:15:06.876Z；原始价44.32；source=sina-m1。",
+        "D1首次入库 event_id=evt_1798596907475_mwmxzi；10m SELL；triggered_at=2026-12-30T02:15:07.475Z；received_at=2026-12-30T02:15:07.475Z；原始价44.32；source=sina-m1。",
+        "近价簇（同方向最大/最小不超过1.01）：15m/10m @ 44.32,44.32。同簇不重复计算独立样本。",
+        "iWenCai 20261230：开 46.15、高 46.68、低 44.06、收 45.35、成交量/股 19445769、换手率% 4.878、量比 0.938、MA5 46.132、MA10 49.945、MA20 52.812、DIF -3.015、DEA -2.253、RSI6 27.253、RSI12 35.564、主力净流入/元 -48624664.01、iWenCai收盘获利% 2.9、平均成本 54.18、90%集中度% 14；Tencent同日收盘交叉核验一致。iWenCai收盘获利为供应商口径，不等于同花顺App筹码获利，不作App标答。"
+      ],
+      "close": "45.35 CNY（2026-12-30收盘）",
+      "change": "-2.89%",
+      "validation": "reclaimed",
+      "validationLabel": "收复：站回空方锚",
+      "verdict": "收盘站回全部首次空方锚，空方收复。当日涨跌不等于信号后的收益，日跌但锚上收盘仍可判收复。",
+      "support": "44.06（日低）",
+      "pressure": "44.32（首次空方锚）；46.68（日高）",
+      "buyPlan": "先观察44.06附近承接；站回MA5 46.132并出现正式多方后再评估回踩，不因低RSI6直接抄底。",
+      "sellPlan": "反抽首次空方锚受阻或跌破44.06时复核既定风险约束；已收复节点须等待新空方，报告不自动改变仓位。"
+    },
+    {
+      "name": "民爆光电",
+      "symbol": "301362",
+      "market": "A股",
+      "direction": "SELL",
+      "nodes": "15m SELL（首次入库；正式空方；105m多方/5m空方仅观察）",
+      "signalPrices": "15m 51.75（sina-m1）",
+      "evidence": [
+        "D1首次入库 event_id=evt_1798597810836_4ixnph；15m SELL；triggered_at=2026-12-30T02:30:10.836Z；received_at=2026-12-30T02:30:10.836Z；原始价51.75；source=sina-m1。",
+        "近价簇（同方向最大/最小不超过1.01）：15m @ 51.75。同簇不重复计算独立样本。",
+        "iWenCai 20261230：开 53.3、高 53.86、低 50.79、收 51.82、成交量/股 2056347、换手率% 5.022、量比 0.686、MA5 53.13、MA10 56.049、MA20 59.397、DIF -3.942、DEA -3.55、RSI6 30.022、RSI12 34.208、主力净流入/元 -3006381.98、iWenCai收盘获利% 2.2、平均成本 60.27、90%集中度% 13.8；Tencent同日收盘交叉核验一致。iWenCai收盘获利为供应商口径，不等于同花顺App筹码获利，不作App标答。"
+      ],
+      "close": "51.82 CNY（2026-12-30收盘）",
+      "change": "-3.79%",
+      "validation": "reclaimed",
+      "validationLabel": "收复：站回空方锚",
+      "verdict": "收盘站回全部首次空方锚，空方收复。当日涨跌不等于信号后的收益，日跌但锚上收盘仍可判收复。",
+      "support": "50.79（日低）",
+      "pressure": "51.75（首次空方锚）；53.86（日高）",
+      "buyPlan": "先观察50.79附近承接；站回MA5 53.13并出现正式多方后再评估回踩，不因低RSI6直接抄底。",
+      "sellPlan": "反抽首次空方锚受阻或跌破50.79时复核既定风险约束；已收复节点须等待新空方，报告不自动改变仓位。"
+    },
+    {
+      "name": "华天科技",
+      "symbol": "002185",
+      "market": "A股",
+      "direction": "SELL",
+      "nodes": "10m SELL（首次入库；正式空方；105m多方/5m空方仅观察）",
+      "signalPrices": "10m 12.3（sina-m1）",
+      "evidence": [
+        "D1首次入库 event_id=evt_1798597505241_2uknln；10m SELL；triggered_at=2026-12-30T02:25:05.241Z；received_at=2026-12-30T02:25:05.241Z；原始价12.3；source=sina-m1。",
+        "近价簇（同方向最大/最小不超过1.01）：10m @ 12.3。同簇不重复计算独立样本。",
+        "iWenCai 20261230：开 12.47、高 12.52、低 12.1、收 12.33、成交量/股 72907110、换手率% 2.189、量比 1.223、MA5 12.578、MA10 12.981、MA20 13.503、DIF -0.485、DEA -0.375、RSI6 20.036、RSI12 31.502、主力净流入/元 -44547453.32、iWenCai收盘获利% 1.3、平均成本 14.16、90%集中度% 10.5；Tencent同日收盘交叉核验一致。iWenCai收盘获利为供应商口径，不等于同花顺App筹码获利，不作App标答。"
+      ],
+      "close": "12.33 CNY（2026-12-30收盘）",
+      "change": "-1.91%",
+      "validation": "reclaimed",
+      "validationLabel": "收复：站回空方锚",
+      "verdict": "收盘站回全部首次空方锚，空方收复。当日涨跌不等于信号后的收益，日跌但锚上收盘仍可判收复。",
+      "support": "12.1（日低）",
+      "pressure": "12.3（首次空方锚）；12.52（日高）",
+      "buyPlan": "先观察12.1附近承接；站回MA5 12.578并出现正式多方后再评估回踩，不因低RSI6直接抄底。",
+      "sellPlan": "反抽首次空方锚受阻或跌破12.1时复核既定风险约束；已收复节点须等待新空方，报告不自动改变仓位。"
+    },
+    {
+      "name": "白银现货",
+      "symbol": "SI=F",
+      "market": "期货",
+      "direction": "SELL",
+      "nodes": "15m SELL；60m SELL；30m SELL（首次入库；正式空方；105m多方/5m空方仅观察）",
+      "signalPrices": "15m 41.6744（webhook）；60m 41.6744（webhook）；30m 41.6744（webhook）",
+      "evidence": [
+        "D1首次入库 event_id=evt_1798560002213_j4ph5o；15m SELL；triggered_at=2026-12-29T16:00:00Z；received_at=2026-12-29T16:00:02.213Z；原始价41.6744；source=webhook。",
+        "D1首次入库 event_id=evt_1798560004872_xndsee；60m SELL；triggered_at=2026-12-29T16:00:00Z；received_at=2026-12-29T16:00:04.872Z；原始价41.6744；source=webhook。",
+        "D1首次入库 event_id=evt_1798560005715_b6ix3g；30m SELL；triggered_at=2026-12-29T16:00:00Z；received_at=2026-12-29T16:00:05.715Z；原始价41.6744；source=webhook。",
+        "近价簇（同方向最大/最小不超过1.01）：15m/60m/30m @ 41.6744,41.6744,41.6744。同簇不重复计算独立样本。",
+        "Yahoo SI=F / COMEX / Silver Mar 27：节点纽约时间2026-12-29 11:00；对应日线开41.75、高41.75、低41.132999、收41.132999、量38。量仅38，收盘侧方向关系仅低置信证据；官方结算UNAVAILABLE，独立有效样本INSUFFICIENT。",
+        "Yahoo纽约12/30会话尚未结束：快照2026-12-30T18:21:55+08:00，盘中41.21 USD/oz、高41.88、低41.065、量9300；此会话不替代12/29验证。期货筹码与RSI6 UNAVAILABLE。"
+      ],
+      "close": "41.132999 USD/oz（Yahoo纽约12/29低量日线，仅弱证据）",
+      "change": "UNAVAILABLE（该会话同源前收未核）",
+      "validation": "watch",
+      "validationLabel": "观察：会话与成交质量不足",
+      "verdict": "三节点北京12月30日00:00首次入库，对应纽约12月29日11:00，合为一个41.6744空方簇。Yahoo对应日线收41.133低于信号价，但成交量仅38，不能宣称强结算或可执行确认；12月30日盘中价不得倒灌验证前一会话。",
+      "support": "41.132999（纽约12/29低量日低，弱参考）",
+      "pressure": "41.6744（首次锚）；41.75（纽约12/29日高）",
+      "buyPlan": "等待可核对的同合约完整会话与正式多方，不把低量日线或后续会话反弹当作原节点买入确认。",
+      "sellPlan": "保留41.6744原始空方簇，优先核对同合约结算与成交质量；不同会话/现货不替代该锚验证。"
+    }
+  ],
+  "sources": "项目D1日历CN_A 2026-12-30 is_open=1；公开rolling-instruments items/count=16，batch精确覆盖16/16，5标的fresh/live，其余旧LKG；单标的SI=F storage=d1/fresh/live；D1 REST只读查询9行，event_id/节点/原始价/source与API逐条对账一致；iWenCai多key wrapper完整批量4/4，日期字段20261230齐全，trace_id=1b8184924475d31150517bed8d3e64f02f302e4757fdc0587c761ed1d92cb42b；Tencent四只A股同日收盘独立一致；Yahoo SI=F分纽约12/29低量日线与12/30未完成会话，官方结算未核。"
+},
   '2026-12-28': {
   "tradeDate": "2026-12-28",
   "shortDate": "12/28",
@@ -9100,7 +9229,8 @@ export const rollingDailyReports = {
 };
 
 export const rollingDailyArticleCatalog = [
-  { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-28', href: '/rolling/insights/' },
+  { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-30', href: '/rolling/insights/' },
+  { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-28', href: '/rolling/insights/2026-12-28/' },
   { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-25', href: '/rolling/insights/2026-12-25/' },
   { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-24', href: '/rolling/insights/2026-12-24/' },
 { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-23', href: '/rolling/insights/2026-12-23/' },
