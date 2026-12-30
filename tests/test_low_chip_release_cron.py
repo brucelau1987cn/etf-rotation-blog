@@ -1382,7 +1382,8 @@ def test_missing_contract_field_names_the_owning_stage():
         ('2026-10-01', 8, False, '', None, 0, 'calendar'),
         ('2026-11-20', 8, True, '', None, 1, 'preopen'),
         ('2026-11-20', 8, None, '', None, 1, 'calendar'),
-        ('2026-11-20', 9, True, '', None, 1, 'stage'),
+        ('2026-11-20', 9, True, '', None, 1, 'intraday'),
+        ('2026-11-20', 16, True, '', None, 1, 'stage'),
         ('2026-11-21', 8, True, '2026-11-20', None, 1, 'stage'),
         ('2026-11-21', 8, False, '2026-10-01', None, 0, 'calendar'),
         ('2026-11-21', 8, False, '', 0, 0, 'recovery'),
@@ -1450,6 +1451,9 @@ def test_pipeline_calendar_precedes_preopen_gate(
         elif reason == 'preopen':
             assert len(calls) == 2
             assert 'refusing to publish before 9:00' in output
+        elif reason == 'intraday':
+            assert len(calls) == 2
+            assert 'refusing to publish before the close' in output
         else:
             assert calls[2] == ('stage', ['git', 'fetch', 'origin', 'main'])
             assert 'fixture-stage-boundary' in output
