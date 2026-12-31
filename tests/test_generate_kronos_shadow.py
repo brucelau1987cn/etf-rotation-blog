@@ -499,3 +499,26 @@ def test_kronos_95_requires_model_window_for_each_addition(tmp_path, etf_pool_re
         payload = kronos.generate(db, out, history, runtime=runtime, future_sessions=sessions)
         assert payload["coverage"]["predicted_symbols"] == 95
         assert payload["coverage"]["minimum_history_bars"] == 96
+
+
+def test_next_cn_sessions_bridges_when_primary_calendar_is_empty(monkeypatch):
+    monkeypatch.delenv("CF_BAOSTOCK_BASE_URL", raising=False)
+    monkeypatch.delenv("CF_BAOSTOCK_TOKEN", raising=False)
+    monkeypatch.setattr(kronos, "_calendar_from_local_baostock", lambda *args: (_ for _ in ()).throw(RuntimeError("blacklist")))
+    monkeypatch.setattr(kronos, "_calendar_from_public_market_calendar", lambda *args: [])
+
+    sessions = kronos.next_cn_sessions(date(2026, 12, 31), 5)
+
+    assert [s.date().isoformat() for s in sessions] == [
+        "2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08",
+    ]
+
+
+def test_next_cn_sessions_refuses_empty_primary_outside_notice_boundary(monkeypatch):
+    monkeypatch.delenv("CF_BAOSTOCK_BASE_URL", raising=False)
+    monkeypatch.delenv("CF_BAOSTOCK_TOKEN", raising=False)
+    monkeypatch.setattr(kronos, "_calendar_from_local_baostock", lambda *args: (_ for _ in ()).throw(RuntimeError("blacklist")))
+    monkeypatch.setattr(kronos, "_calendar_from_public_market_calendar", lambda *args: [])
+
+    with pytest.raises(RuntimeError, match="primary calendar returned no sessions"):
+        kronos.next_cn_sessions(date(2026, 6, 30), 5)

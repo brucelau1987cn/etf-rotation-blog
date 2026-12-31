@@ -249,12 +249,19 @@ def _bridge_cn_sessions_official_notice(
     for ts in primary_sessions:
         stamp = pd.Timestamp(ts)
         by_day.setdefault(stamp.date(), stamp)
-    if not by_day:
-        raise RuntimeError(
-            f"official SSE notice bridge refused: primary calendar returned no sessions ({detail})"
-        )
-    max_primary = max(by_day)
     notice_start, notice_end = SSE_2027_NOTICE_COVERAGE
+    if not by_day:
+        # Year-end: the D1 calendar stops at the last 2026 session and both BaoStock routes
+        # can be blocked, so no primary session exists to anchor on. When the request starts
+        # exactly at the notice boundary, anchor on `after` and use the official notice.
+        anchored = after == notice_start - timedelta(days=1) or notice_start <= after <= notice_end
+        if not anchored:
+            raise RuntimeError(
+                f"official SSE notice bridge refused: primary calendar returned no sessions ({detail})"
+            )
+        max_primary = after
+    else:
+        max_primary = max(by_day)
     out: list[pd.Timestamp] = []
     day = after + timedelta(days=1)
     while day <= notice_end and len(out) < count:
