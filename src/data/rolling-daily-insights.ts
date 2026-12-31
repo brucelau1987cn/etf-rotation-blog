@@ -32,6 +32,69 @@ export type DailyInsightReport = {
 };
 
 export const rollingDailyReports = {
+  '2026-12-31': {
+  "tradeDate": "2026-12-31",
+  "shortDate": "12/31",
+  "title": "12月31日滚动信号收盘复盘",
+  "subtitle": "四市场16个启用标的全量核查：4条D1首次入库、2个信号标的；白银低量会话与宏桥缺价冲突均列观察。",
+  "cutoff": "北京时间2026-12-31 18:35左右；港股12/31半日收盘，白银节点对应纽约12/30会话，12/31仅未完成快照。",
+  "summary": "确认0、收复0、分化0、观察2。白银空方收盘侧方向成立但Yahoo对应日线成交量仅583，不能作强结算确认；中国宏桥D1首次价缺失且API后补投影与同日行情尺度冲突，观察。其余启用标的今日 D1 无新增，不把历史冒充今日。A股11只与美股TSLA均无今日D1新增。",
+  "buyRule": "暂无可确认的正式多方买点。等待同源完整会话、正式多方与回踩承接；宏桥先核对首次价格及尺度，白银不能用后续会话反弹确认前一日节点。",
+  "sellRule": "保留原始空方身份。白银40.38—40.4832作为待核对的首次簇；宏桥后补价不作有效执行位。只有同源价格与时序证据齐全后再评估既定风险约束。",
+  "discipline": "D1 first-write与Asia/Shanghai trade_date身份不变，4条原始节点完整保留；同标的同方向最大/最小不超过1.01合并近价簇，缺价不作零价。triggered_at与received_at分开；正式多方重置较早卖轮，105m多方/5m空方仅观察。UNAVAILABLE明确缺项；独立前瞻收益、MFE、MAE与胜率INSUFFICIENT，不估算。只读研究，不改正式池、权重、仓位、动作或通知。",
+  "signals": [
+    {
+      "name": "白银现货",
+      "symbol": "SI=F",
+      "market": "期货",
+      "direction": "SELL",
+      "nodes": "10m SELL；15m SELL（正式空方；105m多方/5m空方仅观察）",
+      "signalPrices": "10m 40.4832（webhook）；15m 40.38（webhook）",
+      "close": "40.273998 USD/oz（Yahoo纽约12/30低量日线，非官方结算）",
+      "change": "-2.09%（纽约12/30同源日线）",
+      "validation": "watch",
+      "validationLabel": "观察：成交质量不足",
+      "verdict": "两正式空方节点合为一个近价簇；对应纽约12/30收盘低于全部首次锚，但日线仅583成交量，收盘侧方向仅作弱证据，不能宣称可执行确认。12/31零OHLC未完成日线和现货上涨均不覆盖该会话。",
+      "support": "40.273998（纽约12/30低量日低，弱参考）",
+      "pressure": "40.38—40.4832（首次空方簇）；41.535（同会话日高）",
+      "buyPlan": "等待同合约完整有效会话、正式多方及回踩承接；当前低量日线不能单独支持买入。",
+      "sellPlan": "先核对同合约结算与成交质量，再观察40.38—40.4832簇附近受阻情况；不同会话和现货不替代原锚。",
+      "evidence": [
+        "D1首次入库 event_id=evt_1798648206481_2uv7to；10m SELL；triggered_at=2026-12-30T16:30:00Z；received_at=2026-12-30T16:30:06.481Z；原始价40.4832；source=webhook。",
+        "D1首次入库 event_id=evt_1798650003535_xiw0et；15m SELL；triggered_at=2026-12-30T17:00:00Z；received_at=2026-12-30T17:00:03.535Z；原始价40.38；source=webhook。",
+        "近价簇（同方向最大/最小不超过1.01）：10m/15m @ 40.4832/40.38；比值1.002556，合并一个空方价格簇，不重复计样本。",
+        "两节点北京时间12/31 00:30、01:00入库，对应纽约12/30 11:30、12:00。Yahoo SI=F / COMEX / Silver Mar 27纽约12/30日线：开41.369999、高41.535、低40.273998、收40.273998 USD/oz、成交量583；前一同源日线收41.132999。收盘低于两锚仅为低置信价格侧证据，成交稀疏且官方结算UNAVAILABLE，不宣称可执行确认。",
+        "Yahoo纽约12/31未完成会话快照42.53 USD/oz，OHLC为0、成交量0，该日线质量不合格，不能用后续会话反弹覆盖12/30收盘侧结果。",
+        "Sina hf_XAG伦敦银现货12/31 18:35快照41.95 USD/oz、日高42.44、日低40.13；现货与COMEX合约不同，只作旁证，不能替代SI=F原节点验证。期货筹码、MA与RSI6 UNAVAILABLE。"
+      ]
+    },
+    {
+      "name": "中国宏桥",
+      "symbol": "01378",
+      "market": "港股",
+      "direction": "SELL",
+      "nodes": "10m SELL；90m SELL（正式空方；D1首次价缺失）",
+      "signalPrices": "10m D1首次价UNAVAILABLE；90m D1首次价UNAVAILABLE；API投影23.48（yahoo-1m）/23.36（tencent-minute），非原始价",
+      "close": "16.80 HKD（2026-12-31半日收盘，11:59:59快照）",
+      "change": "+0.54%",
+      "validation": "watch",
+      "validationLabel": "观察：首次缺价且投影尺度冲突",
+      "verdict": "D1原始价均为空，API后补投影又均高于16.98日高，无法形成可信首次价格簇；虽当日上涨，不能据投影价差判空方确认或收复。",
+      "support": "16.27（同日行情低点，仅价格参考）",
+      "pressure": "16.98（同日行情高点）；23.48/23.36后补投影不作执行位",
+      "buyPlan": "等待首次价/价格尺度核验与正式多方，回踩16.27附近承接只作后续观察；技术指标缺失不补估值。",
+      "sellPlan": "以可信同源高低点和新信号复核原有风险约束；不根据缺价与冲突投影自动作卖出判断。",
+      "evidence": [
+        "D1首次入库 event_id=evt_1798683306183_f3pm5z；10m SELL；triggered_at=2026-12-31T02:15:06.183Z；received_at=2026-12-31T02:15:06.183Z；原始价UNAVAILABLE；source=NULL。",
+        "D1首次入库 event_id=evt_1798685109936_ggf2cw；90m SELL；triggered_at=2026-12-31T02:45:09.936Z；received_at=2026-12-31T02:45:09.936Z；原始价UNAVAILABLE；source=NULL。",
+        "D1两条trigger_price与trigger_price_source均为NULL，首次价格UNAVAILABLE；公开API分别投影10m 23.48（yahoo-1m）、90m 23.36（tencent-minute），仅后补展示值，不能回写或冒充D1首次价格；缺价节点不形成可执行价格簇。",
+        "iWenCai完整字段查询success=true但datas=[]，首轮chunks_info显示主力资金字段无结果；去掉该字段的多指标查询仍为空。最小OHLC查询返回1378.HK中国宏桥1/1，日期字段20261231：开16.45、高16.98、低16.27、收16.80 HKD、涨跌幅+0.5386%、成交量21162717股、成交额352087828.33 HKD；与Tencent同日价量一致。换手率、量比、MA5/10/20、DIF/DEA、RSI6/12、主力资金、获利盘、平均成本、90%集中度UNAVAILABLE，不把空结果当零。",
+        "Tencent时间戳2026/12/31 11:59:59，按年末半日收盘快照标识；16.80 HKD、+0.54%、高16.98、低16.27。两后补投影23.48/23.36均超出该日高低区间，存在价格尺度冲突，保留原值并只观察，不据巨大价差确认空方。"
+      ]
+    }
+  ],
+  "sources": "项目D1日历CN_A 2026-12-31 is_open=1；rolling-instruments items/count=16，A11/港3/美1/期货1；batch精确覆盖16/16，SI=F与01378 fresh/live/storage=d1，其余旧LKG；单标的SI=F fresh/live/storage=d1。D1 REST只读4行，event_id/方向/节点/UTC双时间逐条与API对账，白银价格/source一致，宏桥D1 NULL与投影分层保留。iWenCai多key wrapper三次只读，最小查询1/1非空、trace_id=ca1433fd2808d995f0689b751c60bb1c474d556423fe5864c7440ebacbdd087d；Tencent宏桥同日收盘与OHLC一致；Yahoo SI=F纽约12/30日线与12/31零值未完成会话分开，Sina hf_XAG只作现货旁证。"
+},
   '2026-12-30': {
   "tradeDate": "2026-12-30",
   "shortDate": "12/30",
@@ -9229,7 +9292,8 @@ export const rollingDailyReports = {
 };
 
 export const rollingDailyArticleCatalog = [
-  { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-30', href: '/rolling/insights/' },
+  { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-31', href: '/rolling/insights/' },
+{ symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-30', href: '/rolling/insights/2026-12-30/' },
   { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-28', href: '/rolling/insights/2026-12-28/' },
   { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-25', href: '/rolling/insights/2026-12-25/' },
   { symbol: 'ROLLING', name: '滚动全市场', initials: 'gdqsc', tradeDate: '2026-12-24', href: '/rolling/insights/2026-12-24/' },
