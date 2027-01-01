@@ -246,13 +246,14 @@ git diff --check
 2. 跨文件批次一致性（A 股 + 美股）
 3. 生成浏览器精简看板与公开目录
 4. Schema / 目录 / 字段安全
-5. Astro 静态构建 + JS 版本注入
+5. Astro 静态构建 + JS 版本注入 + 完整建议 JSON 压缩打包
 
-**页面-only 改动**（`.astro` / CSS / JS，数据 JSON 未变）可：
+A 股建议的源文件保留完整历史和原始字节。构建把 `dist/data/garden-recommendations.json` 打包为 `garden-recommendations.payload.gz`，原 URL 由 Pages Function 解压返回相同 JSON 字节；目录哈希继续对应原始 JSON。压缩资产超过 Pages 25 MiB 或源文件缺失时构建失败，历史证据全部保留。解压在返回响应前完成，内存随完整载荷及并发增长。
+
+页面样式调整且数据 JSON 保持原样时，可跳过跨市场生成链：
 
 ```sh
-rm -rf dist && npx astro build
-node scripts/inject_public_js_version.mjs dist
+python3 scripts/build_site.py --no-contract-chain --clean-dist
 ```
 
 ## 生产发布（Cloudflare Pages）

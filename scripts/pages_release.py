@@ -217,7 +217,14 @@ def restore_tracked_public_files() -> None:
         )
         target = ROOT / "dist" / Path(path).relative_to("public")
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(result.stdout)
+        if path == "public/data/garden-recommendations.json":
+            try:
+                from .recommendation_asset import package_recommendations
+            except ImportError:
+                from recommendation_asset import package_recommendations
+            package_recommendations(ROOT / "dist", result.stdout)
+        else:
+            target.write_bytes(result.stdout)
 
 
 def deploy_pages(*, root: Path | None = None, commit: str | None = None,

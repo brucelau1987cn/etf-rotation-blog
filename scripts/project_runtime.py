@@ -220,6 +220,11 @@ def astro_build(env: dict[str, str] | None = None, *, clean_dist: bool = False) 
     build_env.setdefault("PUBLIC_JS_ASSET_VERSION", asset_version(build_env))
     run(["npx", "astro", "build"], env=build_env, timeout=1800)
     run(["node", "scripts/inject_public_js_version.mjs", "dist"], env=build_env, timeout=300)
+    try:
+        from .recommendation_asset import package_recommendations
+    except ImportError:
+        from recommendation_asset import package_recommendations
+    package_recommendations(ROOT / "dist")
 
 
 CONTRACT_CHAIN_SCRIPTS = (

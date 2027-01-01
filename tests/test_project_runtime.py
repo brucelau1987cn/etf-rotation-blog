@@ -104,12 +104,49 @@ def _fake_run(calls):
     return fake
 
 
-def test_build_static_site_uses_project_interpreters(monkeypatch):
+@pytest.fixture
+def build_output(monkeypatch, tmp_path):
+    """Seed a disposable Astro output and block access to the worktree dist."""
+    target = tmp_path / "dist/data/garden-recommendations.json"
+    target.parent.mkdir(parents=True)
+    raw = b'{"history":{"original":true}}\n'
+    target.write_bytes(raw)
+    real_dist = ROOT / "dist"
+    original_exists = Path.exists
+    original_open = Path.open
+
+    def guard(path):
+        assert not path.is_relative_to(real_dist), f"build test accessed worktree dist: {path}"
+
+    def exists(path):
+        guard(path)
+        return original_exists(path)
+
+    def open_file(path, *args, **kwargs):
+        guard(path)
+        return original_open(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "exists", exists)
+    monkeypatch.setattr(Path, "open", open_file)
+    monkeypatch.setattr(project_runtime, "ROOT", tmp_path)
+    return target, raw
+
+
+def _assert_packaged_build_output(build_output):
+    import gzip
+
+    target, raw = build_output
+    assert not target.exists()
+    assert gzip.decompress(target.with_name("garden-recommendations.payload.gz").read_bytes()) == raw
+
+
+def test_build_static_site_uses_project_interpreters(monkeypatch, build_output):
     calls = []
     monkeypatch.setattr(project_runtime, "run", _fake_run(calls))
     monkeypatch.setattr(project_runtime, "bootstrap_python", lambda: "/usr/bin/python3")
 
     project_runtime.build_static_site()
+    _assert_packaged_build_output(build_output)
 
     assert calls[0] == ["/usr/bin/python3", "scripts/bootstrap_build_python.py"]
     build_python_calls = [c for c in calls if c[0] == project_runtime.BUILD_PYTHON]
@@ -122,12 +159,13 @@ def test_build_static_site_uses_project_interpreters(monkeypatch):
     assert [c for c in calls if c[0] in {"python3", "python"}] == []
 
 
-def test_build_static_site_can_skip_cross_market_chain(monkeypatch):
+def test_build_static_site_can_skip_cross_market_chain(monkeypatch, build_output):
     calls = []
     monkeypatch.setattr(project_runtime, "run", _fake_run(calls))
     monkeypatch.setattr(project_runtime, "bootstrap_python", lambda: "/usr/bin/python3")
 
     project_runtime.build_static_site(contract_chain=False)
+    _assert_packaged_build_output(build_output)
 
     assert [c for c in calls if c[0] == project_runtime.BUILD_PYTHON] == []
     assert ["npx", "astro", "build"] in calls
